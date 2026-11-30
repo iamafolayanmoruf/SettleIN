@@ -1,0 +1,85 @@
+import Link from "next/link";
+import { Logo } from "./logo";
+import { NewsletterForm } from "./forms";
+
+const columns = [
+  {
+    title: "Company",
+    links: [
+      ["/about", "About"],
+      ["/partner", "Become a partner"],
+      ["/contact", "Contact"],
+      ["/blog", "Blog"],
+    ],
+  },
+  {
+    title: "Resources",
+    links: [
+      ["/features", "Features"],
+      ["/services", "Services"],
+      ["/#journey", "Journey timeline"],
+      ["/help", "Help centre"],
+    ],
+  },
+  {
+    title: "Support",
+    links: [
+      ["/help", "FAQs"],
+      ["/contact", "Talk to us"],
+      ["/get-started", "Get started"],
+      ["/login", "Login"],
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      ["/privacy", "Privacy policy"],
+      ["/terms", "Terms"],
+    ],
+  },
+] as const;
+
+export function SiteFooter() {
+  return (
+    <footer className="border-t border-border bg-card/60">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:px-8 lg:grid-cols-[1.3fr_2fr]">
+        <div>
+          <Logo />
+          <p className="mt-4 max-w-sm text-sm leading-6 text-muted">
+            Trusted guidance and verified services for people settling in the United Kingdom. We are not a law firm, a bank, or a government body.
+          </p>
+          <div className="mt-6 flex gap-2" aria-label="Social profiles open at launch">
+            {["LinkedIn", "Instagram", "X"].map((name) => (
+              <span
+                key={name}
+                className="rounded-full border border-border px-3 py-1 text-xs font-medium text-muted"
+              >
+                {name}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {columns.map((column) => (
+            <div key={column.title}>
+              <h2 className="text-sm font-semibold">{column.title}</h2>
+              <ul className="mt-3 grid gap-2">
+                {column.links.map(([href, label]) => (
+                  <li key={href + label}>
+                    <Link href={href} className="text-sm text-muted hover:text-foreground">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="mx-auto max-w-6xl px-5 pb-10 md:px-8">
+        <NewsletterForm />
+        <p className="mt-8 text-sm text-muted">© {new Date().getFullYear()} SettleIn. All rights reserved.</p>
+      </div>
+    </footer>
+  );
+}
