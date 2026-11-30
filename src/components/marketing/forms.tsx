@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { submitContact, submitNewsletter, submitPartner, submitStart } from "@/app/actions/enquiries";
+import { submitContact, submitNewsletter, submitPartner } from "@/app/actions/enquiries";
 import { Button } from "@/components/ui/button";
 
 const field =
@@ -186,63 +186,6 @@ export function PartnerForm() {
         {pending ? "Sending…" : "Join our network"}
       </Button>
       {message ? <Status message={message} ok={ok} /> : null}
-    </form>
-  );
-}
-
-export function StartForm() {
-  const [message, setMessage] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
-  const [pending, setPending] = useState(false);
-  const form = useForm({
-    defaultValues: { name: "", email: "", reason: "Skilled work", city: "", companyWebsite: "" },
-  });
-
-  return (
-    <form
-      className="grid gap-4 rounded-[1.75rem] border border-border bg-card p-6 shadow-[0_24px_60px_-36px_rgba(37,99,235,0.45)]"
-      onSubmit={form.handleSubmit(async (values) => {
-        setPending(true);
-        const result = await submitStart(values);
-        setOk(result.ok);
-        setMessage(result.message);
-        setPending(false);
-      })}
-    >
-      <label className="grid gap-2 text-sm font-medium">
-        Name
-        <input className={field} required autoComplete="name" {...form.register("name")} />
-      </label>
-      <label className="grid gap-2 text-sm font-medium">
-        Email
-        <input type="email" required autoComplete="email" className={field} {...form.register("email")} />
-      </label>
-      <label className="grid gap-2 text-sm font-medium">
-        Why are you coming?
-        <select className={field} {...form.register("reason")}>
-          {["Study", "Skilled work", "Healthcare work", "Family", "Graduate visa", "Tourism", "Starting a business"].map(
-            (reason) => (
-              <option key={reason}>{reason}</option>
-            ),
-          )}
-        </select>
-      </label>
-      <label className="grid gap-2 text-sm font-medium">
-        City
-        <input className={field} required placeholder="Leeds" {...form.register("city")} />
-      </label>
-      <Honey register={form.register} />
-      <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Build my plan"}
-      </Button>
-      {message ? <Status message={message} ok={ok} /> : null}
-      {ok ? (
-        <ol className="grid gap-2 text-sm text-muted">
-          <li>1. Create your account when the app opens.</li>
-          <li>2. We already know why you are coming.</li>
-          <li>3. Your first plan covers the flight, the first week and the first month.</li>
-        </ol>
-      ) : null}
     </form>
   );
 }

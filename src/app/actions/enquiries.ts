@@ -18,14 +18,6 @@ const partnerSchema = contactSchema.extend({
   allowed: z.literal("yes"),
 });
 
-const startSchema = z.object({
-  name: z.string().trim().min(2).max(80),
-  email,
-  reason: z.string().trim().min(2).max(80),
-  city: z.string().trim().min(2).max(80),
-  companyWebsite: z.string().max(200).optional(),
-});
-
 const listSchema = z.object({
   email,
   companyWebsite: z.string().max(200).optional(),
@@ -54,16 +46,6 @@ export async function submitPartner(input: unknown): Promise<FormResult> {
   return {
     ok: true,
     message: "Thanks. Your partner request is validated. We review profiles before anyone goes live. Email partners@settlein.uk if you need a person sooner.",
-  };
-}
-
-export async function submitStart(input: unknown): Promise<FormResult> {
-  const parsed = startSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Tell us your name, email, city and reason for coming." };
-  if (honeypot(parsed.data.companyWebsite)) return { ok: true, message: "You are on the list." };
-  return {
-    ok: true,
-    message: `Thanks, ${parsed.data.name.split(" ")[0]}. Accounts are not open yet. The steps below are the ${parsed.data.city} plan you will get.`,
   };
 }
 
