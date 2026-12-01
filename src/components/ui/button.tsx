@@ -3,14 +3,12 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 const buttonStyles = cva(
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition duration-200 hover:brightness-95 active:brightness-90 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        primary:
-          "bg-primary text-primary-foreground shadow-[0_12px_30px_-14px_var(--primary)] hover:brightness-110",
-        secondary:
-          "border border-border bg-background/80 text-foreground hover:bg-card",
+        primary: "bg-primary text-primary-foreground",
+        secondary: "bg-lavender text-primary hover:bg-card",
         accent: "bg-accent text-accent-foreground hover:brightness-110",
         ghost: "text-foreground hover:bg-card",
       },

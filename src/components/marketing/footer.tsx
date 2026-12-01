@@ -43,7 +43,7 @@ const columns = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-card/60">
+    <footer className="border-t border-border bg-background">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:px-8 lg:grid-cols-[1.3fr_2fr]">
         <div>
           <Logo />
