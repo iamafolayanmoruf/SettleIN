@@ -40,7 +40,6 @@ export function SignInForm() {
     setPending(false);
     if (!result.ok) {
       setFormError(result.message);
-      if (result.code === "unverified") router.push("/verify-email");
       return;
     }
     const destination = next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";

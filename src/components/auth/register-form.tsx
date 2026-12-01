@@ -61,7 +61,7 @@ export function RegisterForm() {
       setFormError(created.message);
       return;
     }
-    router.push("/verify-email");
+    router.push("/dashboard");
   }
 
   return (
@@ -69,7 +69,7 @@ export function RegisterForm() {
       <p className="text-sm font-semibold text-primary lg:hidden">Create account</p>
       <h2 className="font-heading text-3xl font-semibold tracking-[-0.04em]">Create your account</h2>
       <p className="mt-2 text-sm leading-6 text-muted">
-        It takes less than a minute. We will email you a link before you can sign in.
+        It takes less than a minute. Your dashboard opens straight away, and we email you a link to verify your address.
       </p>
       <form className="mt-8 grid gap-5" onSubmit={onSubmit} noValidate>
         <div>

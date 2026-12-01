@@ -46,7 +46,7 @@ async function digest(value: string) {
   return [...new Uint8Array(buffer)].map((item) => item.toString(16).padStart(2, "0")).join("");
 }
 
-function profileFromMetadata(email: string, id: string, metadata: Record<string, unknown>): AccountProfile {
+function profileFromMetadata(email: string, id: string, metadata: Record<string, unknown>, emailVerified: boolean): AccountProfile {
   const text = (key: string) => (typeof metadata[key] === "string" ? (metadata[key] as string) : "");
   return {
     id,
@@ -57,7 +57,37 @@ function profileFromMetadata(email: string, id: string, metadata: Record<string,
     phone: text("phone"),
     countryIso: text("country_iso") || "GB",
     marketing: metadata.marketing === true,
+    emailVerified,
   };
+}
+
+function toProfile(account: StoredAccount): AccountProfile {
+  return {
+    id: account.id,
+    firstName: account.firstName,
+    otherName: account.otherName,
+    lastName: account.lastName,
+    email: account.email,
+    phone: account.phone,
+    countryIso: account.countryIso,
+    marketing: account.marketing,
+    emailVerified: account.verified,
+  };
+}
+
+function sessionEmail() {
+  try {
+    const raw = window.localStorage.getItem(SESSION_KEY);
+    if (!raw) return "";
+    return (JSON.parse(raw) as LocalSession).email ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function startSession(email: string) {
+  window.localStorage.setItem(SESSION_KEY, JSON.stringify({ email }));
+  rememberEmail(email);
 }
 
 export async function currentAccount(): Promise<AccountProfile | null> {
@@ -65,28 +95,14 @@ export async function currentAccount(): Promise<AccountProfile | null> {
   if (supabase) {
     const { data } = await supabase.auth.getSession();
     const user = data.session?.user;
-    if (!user?.email) return null;
-    return profileFromMetadata(user.email, user.id, user.user_metadata ?? {});
+    if (user?.email) {
+      return profileFromMetadata(user.email, user.id, user.user_metadata ?? {}, Boolean(user.email_confirmed_at));
+    }
   }
-  const raw = window.localStorage.getItem(SESSION_KEY);
-  if (!raw) return null;
-  try {
-    const session = JSON.parse(raw) as LocalSession;
-    const account = readAccounts().find((item) => item.email === session.email && item.verified);
-    if (!account) return null;
-    return {
-      id: account.id,
-      firstName: account.firstName,
-      otherName: account.otherName,
-      lastName: account.lastName,
-      email: account.email,
-      phone: account.phone,
-      countryIso: account.countryIso,
-      marketing: account.marketing,
-    };
-  } catch {
-    return null;
-  }
+  const email = sessionEmail();
+  if (!email) return null;
+  const account = readAccounts().find((item) => item.email === email);
+  return account ? toProfile(account) : null;
 }
 
 export async function createAccount(input: RegisterInput): Promise<AuthResult> {
@@ -115,8 +131,26 @@ export async function createAccount(input: RegisterInput): Promise<AuthResult> {
       const exists = /already registered|already exists/i.test(error.message);
       return { ok: false, message: exists ? "An account with this email already exists. Sign in instead." : error.message, code: exists ? "exists" : "invalid" };
     }
-    if (data.session) await supabase.auth.signOut();
-    rememberEmail(email);
+    const verified = Boolean(data.session?.user.email_confirmed_at);
+    const salt = crypto.randomUUID();
+    const passwordHash = await digest(`${salt}:${input.password}`);
+    const local: StoredAccount = {
+      id: data.user?.id ?? crypto.randomUUID(),
+      firstName: input.firstName.trim(),
+      otherName: input.otherName.trim(),
+      lastName: input.lastName.trim(),
+      email,
+      phone,
+      countryIso: input.countryIso,
+      marketing: input.marketing,
+      passwordHash,
+      salt,
+      verified,
+      verifyToken: null,
+    };
+    const accounts = readAccounts().filter((account) => account.email !== email);
+    writeAccounts([...accounts, local]);
+    startSession(email);
     return { ok: true };
   }
 
@@ -142,7 +176,7 @@ export async function createAccount(input: RegisterInput): Promise<AuthResult> {
     verifyToken: crypto.randomUUID(),
   };
   writeAccounts(existing ? accounts.map((account) => (account.email === email ? next : account)) : [...accounts, next]);
-  rememberEmail(email);
+  startSession(email);
   return { ok: true };
 }
 
@@ -153,12 +187,14 @@ export async function signIn(emailInput: string, password: string): Promise<Auth
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       const unverified = /not confirmed|email not confirmed/i.test(error.message);
-      if (unverified) rememberEmail(email);
-      return {
-        ok: false,
-        code: unverified ? "unverified" : "invalid",
-        message: unverified ? "Verify your email before signing in." : "That email and password do not match.",
-      };
+      if (unverified) {
+        const local = readAccounts().find((item) => item.email === email);
+        if (local && (await digest(`${local.salt}:${password}`)) === local.passwordHash) {
+          startSession(email);
+          return { ok: true };
+        }
+      }
+      return { ok: false, message: "That email and password do not match.", code: "invalid" };
     }
     return { ok: true };
   }
@@ -169,11 +205,7 @@ export async function signIn(emailInput: string, password: string): Promise<Auth
   if (passwordHash !== account.passwordHash) {
     return { ok: false, message: "That email and password do not match.", code: "invalid" };
   }
-  if (!account.verified) {
-    rememberEmail(email);
-    return { ok: false, message: "Verify your email before signing in.", code: "unverified" };
-  }
-  window.localStorage.setItem(SESSION_KEY, JSON.stringify({ email }));
+  startSession(email);
   return { ok: true };
 }
 
@@ -201,7 +233,7 @@ export async function signOut() {
 
 export function verificationPreview() {
   if (isSupabaseConfigured() || typeof window === "undefined") return null;
-  const email = pendingEmail();
+  const email = sessionEmail() || pendingEmail();
   const account = readAccounts().find((item) => item.email === email && item.verifyToken);
   if (!account?.verifyToken) return null;
   return { email: account.email, href: `/auth/confirm?token=${account.verifyToken}` };
@@ -233,7 +265,7 @@ export async function resendVerification(emailInput?: string): Promise<AuthResul
 
 export async function changePendingEmail(nextEmail: string): Promise<AuthResult> {
   const email = nextEmail.trim().toLowerCase();
-  const current = pendingEmail();
+  const current = sessionEmail() || pendingEmail();
   const supabase = getSupabase();
   if (supabase) {
     rememberEmail(email);
@@ -248,7 +280,7 @@ export async function changePendingEmail(nextEmail: string): Promise<AuthResult>
   account.email = email;
   account.verifyToken = crypto.randomUUID();
   writeAccounts(accounts.map((item) => (item.id === account.id ? account : item)));
-  rememberEmail(email);
+  startSession(email);
   return { ok: true };
 }
 
@@ -257,8 +289,10 @@ export async function completeVerification(href: string): Promise<AuthResult> {
   const supabase = getSupabase();
   const code = url.searchParams.get("code");
   if (supabase && code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) return { ok: false, message: "That verification link has expired. Request a new email." };
+    const confirmed = data.session?.user.email;
+    if (confirmed) markVerified(confirmed);
     return { ok: true };
   }
   if (supabase) {
@@ -272,13 +306,18 @@ export async function completeVerification(href: string): Promise<AuthResult> {
   const accounts = readAccounts();
   const account = accounts.find((item) => item.verifyToken === token);
   if (!account) {
-    const existing = window.localStorage.getItem(SESSION_KEY);
-    if (existing) return { ok: true };
+    const current = readAccounts().find((item) => item.email === sessionEmail());
+    if (current?.verified) return { ok: true };
     return { ok: false, message: "That verification link has expired. Request a new email." };
   }
-  account.verified = true;
-  account.verifyToken = null;
-  writeAccounts(accounts.map((item) => (item.id === account.id ? account : item)));
-  window.localStorage.setItem(SESSION_KEY, JSON.stringify({ email: account.email }));
+  markVerified(account.email);
   return { ok: true };
+}
+
+function markVerified(email: string) {
+  const accounts = readAccounts();
+  writeAccounts(
+    accounts.map((item) => (item.email === email ? { ...item, verified: true, verifyToken: null } : item)),
+  );
+  startSession(email);
 }

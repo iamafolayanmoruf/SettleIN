@@ -7,6 +7,7 @@ export type AccountProfile = {
   phone: string;
   countryIso: string;
   marketing: boolean;
+  emailVerified: boolean;
 };
 
 export type AuthResult = { ok: true } | { ok: false; message: string; code?: "unverified" | "exists" | "invalid" };

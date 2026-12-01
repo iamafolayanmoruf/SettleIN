@@ -25,6 +25,7 @@ import { Logo } from "@/components/marketing/logo";
 import { ThemeToggle } from "@/components/marketing/theme";
 import { ButtonLink } from "@/components/ui/button";
 import { currentAccount, signOut } from "@/lib/auth/client";
+import { VerifyBanner } from "@/components/dashboard/verify-banner";
 import type { AccountProfile } from "@/lib/auth/types";
 import { loadDraft } from "@/content/onboarding";
 import { cn } from "@/lib/utils";
@@ -221,6 +222,17 @@ export function DashboardHome() {
       </header>
 
       <div className="mx-auto grid max-w-6xl gap-6 px-5 py-8 md:px-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(18rem,0.9fr)]">
+        {account.emailVerified ? null : (
+          <div className="lg:col-span-2">
+            <VerifyBanner
+              email={account.email}
+              onUpdated={async () => {
+                const next = await currentAccount();
+                if (next) setAccount(next);
+              }}
+            />
+          </div>
+        )}
         <div className="grid gap-6">
           <section>
             <h1 className="text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">Welcome back, {name}!</h1>
