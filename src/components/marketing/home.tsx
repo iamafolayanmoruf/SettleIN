@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { articles, bookings, faqs, services, spotlight, stats, steps, stories, trust } from "@/content/site";
+import { articles, faqs, services, spotlight, stats, steps, stories, trust } from "@/content/site";
 import { FaqAccordion } from "./faq-accordion";
 import { NewsletterForm } from "./forms";
 import { ServiceIcon } from "./service-icon";
@@ -158,27 +158,6 @@ export function HomePage() {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
-
-      <section className="bg-background px-5 py-20 md:px-8">
-        <div className="mx-auto max-w-6xl">
-          <h2 className="max-w-md text-4xl font-bold tracking-[-0.04em]">Book trusted local services.</h2>
-          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {bookings.slice(0, 8).map((person) => (
-              <li key={person.role} className="rounded-[1.75rem] bg-card p-5">
-                <span className="grid h-14 w-14 place-items-center rounded-2xl bg-lavender font-bold text-primary">{person.mark}</span>
-                <p className="mt-4 text-sm font-semibold text-primary">{person.role}</p>
-                <h3 className="mt-1 font-bold">{person.name}</h3>
-                <p className="mt-2 text-sm text-muted">
-                  {person.rating} · From {person.price}
-                </p>
-                <Link href="/get-started" className="mt-4 inline-flex text-sm font-semibold text-primary">
-                  Book now
-                </Link>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
