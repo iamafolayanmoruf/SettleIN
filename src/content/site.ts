@@ -192,16 +192,16 @@ export const aiQuestions = [
 ];
 
 export const partnerRoles = [
-  { title: "Drivers", earn: "£30–£55 per airport pickup", body: "Meet people who already shared a flight number and a destination." },
-  { title: "Tutors", earn: "£22–£45 per hour", body: "English, exams and school subjects. Learners see the rate first." },
-  { title: "Personal assistants", earn: "£18–£30 per hour", body: "Viewings, registrations and the errands of a first week, booked by the hour." },
-  { title: "Lawyers", earn: "Your published consult fee", body: "Regulated firms only. The advice and the contract stay with you." },
-  { title: "Recruiters", earn: "Agreed placement fees", body: "Reach people whose visa conditions you can actually hire for." },
-  { title: "Estate agents", earn: "Your listing terms", body: "Rooms and first tenancies, shown to people who already know their budget." },
-  { title: "Accountants", earn: "Your published consult fee", body: "First-year PAYE, self-employment and landlord questions." },
-  { title: "Cleaners", earn: "£15–£22 per hour", body: "Move-in and end-of-tenancy work from people already on the platform." },
-  { title: "Movers", earn: "£40–£120 per local job", body: "Short moves and luggage runs, quoted before anyone confirms." },
-  { title: "Career coaches", earn: "£40–£80 per session", body: "UK CVs and interviews for people who are allowed to work." },
+  { title: "Drivers", body: "Meet people who already shared a flight number and a destination." },
+  { title: "Tutors", body: "English, exams and school subjects. Learners see the rate first." },
+  { title: "Personal assistants", body: "Viewings, registrations and the errands of a first week, booked by the hour." },
+  { title: "Lawyers", body: "Regulated firms only. The advice and the contract stay with you." },
+  { title: "Recruiters", body: "Reach people whose visa conditions you can actually hire for." },
+  { title: "Estate agents", body: "Rooms and first tenancies, shown to people who already know their budget." },
+  { title: "Accountants", body: "First-year PAYE, self-employment and landlord questions." },
+  { title: "Cleaners", body: "Move-in and end-of-tenancy work from people already on the platform." },
+  { title: "Movers", body: "Short moves and luggage runs, quoted before anyone confirms." },
+  { title: "Career coaches", body: "UK CVs and interviews for people who are allowed to work." },
 ];
 
 export const rolesOpen = [
