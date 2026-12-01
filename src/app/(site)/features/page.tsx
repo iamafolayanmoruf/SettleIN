@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
   title: "Features",
-  description: "A personal relocation plan, verified bookings, an assistant with sources, scam checks and a UK CV — in one SettleIn account.",
+  description: "A personal relocation plan, verified bookings, an assistant with sources, scam checks and a UK CV — in one SettlingIN account.",
   path: "/features",
 });
 
@@ -38,7 +38,7 @@ export default function FeaturesPage() {
               </div>
               <div className="rounded-[1.5rem] bg-ink p-5 text-white" aria-hidden="true">
                 <div className="rounded-2xl bg-white/10 p-4">
-                  <p className="text-xs uppercase tracking-wide text-sky">SettleIn</p>
+                  <p className="text-xs uppercase tracking-wide text-sky">SettlingIN</p>
                   <p className="mt-3 text-xl font-semibold">{feature.title}</p>
                   <div className="mt-4 h-2 rounded-full bg-white/10">
                     <div className="h-full w-2/3 rounded-full bg-sky" />

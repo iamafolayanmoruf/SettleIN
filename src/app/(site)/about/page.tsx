@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
   title: "About",
-  description: "SettleIn exists to help every legal newcomer settle confidently, safely and faster in the United Kingdom.",
+  description: "SettlingIN exists to help every legal newcomer settle confidently, safely and faster in the United Kingdom.",
   path: "/about",
 });
 
@@ -15,7 +15,7 @@ export default function AboutPage() {
       <PageHeader
         eyebrow="About"
         title="A calmer way to start a life in the UK."
-        lead="People were already doing this work — across forums, WhatsApp groups, university offices and expensive agents. SettleIn puts the trusted parts in one product."
+        lead="People were already doing this work — across forums, WhatsApp groups, university offices and expensive agents. SettlingIN puts the trusted parts in one product."
       />
       <article className="mx-auto max-w-6xl px-5 py-16 md:px-8">
         <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr]">
@@ -24,7 +24,7 @@ export default function AboutPage() {
               The first month in Britain is a sequence of systems that assume you already know them. Banks want an address. Landlords want a bank. Employers want a share code. The GP wants you registered before you are ill. None of that is mysterious once it is in order. It is exhausting when it is not.
             </p>
             <p>
-              SettleIn is a relocation platform for international students, skilled workers, healthcare workers, tourists, graduate visa holders, families, entrepreneurs, and every other person arriving legally. Instead of searching hundreds of websites, you get a plan and a way to book people who have been checked.
+              SettlingIN is a relocation platform for international students, skilled workers, healthcare workers, tourists, graduate visa holders, families, entrepreneurs, and every other person arriving legally. Instead of searching hundreds of websites, you get a plan and a way to book people who have been checked.
             </p>
             <p>
               We are not the Home Office, the NHS, or a law firm. When a rule is official, we link it. When a question is about your case, we introduce a regulated partner rather than inventing an answer.
@@ -38,7 +38,7 @@ export default function AboutPage() {
         <section className="mt-16 grid gap-4 md:grid-cols-2">
           <div className="rounded-[1.5rem] border border-border p-6">
             <h2 className="text-2xl font-semibold">Mission</h2>
-            <p className="mt-3 text-muted">Help every new immigrant settle confidently, safely and faster in the UK.</p>
+            <p className="mt-3 text-muted">Help every newcomer settle confidently, safely and comfortably in the United Kingdom. Remove confusion. Reduce stress. Save time. Connect people with trusted services.</p>
           </div>
           <div className="rounded-[1.5rem] border border-border p-6">
             <h2 className="text-2xl font-semibold">Vision</h2>

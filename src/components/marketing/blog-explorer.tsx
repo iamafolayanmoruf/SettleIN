@@ -33,7 +33,7 @@ export function BlogExplorer() {
       <Link href={`/blog/${featured.slug}`} className="block rounded-[1.75rem] bg-ink p-8 text-white transition hover:-translate-y-1">
         <p className="text-sm font-semibold text-sky">Featured · {featured.category}</p>
         <h2 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight md:text-4xl">{featured.title}</h2>
-        <p className="mt-3 max-w-2xl text-slate-300">{featured.excerpt}</p>
+        <p className="mt-3 max-w-2xl text-white/75">{featured.excerpt}</p>
       </Link>
       <div className="mt-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <label className="sr-only" htmlFor="blog-search">

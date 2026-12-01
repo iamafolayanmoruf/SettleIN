@@ -1,10 +1,10 @@
 export const nav = [
-  { href: "/", label: "Home" },
-  { href: "/features", label: "Features" },
   { href: "/services", label: "Services" },
-  { href: "/blog", label: "Blog" },
-  { href: "/partner", label: "Become Partner" },
+  { href: "/#how", label: "How It Works" },
+  { href: "/partner", label: "Partners" },
+  { href: "/resources", label: "Resources" },
   { href: "/about", label: "About" },
+  { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
 ] as const;
 
@@ -44,13 +44,17 @@ export const services: Service[] = [
   { slug: "restaurants", group: "living", title: "Restaurant Finder", description: "Places that fit halal, vegetarian, a budget, or a late shift.", detail: "Filter by neighbourhood and diet, then save spots near your new address." },
   { slug: "groceries", group: "living", title: "Grocery Finder", description: "Familiar food, and what a UK supermarket run actually costs.", detail: "Markets, international aisles and a first-shop list if you arrive on a Sunday evening." },
   { slug: "explore", group: "living", title: "Explore the UK", description: "Weekend plans that do not need a car or a local friend.", detail: "Parks, free museums, faith spaces and day trips, grouped by city and budget." },
+  { slug: "driving", group: "living", title: "Driving Lessons", description: "Instructors who already know you are new to UK roads.", detail: "Book lessons after you understand the licence rules for your country. The price is shown before you confirm." },
+  { slug: "utilities", group: "living", title: "Utilities Setup", description: "Council tax, energy, water and broadband, in the order they appear.", detail: "See which bills follow a tenancy, which student halls already include, and which letters can wait until Monday." },
   { slug: "jobs", group: "working", title: "Job Support", description: "Roles that match your visa, plus a UK-style CV.", detail: "See searches worth your time, the documents recruiters ask for, and partners who hire newcomers." },
+  { slug: "cv", group: "working", title: "CV Assistance", description: "A UK CV that leads with results, not a photograph.", detail: "Rewrite your experience in the format recruiters here expect, then keep the right-to-work step next to the applications." },
+  { slug: "career", group: "working", title: "Career Growth", description: "Interviews, workplace habits, and the first promotion.", detail: "Coaching for people who already have the right to work and want the next role to feel less opaque." },
   { slug: "ni-number", group: "working", title: "National Insurance Guide", description: "How an NI number works, and how to ignore paid shortcuts.", detail: "The number is free. We walk the official route and the messages that are never from HMRC." },
   { slug: "tax", group: "working", title: "Tax Guide", description: "PAYE, your first tax code, and the payslip lines that confuse everyone once.", detail: "Income tax and National Insurance, explained. Personal cases point to HMRC or an accountant." },
   { slug: "student-hub", group: "working", title: "Student Hub", description: "Term-time work, halls, and campus arrival.", detail: "What your university already handles, and what still sits with you before freshers." },
   { slug: "banking", group: "banking", title: "Banking Guide", description: "Documents UK banks ask for when your address is new.", detail: "Compare starter, student and basic accounts. A partner can sit with you. The account stays in your name." },
   { slug: "proof-of-address", group: "banking", title: "Proof of address", description: "Which letters count, and how to bridge the weeks before you have one.", detail: "Tenancy, university letter, GP letter, bank letter — in the order people usually get them." },
-  { slug: "money-home", group: "banking", title: "Sending money home", description: "See the fee and the rate before you use a kiosk.", detail: "SettleIn does not hold your money. We help you compare the cost of a first transfer." },
+  { slug: "money-home", group: "banking", title: "Sending money home", description: "See the fee and the rate before you use a kiosk.", detail: "SettlingIN does not hold your money. We help you compare the cost of a first transfer." },
   { slug: "healthcare", group: "healthcare", title: "Healthcare Guide", description: "GP registration, NHS charging, and your first appointment.", detail: "What to carry, when to call 111, and where the immigration health surcharge rules actually live." },
   { slug: "gp", group: "healthcare", title: "GP registration", description: "Join a practice near your new postcode.", detail: "Forms, ID, and what to say if a surgery asks for proof you do not have yet." },
   { slug: "urgent", group: "healthcare", title: "111, 999 and pharmacies", description: "Who to call at 2am, and what is not an emergency.", detail: "A short card for your city: emergency, urgent advice, and the nearest late pharmacy." },
@@ -59,14 +63,15 @@ export const services: Service[] = [
   { slug: "language", group: "community", title: "Language exchange", description: "Practise English, or keep your own language in a new city.", detail: "Tutors are separate, verified, and priced up front if you want lessons." },
   { slug: "assistants", group: "professional", title: "Personal Assistants", description: "A trusted person for viewings, schools, or a dense first week.", detail: "Book hours, not a vague package. Assistants are identity-checked and reviewed after every job." },
   { slug: "ai-assistant", group: "professional", title: "AI Relocation Assistant", description: "Answers grounded in your plan, with the official source underneath.", detail: "Ask about an NI number, a tax code, or student work. It explains, links the source, and stops when a human should take over." },
-  { slug: "regulated", group: "professional", title: "Solicitors and accountants", description: "Introductions when the question is about your case.", detail: "SettleIn is not a law firm. Regulated partners advise you, and you agree the fee with them." },
+  { slug: "regulated", group: "professional", title: "Solicitors and accountants", description: "Introductions when the question is about your case.", detail: "SettlingIN is not a law firm. Regulated partners advise you, and you agree the fee with them." },
 ];
 
 export const trust = [
-  { title: "Trusted drivers", body: "Airport partners are identity-checked, insured, and reviewed after every pickup." },
-  { title: "Verified partners", body: "Recruiters, tutors, lawyers and agents show credentials before they appear." },
-  { title: "Secure platform", body: "Bookings and documents stay in your account, not in a random chat." },
+  { title: "Verified drivers", body: "Airport partners are identity-checked, insured, and reviewed after every pickup." },
+  { title: "Verified partners", body: "Tutors, lawyers, agents and recruiters show credentials before they appear." },
+  { title: "Trusted guidance", body: "Plans follow official sources. When a rule can change, the screen says so." },
   { title: "Growing community", body: "Students, nurses, families and founders comparing notes in one calm place." },
+  { title: "Secure platform", body: "Bookings and documents stay in your account, not in a random chat." },
 ];
 
 export const withoutUs = [
@@ -87,17 +92,50 @@ export const withUs = [
 ];
 
 export const steps = [
-  { title: "Create your account.", body: "Your email, a password, and the city you are heading to." },
-  { title: "Tell us why you're coming.", body: "Study, work, family, a graduate visa, a hospital post, or a company you are starting." },
-  { title: "Receive your personalised relocation plan.", body: "A sequence for before you fly, arrival day, the first week and the first month." },
+  { title: "Create your account.", body: "A few quiet minutes. Your email, the city you are heading to, and who is travelling with you." },
+  { title: "Tell us about your move.", body: "Study, skilled work, healthcare, a family visa, a graduate route, a short visit, or a company you are starting." },
+  { title: "Receive your personalised settlement plan.", body: "A sequence for before you fly, arrival day, the first week, the first month, and the life after that." },
 ];
 
 export const journey = [
-  { title: "Before you fly", body: "Visa letters, a first-night address, airport pickup, and the documents that stay in your cabin bag." },
-  { title: "Arrival day", body: "A SIM, the ride you booked, a meal near your stay, and a short list of what can wait." },
-  { title: "First week", body: "Bank, GP, travel card, and the viewing or campus registration that unlocks the rest." },
-  { title: "First month", body: "National Insurance, tax code, council tax, and a work or course routine that fits your status." },
-  { title: "Long-term settlement", body: "Community, career, family admin, and notes that help the next person land well." },
+  { title: "Before You Fly", body: "Visa letters, a first-night address, airport pickup, and the documents that stay in your cabin bag." },
+  { title: "Arrival Day", body: "A SIM, the ride you booked, a meal near your stay, and a short list of what can wait until tomorrow." },
+  { title: "First Week", body: "Bank, GP, travel card, and the viewing or campus registration that unlocks the rest." },
+  { title: "First Month", body: "National Insurance, tax code, council tax, and a work or course routine that fits your status." },
+  { title: "Fully Settled", body: "Community, career, family admin, and the confidence to help the next person who lands." },
+];
+
+export const spotlight = [
+  "airport-pickup",
+  "accommodation",
+  "jobs",
+  "cv",
+  "banking",
+  "ni-number",
+  "tax",
+  "healthcare",
+  "transport",
+  "restaurants",
+  "groceries",
+  "driving",
+  "community",
+  "ai-assistant",
+  "assistants",
+  "utilities",
+  "career",
+] as const;
+
+export const bookings = [
+  { name: "Harbour Meet", role: "Airport Driver", area: "London airports", rating: "4.9", price: "£42", mark: "HM" },
+  { name: "First Week Co.", role: "Personal Assistant", area: "Manchester", rating: "4.8", price: "£22/hr", mark: "FW" },
+  { name: "Two Voices", role: "Translator", area: "London", rating: "5.0", price: "£35", mark: "TV" },
+  { name: "Northbridge", role: "Tutor", area: "Birmingham", rating: "4.9", price: "£28/hr", mark: "NB" },
+  { name: "Lumen Recruit", role: "Recruiter", area: "Leeds", rating: "4.7", price: "Intro", mark: "LR" },
+  { name: "Kindred Legal", role: "Lawyer", area: "London", rating: "4.9", price: "£90", mark: "KL" },
+  { name: "Clearroom", role: "Cleaner", area: "Glasgow", rating: "4.8", price: "£18/hr", mark: "CR" },
+  { name: "Case & Key", role: "Mover", area: "Cardiff", rating: "4.8", price: "£55", mark: "CK" },
+  { name: "Lane & Signal", role: "Driving Instructor", area: "Bristol", rating: "4.9", price: "£38/hr", mark: "LS" },
+  { name: "Streetline Lets", role: "Estate Agent", area: "Bristol", rating: "4.6", price: "Viewing", mark: "SL" },
 ];
 
 export const providers = [
@@ -123,7 +161,7 @@ export const prompts = [
 
 export const stories = [
   { name: "Amara O.", role: "International student", city: "Manchester", quote: "I stopped keeping seventeen tabs for the bank, the GP and a room. The plan told me what mattered this week, and the driver was where the app said." },
-  { name: "Daniel K.", role: "Skilled worker", city: "Reading", quote: "HR asked for a share code on day two. SettleIn had already put that step before my start date, with the official link underneath." },
+  { name: "Daniel K.", role: "Skilled worker", city: "Reading", quote: "HR asked for a share code on day two. SettlingIN had already put that step before my start date, with the official link underneath." },
   { name: "The Rahman family", role: "Family", city: "Birmingham", quote: "We needed a school visit, a GP and a flat that was not a scam. One place for the bookings and the warnings made the first fortnight feel possible." },
   { name: "Priya S.", role: "Healthcare professional", city: "Leeds", quote: "I arrived for a hospital post and did not know a tax code from an NI number. The guides were plain, and the recruiter I met was actually verified." },
 ];
@@ -136,22 +174,41 @@ export const stats = [
 ];
 
 export const screens = [
-  { id: "onboarding", title: "Onboarding", lines: ["Why are you coming?", "Skilled Worker visa", "Leeds · arriving 12 March"] },
   { id: "dashboard", title: "Dashboard", lines: ["First month", "6 of 14 steps done", "Next: register with a GP"] },
+  { id: "airport", title: "Airport booking", lines: ["Heathrow Terminal 5", "Thursday · 18:40", "Driver confirmed"] },
+  { id: "stay", title: "Accommodation", lines: ["Zone 2 shortlist", "Viewing Thursday", "Deposit warning saved"] },
   { id: "checklist", title: "Checklist", lines: ["Passport scan saved", "Share code ready", "Tenancy draft to review"] },
-  { id: "booking", title: "Booking", lines: ["Heathrow Terminal 2", "Thursday · 18:40", "Driver confirmed"] },
-  { id: "chat", title: "AI chat", lines: ["How do I get an NI number?", "It is free via GOV.UK.", "Official source attached"] },
+  { id: "community", title: "Community", lines: ["Leeds newcomers", "12 people nearby", "Thursday coffee"] },
+  { id: "notes", title: "Notifications", lines: ["Pickup confirmed", "GP form ready", "NI guide updated"] },
+  { id: "chat", title: "AI assistant", lines: ["How do I register with a GP?", "Find a practice near you.", "NHS source attached"] },
+];
+
+export const aiQuestions = [
+  "How do I apply for my National Insurance Number?",
+  "Which bank should I open?",
+  "Can I work while studying?",
+  "How do I register with a GP?",
+  "Where can I find accommodation?",
 ];
 
 export const partnerRoles = [
   { title: "Drivers", earn: "£30–£55 per airport pickup", body: "Meet people who already shared a flight number and a destination." },
-  { title: "Personal assistants", earn: "£18–£30 per hour", body: "Viewings, registrations and the errands of a first week, booked by the hour." },
-  { title: "Recruiters", earn: "Agreed placement fees", body: "Reach people whose visa conditions you can actually hire for." },
   { title: "Tutors", earn: "£22–£45 per hour", body: "English, exams and school subjects. Learners see the rate first." },
+  { title: "Personal assistants", earn: "£18–£30 per hour", body: "Viewings, registrations and the errands of a first week, booked by the hour." },
   { title: "Lawyers", earn: "Your published consult fee", body: "Regulated firms only. The advice and the contract stay with you." },
+  { title: "Recruiters", earn: "Agreed placement fees", body: "Reach people whose visa conditions you can actually hire for." },
+  { title: "Estate agents", earn: "Your listing terms", body: "Rooms and first tenancies, shown to people who already know their budget." },
   { title: "Accountants", earn: "Your published consult fee", body: "First-year PAYE, self-employment and landlord questions." },
   { title: "Cleaners", earn: "£15–£22 per hour", body: "Move-in and end-of-tenancy work from people already on the platform." },
   { title: "Movers", earn: "£40–£120 per local job", body: "Short moves and luggage runs, quoted before anyone confirms." },
+  { title: "Career coaches", earn: "£40–£80 per session", body: "UK CVs and interviews for people who are allowed to work." },
+];
+
+export const rolesOpen = [
+  { title: "Settlement design", body: "The plans, the tone, and the first-month journey." },
+  { title: "Partnerships", body: "Who may offer a service, and how they are reviewed." },
+  { title: "Trust and safety", body: "Scams, reports, and the line between guidance and advice." },
+  { title: "Product engineering", body: "The app, the marketplace, and the assistant." },
 ];
 
 export const values = [
@@ -213,7 +270,7 @@ export const articles: Article[] = [
       { type: "p", text: "Get a SIM, eat, and tell someone you arrived. If an employer will pay you, ask which right-to-work check they use and by when. If you are a student, find the international office hours before you need them on a Friday." },
       { type: "h2", text: "Days four to fourteen" },
       { type: "p", text: "This is the window for a bank application, GP registration and a travel setup you understand. National Insurance can start if you are allowed to work, and it is free through the official route. Anyone asking you to pay for an NI number is not that route." },
-      { type: "p", text: "SettleIn turns this into a plan for your visa and city. These guides are general. Your conditions, and the pages on GOV.UK, stay the source of truth." },
+      { type: "p", text: "SettlingIN turns this into a plan for your visa and city. These guides are general. Your conditions, and the pages on GOV.UK, stay the source of truth." },
     ],
   },
   {
@@ -226,7 +283,7 @@ export const articles: Article[] = [
     blocks: [
       { type: "p", text: "Most newcomers can open an account. The delay is rarely the passport. It is proof that you live somewhere. Start from the documents you actually have this week, because a student letter is not the same as a tenancy." },
       { type: "ul", items: ["Passport, plus the visa or share-code evidence your status uses.", "Something that ties you to an address: a tenancy, university letter, employer letter, or recent official letter.", "A UK phone number, once the SIM is working."] },
-      { type: "p", text: "Some banks offer accounts for people who just arrived. Compare fees and whether they need a UK address on day one. Do not pay an unofficial agent to open it for you. If a SettleIn partner sits with you, the application is still in your name." },
+      { type: "p", text: "Some banks offer accounts for people who just arrived. Compare fees and whether they need a UK address on day one. Do not pay an unofficial agent to open it for you. If a SettlingIN partner sits with you, the application is still in your name." },
     ],
   },
   {
@@ -239,7 +296,7 @@ export const articles: Article[] = [
     blocks: [
       { type: "p", text: "A National Insurance number is a reference for tax and some benefits. It is not a visa, and it is not permission to work. If your visa does not allow work, the number does not change that." },
       { type: "p", text: "Apply on GOV.UK after you are in the UK, when you have the right to work or are required to apply. There is no fee. A message offering a faster number for a transfer is a script, not a service." },
-      { type: "p", text: "You can often start a job while the application is in progress, if the employer can check your right to work. Confirm that with them. SettleIn puts the step on your timeline so it is not forgotten in week six." },
+      { type: "p", text: "You can often start a job while the application is in progress, if the employer can check your right to work. Confirm that with them. SettlingIN puts the step on your timeline so it is not forgotten in week six." },
     ],
   },
   {
@@ -265,7 +322,7 @@ export const articles: Article[] = [
     blocks: [
       { type: "p", text: "The expensive mistake is transferring a holding deposit for a flat you have not seen, to a person who will not show you the inside. Good landlords can feel slow. Slow is cheaper than a missing deposit." },
       { type: "ul", items: ["View the home, or send someone you trust, before money moves.", "Check that an agent belongs to a redress scheme.", "Ask which government-backed scheme will protect the tenancy deposit.", "Be wary of rents far below the area, same-day pressure, and a landlord who is always abroad."] },
-      { type: "p", text: "SettleIn can shortlist and check. It does not guarantee a tenancy. A verified assistant can attend viewings if you book the hours first." },
+      { type: "p", text: "SettlingIN can shortlist and check. It does not guarantee a tenancy. A verified assistant can attend viewings if you book the hours first." },
     ],
   },
   {
@@ -321,13 +378,13 @@ export const helpCategories = [
 
 export const faqs: { category: string; question: string; answer: string }[] = [
   { category: "Airport", question: "When should I book a pickup?", answer: "Book once the flight number and first-night address are confirmed. Add the terminal, and keep the booking on your phone in case airport Wi-Fi fails." },
-  { category: "Airport", question: "Can I pay the driver in cash?", answer: "Pay in the booking so the price you accepted is the price you are charged. Someone who asks you to cancel and pay them directly is not your SettleIn driver." },
-  { category: "Accommodation", question: "Will SettleIn rent me a flat?", answer: "We help you shortlist and check listings. The tenancy is between you and the landlord or agent. We do not take a holding deposit for a home we do not control." },
+  { category: "Airport", question: "Can I pay the driver in cash?", answer: "Pay in the booking so the price you accepted is the price you are charged. Someone who asks you to cancel and pay them directly is not your SettlingIN driver." },
+  { category: "Accommodation", question: "Will SettlingIN rent me a flat?", answer: "We help you shortlist and check listings. The tenancy is between you and the landlord or agent. We do not take a holding deposit for a home we do not control." },
   { category: "Accommodation", question: "How do I spot a fake listing?", answer: "Do not pay before a viewing. Check agent redress schemes, and ask which scheme will protect the deposit. Rents far below the neighbourhood are a reason to slow down." },
   { category: "Jobs", question: "Do you guarantee a job?", answer: "No. We organise the search, the UK CV, and introductions to recruiters. Offers come from employers, who still check your right to work." },
   { category: "Jobs", question: "What is a share code?", answer: "A time-limited code from the official right-to-work service. Generate it yourself on GOV.UK. Do not email passport photos to someone who will not say why they need them." },
   { category: "Banking", question: "Which bank should I choose?", answer: "There is no single right bank. The guide compares the documents starter and student accounts usually need, so you apply where your paperwork already fits." },
-  { category: "Banking", question: "Does SettleIn hold my money?", answer: "No. We are not a bank. Transfers home are with the provider you choose. We show fees so a kiosk is not the only number you see." },
+  { category: "Banking", question: "Does SettlingIN hold my money?", answer: "No. We are not a bank. Transfers home are with the provider you choose. We show fees so a kiosk is not the only number you see." },
   { category: "Healthcare", question: "How do I register with a GP?", answer: "Find a practice near your address and complete their form. Take ID. You should not be turned away only because proof of address is still in the post." },
   { category: "Healthcare", question: "What number do I call if I am unwell?", answer: "999 if a life is at risk. NHS 111 for urgent advice that is not an emergency. Your GP is for ongoing care once you are registered." },
   { category: "Transport", question: "Oyster or contactless in London?", answer: "Either can cap your daily and weekly travel if you keep using the same card. Pick one. Other cities use their own apps, which the transport guide covers once you set a city." },
@@ -337,7 +394,7 @@ export const faqs: { category: string; question: string; answer: string }[] = [
   { category: "Taxes", question: "What tax code should I have?", answer: "Employees often see 1257L, but your code can differ. If it looks like an emergency code, check HMRC's Personal Tax Account. A forum cannot see your record." },
   { category: "Taxes", question: "Is National Insurance the same as income tax?", answer: "No. Both can leave a payslip, and they are different charges. The tax guide separates the lines so the first payslip is readable." },
   { category: "Emergency", question: "Who do I call in an emergency?", answer: "999 for police, fire or ambulance when life is at risk. 111 for urgent NHS help. 101 for non-emergency police. Leave a situation first if you feel unsafe, then report a partner in the app." },
-  { category: "Emergency", question: "I think I have been scammed.", answer: "Contact your bank if money moved, keep the messages, and report it to Action Fraud. Tell SettleIn if the person used the platform. We can suspend a profile. We cannot reverse a bank transfer." },
+  { category: "Emergency", question: "I think I have been scammed.", answer: "Contact your bank if money moved, keep the messages, and report it to Action Fraud. Tell SettlingIN if the person used the platform. We can suspend a profile. We cannot reverse a bank transfer." },
 ];
 
 export function getArticle(slug: string) {

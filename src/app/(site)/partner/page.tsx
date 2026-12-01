@@ -16,7 +16,7 @@ export default function PartnerPage() {
       <PageHeader
         eyebrow="Partners"
         title="Your work, in front of people who just arrived."
-        lead="SettleIn sends you bookings from newcomers who already know what they need. You keep your rate. We review who is allowed on the platform."
+        lead="SettlingIN sends you bookings from newcomers who already know what they need. You keep your rate. We review who is allowed on the platform."
       />
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:px-8 lg:grid-cols-[1.1fr_0.9fr]">
         <div>

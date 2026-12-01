@@ -48,7 +48,7 @@ export function HelpExplorer() {
       {visible.length === 0 ? (
         <div className="mt-8 rounded-[1.5rem] border border-dashed border-border p-10 text-center">
           <p className="font-semibold">Nothing matches yet.</p>
-          <p className="mt-2 text-sm text-muted">Try “bank”, “visa”, or “emergency”, or email hello@settlein.uk.</p>
+          <p className="mt-2 text-sm text-muted">Try “bank”, “visa”, or “emergency”, or email hello@settlingin.uk.</p>
         </div>
       ) : (
         <div className="mt-8 grid gap-8">

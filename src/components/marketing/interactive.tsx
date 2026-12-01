@@ -92,7 +92,7 @@ function Stat({ value, suffix, label, active }: { value: number; suffix: string;
         {count.toLocaleString("en-GB")}
         {suffix}
       </p>
-      <p className="mt-2 text-sm text-slate-300">{label}</p>
+      <p className="mt-2 text-sm text-white/70">{label}</p>
     </div>
   );
 }
@@ -168,7 +168,7 @@ function Phone({
   className?: string;
 }) {
   return (
-    <div className={`w-[250px] rounded-[2rem] border border-slate-700 bg-ink p-2 shadow-2xl ${className}`}>
+    <div className={`w-[250px] rounded-[2rem] border border-white/10 bg-ink p-2 shadow-2xl ${className}`}>
       <div className="overflow-hidden rounded-[1.55rem] bg-background text-foreground">
         <div className="mx-auto mt-2 h-5 w-24 rounded-full bg-ink" />
         <div className="p-4">

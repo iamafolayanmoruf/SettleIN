@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
   title: "Contact",
-  description: "Talk to SettleIn about settling in the UK, partnerships, press or support.",
+  description: "Talk to SettlingIN about settling in the UK, partnerships, press or support.",
   path: "/contact",
 });
 
@@ -28,8 +28,8 @@ export default function ContactPage() {
         <div className="grid gap-4">
           <div className="rounded-[1.5rem] border border-border bg-card p-6">
             <h2 className="text-lg font-semibold">Email</h2>
-            <a className="mt-2 inline-block text-primary" href="mailto:hello@settlein.uk">
-              hello@settlein.uk
+            <a className="mt-2 inline-block text-primary" href="mailto:hello@settlingin.uk">
+              hello@settlingin.uk
             </a>
             <h2 className="mt-6 text-lg font-semibold">Phone</h2>
             <p className="mt-2 text-muted">020 7946 0123</p>

@@ -41,7 +41,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         {article.category} · {article.read}
       </p>
       <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">{article.title}</h1>
-      <p className="mt-4 text-muted">{article.date} · SettleIn editors</p>
+      <p className="mt-4 text-muted">{article.date} · SettlingIN editors</p>
       <div className="mt-10 space-y-5 text-lg leading-8">
         {article.blocks.map((block, index) => {
           if (block.type === "h2") return <h2 key={index} className="pt-4 text-2xl font-semibold tracking-tight">{block.text}</h2>;

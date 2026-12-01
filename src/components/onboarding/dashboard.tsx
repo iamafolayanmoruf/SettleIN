@@ -41,7 +41,7 @@ export function DashboardView() {
         <div className="flex flex-1 flex-col justify-center py-16">
           <h1 className="text-4xl font-semibold tracking-tight">Your plan is not here yet.</h1>
           <p className="mt-4 max-w-xl text-lg text-muted">
-            Answer a few questions and SettleIn will keep a personalised checklist on this device.
+            Answer a few questions and SettlingIN will keep a personalised checklist on this device.
           </p>
           <div className="mt-8">
             <ButtonLink href="/get-started">Get Started</ButtonLink>

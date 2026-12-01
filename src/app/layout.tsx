@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Manrope } from "next/font/google";
 import { AppThemeProvider } from "@/components/marketing/theme";
 import { defaultDescription, siteName, siteUrl } from "@/lib/seo";
 import "./globals.css";
@@ -7,6 +7,12 @@ import "./globals.css";
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+  display: "swap",
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  variable: "--font-manrope",
   display: "swap",
 });
 
@@ -34,7 +40,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+    { media: "(prefers-color-scheme: dark)", color: "#120818" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -48,7 +54,7 @@ const jsonLd = {
       name: siteName,
       url: siteUrl,
       description: defaultDescription,
-      email: "hello@settlein.uk",
+      email: "hello@settlingin.uk",
       areaServed: "GB",
     },
     {
@@ -66,7 +72,7 @@ const jsonLd = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-GB" suppressHydrationWarning className={`${inter.variable} h-full antialiased`}>
+    <html lang="en-GB" suppressHydrationWarning className={`${inter.variable} ${manrope.variable} h-full antialiased`}>
       <body className="min-h-full bg-background text-foreground">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <a className="skip-link" href="#main">

@@ -5,38 +5,42 @@
 :root {
   --background: #ffffff;
   --foreground: #111827;
-  --card: #f8fafc;
-  --muted: #4b5563;
+  --card: #fafafc;
+  --muted: #6b7280;
   --border: #e5e7eb;
-  --primary: #2563eb;
+  --primary: #4a1d96;
   --primary-foreground: #ffffff;
   --accent: #10b981;
   --accent-foreground: #ffffff;
-  --sky: #38bdf8;
+  --lavender: #f3edff;
+  --sky: #ddd6fe;
   --danger: #ef4444;
   --success: #22c55e;
   --warning: #f59e0b;
-  --ink: #0f172a;
-  --ring: #2563eb;
+  --ink: #2a1054;
+  --ring: #4a1d96;
   --radius: 1rem;
+  color-scheme: light;
 }
 
 .dark {
-  --background: #0f172a;
-  --foreground: #f8fafc;
-  --card: #1e293b;
-  --muted: #94a3b8;
-  --border: #334155;
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
+  --background: #120818;
+  --foreground: #f8f5ff;
+  --card: #1c102c;
+  --muted: #c4b5d4;
+  --border: #3b2760;
+  --primary: #d8b4fe;
+  --primary-foreground: #1a0b2e;
   --accent: #34d399;
   --accent-foreground: #022c22;
-  --sky: #7dd3fc;
+  --lavender: #241433;
+  --sky: #e9d5ff;
   --danger: #f87171;
   --success: #4ade80;
   --warning: #fbbf24;
-  --ink: #020617;
-  --ring: #60a5fa;
+  --ink: #0c0614;
+  --ring: #d8b4fe;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -50,12 +54,21 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-sky: var(--sky);
+  --color-lavender: var(--lavender);
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-ink: var(--ink);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-manrope), var(--font-inter), ui-sans-serif, sans-serif;
   --radius-card: 1.25rem;
+}
+
+h1,
+h2,
+h3,
+.font-heading {
+  font-family: var(--font-manrope), var(--font-inter), ui-sans-serif, sans-serif;
 }
 
 html {
@@ -98,18 +111,7 @@ h1.step-title:focus-visible {
 }
 
 .hero-wash {
-  background:
-    radial-gradient(
-      ellipse 70% 55% at 100% -10%,
-      color-mix(in oklab, var(--primary) 18%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      ellipse 45% 40% at 0% 0%,
-      color-mix(in oklab, var(--accent) 14%, transparent),
-      transparent 55%
-    ),
-    var(--background);
+  background: var(--lavender);
 }
 
 @keyframes float-y {

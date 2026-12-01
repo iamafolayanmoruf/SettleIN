@@ -6,7 +6,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
   title: "Login",
-  description: "SettleIn sign-in opens with the app. Leave your email and we will tell you when you can create an account.",
+  description: "SettlingIN sign-in opens with the app. Leave your email and we will tell you when you can create an account.",
   path: "/login",
 });
 

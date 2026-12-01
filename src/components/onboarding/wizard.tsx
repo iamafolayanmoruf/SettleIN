@@ -274,7 +274,7 @@ export function OnboardingWizard() {
                 <div className="text-center">
                   <ArrivalIllustration />
                   <h1 id="onboarding-title" tabIndex={-1} className={`mt-8 ${titleClass}`}>
-                    Welcome to SettleIn 👋
+                    Welcome to SettlingIN 👋
                   </h1>
                   <p className="mx-auto mt-4 max-w-xl text-lg leading-8 text-muted">
                     Let&apos;s help you settle comfortably in the United Kingdom.

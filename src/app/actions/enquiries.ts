@@ -35,7 +35,7 @@ export async function submitContact(input: unknown): Promise<FormResult> {
   if (honeypot(parsed.data.companyWebsite)) return { ok: true, message: "Thanks. Your message is noted." };
   return {
     ok: true,
-    message: "Thanks. Your message is validated. Email hello@settlein.uk as well so it reaches the team while inbox delivery is being connected.",
+    message: "Thanks. Your message is validated. Email hello@settlingin.uk as well so it reaches the team while inbox delivery is being connected.",
   };
 }
 
@@ -45,7 +45,7 @@ export async function submitPartner(input: unknown): Promise<FormResult> {
   if (honeypot(parsed.data.companyWebsite)) return { ok: true, message: "Thanks. Your partner request is noted." };
   return {
     ok: true,
-    message: "Thanks. Your partner request is validated. We review profiles before anyone goes live. Email partners@settlein.uk if you need a person sooner.",
+    message: "Thanks. Your partner request is validated. We review profiles before anyone goes live. Email partners@settlingin.uk if you need a person sooner.",
   };
 }
 

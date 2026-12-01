@@ -9,6 +9,7 @@ const columns = [
       ["/about", "About"],
       ["/partner", "Become a partner"],
       ["/contact", "Contact"],
+      ["/careers", "Careers"],
       ["/blog", "Blog"],
     ],
   },
@@ -18,6 +19,7 @@ const columns = [
       ["/features", "Features"],
       ["/services", "Services"],
       ["/#journey", "Journey timeline"],
+      ["/resources", "Resources"],
       ["/help", "Help centre"],
     ],
   },
@@ -78,7 +80,7 @@ export function SiteFooter() {
       </div>
       <div className="mx-auto max-w-6xl px-5 pb-10 md:px-8">
         <NewsletterForm />
-        <p className="mt-8 text-sm text-muted">© {new Date().getFullYear()} SettleIn. All rights reserved.</p>
+        <p className="mt-8 text-sm text-muted">© {new Date().getFullYear()} SettlingIN. All rights reserved.</p>
       </div>
     </footer>
   );

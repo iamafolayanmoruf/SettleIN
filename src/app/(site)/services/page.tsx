@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { groups, services } from "@/content/site";
 import { PageHeader } from "@/components/marketing/page-header";
+import { ServiceIcon } from "@/components/marketing/service-icon";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -39,7 +40,10 @@ export default function ServicesPage() {
                 .filter((service) => service.group === group.id)
                 .map((service) => (
                   <li id={service.slug} key={service.slug} className="scroll-mt-32 rounded-[1.5rem] border border-border bg-card p-6 transition hover:-translate-y-1">
-                    <h3 className="text-xl font-semibold">{service.title}</h3>
+                    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-lavender text-primary">
+                      <ServiceIcon slug={service.slug} className="h-5 w-5" />
+                    </span>
+                    <h3 className="mt-4 text-xl font-semibold">{service.title}</h3>
                     <p className="mt-2 text-sm leading-6 text-muted">{service.detail}</p>
                     <Link href="/get-started" className="mt-4 inline-flex text-sm font-semibold text-primary">
                       Learn more

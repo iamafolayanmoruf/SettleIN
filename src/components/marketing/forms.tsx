@@ -48,7 +48,7 @@ export function NewsletterForm({ compact = false }: { compact?: boolean }) {
     >
       {compact ? null : (
         <>
-          <h2 className="text-2xl font-semibold tracking-tight">Stay updated</h2>
+          <h2 className="text-2xl font-semibold tracking-tight">Stay updated.</h2>
           <p className="mt-2 text-sm text-muted">Guides worth reading. No weekly noise.</p>
         </>
       )}
@@ -131,7 +131,7 @@ export function PartnerForm() {
       name: "",
       email: "",
       topic: "Partnership",
-      message: "I would like to offer services on SettleIn.",
+      message: "I would like to offer services on SettlingIN.",
       role: "Drivers",
       city: "",
       allowed: "",

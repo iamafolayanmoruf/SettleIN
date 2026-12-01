@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "Get started",
   description:
-    "Answer a few questions and SettleIn will create a personalised plan for arriving and settling in the United Kingdom.",
+    "Answer a few questions and SettlingIN will create a personalised plan for arriving and settling in the United Kingdom.",
   path: "/get-started",
 });
 
