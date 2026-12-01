@@ -189,38 +189,3 @@ export function PartnerForm() {
     </form>
   );
 }
-
-export function LoginNotice() {
-  const [message, setMessage] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
-  const [pending, setPending] = useState(false);
-  const form = useForm<{ email: string; companyWebsite?: string }>({ defaultValues: { email: "" } });
-
-  return (
-    <form
-      className="grid gap-4"
-      onSubmit={form.handleSubmit(async (values) => {
-        setPending(true);
-        const result = await submitNewsletter(values);
-        setOk(result.ok);
-        setMessage(
-          result.ok
-            ? "Sign-in opens with the app. This page checked your email and does not create a password."
-            : result.message,
-        );
-        setPending(false);
-      })}
-    >
-      <label className="grid gap-2 text-sm font-medium">
-        Email
-        <input type="email" required className={field} autoComplete="email" {...form.register("email")} />
-      </label>
-      <p className="text-sm text-muted">Password sign-in arrives with the app. We will not ask you to invent one on this page.</p>
-      <Honey register={form.register} />
-      <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Email me when I can log in"}
-      </Button>
-      {message ? <Status message={message} ok={ok} /> : null}
-    </form>
-  );
-}

@@ -6,6 +6,7 @@
   --background: #f3f7fb;
   --foreground: #10233a;
   --card: #e5eef7;
+  --surface: #ffffff;
   --muted: #5c6d80;
   --border: #d3e2ee;
   --primary: #0b63f3;
@@ -24,22 +25,23 @@
 }
 
 .dark {
-  --background: #120818;
-  --foreground: #f8f5ff;
-  --card: #1c102c;
-  --muted: #c4b5d4;
-  --border: #3b2760;
-  --primary: #d8b4fe;
-  --primary-foreground: #1a0b2e;
+  --background: #0b1524;
+  --foreground: #eef4fb;
+  --card: #162536;
+  --surface: #122033;
+  --muted: #9aafc4;
+  --border: #24384e;
+  --primary: #3d82f6;
+  --primary-foreground: #ffffff;
   --accent: #34d399;
   --accent-foreground: #022c22;
-  --lavender: #241433;
-  --sky: #e9d5ff;
+  --lavender: #17304a;
+  --sky: #d7e7ff;
   --danger: #f87171;
   --success: #4ade80;
   --warning: #fbbf24;
-  --ink: #0c0614;
-  --ring: #d8b4fe;
+  --ink: #071018;
+  --ring: #7cb0ff;
   color-scheme: dark;
 }
 
@@ -47,6 +49,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
+  --color-surface: var(--surface);
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-primary: var(--primary);

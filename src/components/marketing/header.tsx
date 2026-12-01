@@ -74,7 +74,7 @@ export function SiteHeader() {
           <Link href="/login" className="px-3 py-2 text-sm font-semibold">
             Sign in
           </Link>
-          <Link href="/get-started" className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
+          <Link href="/create-account" className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
             Join SettlingIN
           </Link>
         </div>
@@ -110,7 +110,7 @@ export function SiteHeader() {
             <Link href="/login" className="rounded-xl px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
               Sign in
             </Link>
-            <Link href="/get-started" className="rounded-xl bg-primary px-4 py-3 text-center font-semibold text-primary-foreground" onClick={() => setOpen(false)}>
+            <Link href="/create-account" className="rounded-xl bg-primary px-4 py-3 text-center font-semibold text-primary-foreground" onClick={() => setOpen(false)}>
               Join SettlingIN
             </Link>
           </div>

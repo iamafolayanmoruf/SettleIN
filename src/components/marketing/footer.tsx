@@ -28,6 +28,7 @@ const columns = [
       ["/help", "FAQs"],
       ["/contact", "Talk to us"],
       ["/get-started", "Get started"],
+      ["/create-account", "Create account"],
       ["/login", "Login"],
     ],
   },

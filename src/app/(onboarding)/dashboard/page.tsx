@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { DashboardView } from "@/components/onboarding/dashboard";
+import { DashboardHome } from "@/components/dashboard/home";
 
 export const metadata: Metadata = {
-  title: "Your plan",
-  description: "The UK settlement plan saved on this device.",
+  title: "Dashboard",
+  description: "Your SettlingIN dashboard and UK settlement journey.",
   robots: { index: false, follow: false },
 };
 
 export default function DashboardPage() {
-  return <DashboardView />;
+  return <DashboardHome />;
 }

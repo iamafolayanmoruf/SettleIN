@@ -3,7 +3,7 @@ import { articles } from "@/content/site";
 import { siteUrl } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const paths = ["", "/about", "/features", "/services", "/partner", "/blog", "/contact", "/help", "/resources", "/careers", "/privacy", "/terms", "/login", "/get-started"];
+  const paths = ["", "/about", "/features", "/services", "/partner", "/blog", "/contact", "/help", "/resources", "/careers", "/privacy", "/terms", "/login", "/create-account", "/get-started"];
   const updated = new Date("2026-11-26");
   return [
     ...paths.map((path) => ({

@@ -202,7 +202,7 @@ export function OnboardingWizard() {
     const completed = { ...draft, completed: true, step: STEP_COUNT - 1 };
     setDraft(completed);
     saveDraft(completed);
-    router.push("/dashboard");
+    router.push("/create-account");
   }
 
   function startAgain() {
@@ -701,7 +701,7 @@ function Summary({ draft }: { draft: OnboardingDraft }) {
         ))}
       </ul>
       <p className="mt-4 text-sm text-muted">
-        Saved on this device. <Link href="/dashboard" className="font-semibold text-primary">Open the plan</Link> any time.
+        Saved on this device. <Link href="/create-account" className="font-semibold text-primary">Create an account</Link> to open it any time.
       </p>
     </div>
   );
