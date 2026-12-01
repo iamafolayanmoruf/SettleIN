@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { articles, bookings, faqs, services, spotlight, stats, steps, stories, trust } from "@/content/site";
-import { ButtonLink } from "@/components/ui/button";
 import { FaqAccordion } from "./faq-accordion";
 import { NewsletterForm } from "./forms";
 import { ServiceIcon } from "./service-icon";
@@ -39,26 +38,22 @@ export function HomePage() {
 
   return (
     <>
-      <section className="bg-background px-5 pb-8 pt-28 md:px-8 md:pt-32">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-6">
-          <div className="max-w-xl py-6 lg:py-16">
-            <h1 className="text-5xl font-bold leading-[1.02] tracking-[-0.05em] text-balance md:text-7xl">
-              Move to the UK with confidence.
-            </h1>
-            <p className="mt-6 max-w-md text-lg leading-8 text-muted">
-              Everything you need to settle comfortably in the United Kingdom, from airport pickup and accommodation to jobs, banking, healthcare and trusted local support.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="/get-started">Get Started</ButtonLink>
-              <ButtonLink href="/partner" variant="secondary">
-                Become a Partner
-              </ButtonLink>
-            </div>
-          </div>
-          <div className="flex min-h-[520px] items-center justify-center rounded-[2.5rem] bg-lavender px-6 py-12">
-            <SettlementPhone />
-          </div>
-        </div>
+      <section className="bg-background px-5 pt-16 pb-24 text-center md:pt-28 md:pb-36">
+        <p className="text-lg text-muted md:text-xl">The relocation companion for the United Kingdom</p>
+        <h1 className="mx-auto mt-8 max-w-5xl text-5xl font-extrabold uppercase leading-[0.92] tracking-[-0.045em] text-foreground sm:text-7xl lg:text-[5.6rem]">
+          Everything you need
+          <br />
+          to settle in the UK
+        </h1>
+        <p className="mx-auto mt-8 max-w-md text-lg leading-8 text-muted">
+          Airport pickup, a place to stay, work, banking and healthcare. All in one place.
+        </p>
+        <Link
+          href="/get-started"
+          className="mt-10 inline-flex rounded-2xl bg-lavender px-8 py-4 text-base font-semibold text-foreground"
+        >
+          Get Started
+        </Link>
       </section>
 
       <section className="border-y border-border bg-background px-5 py-8 md:px-8" aria-label="Trust">

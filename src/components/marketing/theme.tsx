@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 export function AppThemeProvider({ children }: { children: React.ReactNode }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} forcedTheme="light" disableTransitionOnChange>
       {children}
     </ThemeProvider>
   );
