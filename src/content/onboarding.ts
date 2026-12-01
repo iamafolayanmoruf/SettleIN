@@ -327,7 +327,7 @@ export const reasons = [
   { id: "Other", emoji: "✈️", label: "Other" },
 ] as const;
 
-export const vehicles = ["Settle S", "Settle L", "Settle XL", "Aissist", "Execu", "Lux", "Van"] as const;
+export const vehicles = ["small", "Large", "XL", "Executive", "Van"] as const;
 
 export const accommodationOptions = [
   "Student Accommodation",
