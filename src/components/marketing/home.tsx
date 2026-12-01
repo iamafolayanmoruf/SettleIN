@@ -50,7 +50,7 @@ export function HomePage() {
         </p>
         <Link
           href="/get-started"
-          className="mt-10 inline-flex rounded-2xl bg-lavender px-8 py-4 text-base font-semibold text-foreground"
+          className="mt-10 inline-flex rounded-2xl bg-primary px-8 py-4 text-base font-semibold text-primary-foreground"
         >
           Get Started
         </Link>
@@ -268,7 +268,7 @@ function SettlementPhone() {
     ["Bank account", "2 documents"],
   ];
   return (
-    <div className="w-[260px] rounded-[2rem] border border-white/40 bg-background p-3 shadow-[0_30px_60px_-36px_rgba(74,29,150,0.45)]">
+    <div className="w-[260px] rounded-[2rem] border border-white/40 bg-background p-3 shadow-[0_30px_60px_-36px_rgba(11,99,243,0.35)]">
       <div className="rounded-[1.5rem] bg-card p-4">
         <div className="mx-auto h-4 w-20 rounded-full bg-border" />
         <p className="mt-4 text-xs font-semibold text-muted">Your settlement</p>
