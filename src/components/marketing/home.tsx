@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { articles, faqs, services, spotlight, stats, steps, stories, trust } from "@/content/site";
 import { FaqAccordion } from "./faq-accordion";
-import { NewsletterForm } from "./forms";
 import { ServiceIcon } from "./service-icon";
 
 const labels: Record<string, string> = {
@@ -230,11 +229,6 @@ export function HomePage() {
         </ul>
       </section>
 
-      <section className="bg-background px-5 pb-24 md:px-8">
-        <div className="mx-auto max-w-6xl">
-          <NewsletterForm />
-        </div>
-      </section>
     </>
   );
 }

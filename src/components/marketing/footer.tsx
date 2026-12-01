@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Logo } from "./logo";
-import { NewsletterForm } from "./forms";
 
 const columns = [
   {
@@ -79,8 +78,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="mx-auto max-w-6xl px-5 pb-10 md:px-8">
-        <NewsletterForm />
-        <p className="mt-8 text-sm text-muted">© {new Date().getFullYear()} SettlingIN. All rights reserved.</p>
+        <p className="text-sm text-muted">© {new Date().getFullYear()} SettlingIN. All rights reserved.</p>
       </div>
     </footer>
   );
