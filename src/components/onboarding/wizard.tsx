@@ -650,7 +650,7 @@ export function OnboardingWizard() {
               </Button>
             ) : (
               <Button type="button" className="flex-1" onClick={finish}>
-                Go to My Dashboard
+                Create Account
               </Button>
             )}
           </div>
