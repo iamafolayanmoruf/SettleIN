@@ -6,6 +6,9 @@ import type { AccountProfile, AuthResult, SocialProvider } from "./types";
 const ACCOUNTS_KEY = "settlingin.accounts";
 const SESSION_KEY = "settlingin.session";
 const PENDING_KEY = "settlingin.pendingEmail";
+const MAIL_KEY = "settlingin.verificationMail";
+
+export type VerificationMail = { provider: "resend" | "preview"; href: string; subject: string; html: string; email: string };
 
 type StoredAccount = Omit<AccountProfile, "emailVerified"> & {
   passwordHash: string;
@@ -192,6 +195,7 @@ export async function createAccount(
   };
   writeAccounts(existing ? accounts.map((account) => (account.email === email ? next : account)) : [...accounts, next]);
   startSession(email);
+  if (next.verifyToken) await deliverVerification(email, `${next.firstName} ${next.lastName}`, next.verifyToken);
   return { ok: true };
 }
 
@@ -275,6 +279,7 @@ export async function resendVerification(emailInput?: string): Promise<AuthResul
   account.verifyToken = crypto.randomUUID();
   writeAccounts(accounts.map((item) => (item.email === email ? account : item)));
   rememberEmail(email);
+  await deliverVerification(email, `${account.firstName} ${account.lastName}`, account.verifyToken);
   return { ok: true };
 }
 
@@ -296,37 +301,88 @@ export async function changePendingEmail(nextEmail: string): Promise<AuthResult>
   account.verifyToken = crypto.randomUUID();
   writeAccounts(accounts.map((item) => (item.id === account.id ? account : item)));
   startSession(email);
+  await deliverVerification(email, `${account.firstName} ${account.lastName}`, account.verifyToken);
   return { ok: true };
 }
 
-export async function completeVerification(href: string): Promise<AuthResult> {
+export function latestVerificationMail(): VerificationMail | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const parsed = JSON.parse(window.sessionStorage.getItem(MAIL_KEY) || "null") as VerificationMail | null;
+    return parsed?.href ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function completeVerification(href: string): Promise<AuthResult & { email?: string }> {
   const url = new URL(href);
+  const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
   const supabase = getSupabase();
   const code = url.searchParams.get("code");
+  const tokenHash = url.searchParams.get("token_hash") || hash.get("token_hash");
+  const type = url.searchParams.get("type") || hash.get("type") || "signup";
   if (supabase && code) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) return { ok: false, message: "That verification link has expired. Request a new email." };
     const confirmed = data.session?.user.email;
     if (confirmed) markVerified(confirmed);
-    return { ok: true };
+    return { ok: true, email: confirmed ?? undefined };
   }
-  if (supabase) {
-    const { data } = await supabase.auth.getSession();
-    if (data.session) return { ok: true };
+  if (supabase && tokenHash) {
+    const otpType = type === "email_change" || type === "recovery" || type === "invite" || type === "magiclink" ? type : "signup";
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: otpType });
+    if (error) return { ok: false, message: "That verification link has expired. Request a new email." };
+    const confirmed = data.user?.email;
+    if (confirmed) markVerified(confirmed);
+    return { ok: true, email: confirmed ?? undefined };
+  }
+  const accessToken = hash.get("access_token");
+  const refreshToken = hash.get("refresh_token");
+  if (supabase && accessToken && refreshToken) {
+    const { data, error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+    if (error) return { ok: false, message: "That verification link has expired. Request a new email." };
+    const confirmed = data.user?.email;
+    if (confirmed) markVerified(confirmed);
+    return { ok: true, email: confirmed ?? undefined };
   }
   const token = url.searchParams.get("token");
-  if (!token || isSupabaseConfigured()) {
-    return { ok: false, message: "That verification link has expired. Request a new email." };
+  if (token) {
+    const remote = await fetch(`/api/auth/verification?token=${encodeURIComponent(token)}`).catch(() => null);
+    const body = remote ? await remote.json().catch(() => null) : null;
+    if (remote?.ok && body?.email) {
+      markVerified(body.email);
+      return { ok: true, email: body.email };
+    }
+    const account = readAccounts().find((item) => item.verifyToken === token);
+    if (account) {
+      markVerified(account.email);
+      return { ok: true, email: account.email };
+    }
   }
-  const accounts = readAccounts();
-  const account = accounts.find((item) => item.verifyToken === token);
-  if (!account) {
-    const current = readAccounts().find((item) => item.email === sessionEmail());
-    if (current?.verified) return { ok: true };
-    return { ok: false, message: "That verification link has expired. Request a new email." };
+  const current = readAccounts().find((item) => item.email === sessionEmail());
+  if (current?.verified) return { ok: true, email: current.email };
+  if (supabase) {
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.user.email_confirmed_at && data.session.user.email) {
+      markVerified(data.session.user.email);
+      return { ok: true, email: data.session.user.email };
+    }
   }
-  markVerified(account.email);
-  return { ok: true };
+  return { ok: false, message: "That verification link has expired. Request a new email." };
+}
+
+async function deliverVerification(email: string, name: string, token: string) {
+  const response = await fetch("/api/auth/verification", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, name, token, origin: window.location.origin }),
+  }).catch(() => null);
+  const body = response ? await response.json().catch(() => null) : null;
+  if (!response?.ok || !body?.href) return null;
+  const mail: VerificationMail = { provider: body.provider === "resend" ? "resend" : "preview", href: body.href, subject: body.subject, html: body.html, email };
+  window.sessionStorage.setItem(MAIL_KEY, JSON.stringify(mail));
+  return mail;
 }
 
 export async function updateAccount(patch: Partial<Pick<AccountProfile, "firstName" | "otherName" | "lastName" | "phone" | "marketing">>): Promise<AuthResult> {

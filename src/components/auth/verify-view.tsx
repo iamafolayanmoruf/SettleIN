@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/marketing/logo";
 import { ThemeToggle } from "@/components/marketing/theme";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { changePendingEmail, pendingEmail, resendVerification, verificationPreview } from "@/lib/auth/client";
+import { changePendingEmail, latestVerificationMail, pendingEmail, resendVerification, verificationPreview, type VerificationMail } from "@/lib/auth/client";
 import { changeEmailSchema } from "@/lib/auth/schema";
 import { EmailArtwork } from "./artwork";
 import { FieldLabel, textFieldClass } from "./fields";
@@ -20,12 +20,14 @@ export function VerifyEmailView() {
   const [pending, setPending] = useState<"resend" | "change" | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [preview, setPreview] = useState<{ email: string; href: string } | null>(null);
+  const [mail, setMail] = useState<VerificationMail | null>(null);
 
   useEffect(() => {
     const current = pendingEmail();
     setEmail(current);
     setNextEmail(current);
     setPreview(verificationPreview());
+    setMail(latestVerificationMail());
   }, []);
 
   useEffect(() => {
@@ -44,9 +46,10 @@ export function VerifyEmailView() {
       setError(result.message);
       return;
     }
-    setMessage("A new verification email is on its way.");
+    setMessage("A new confirmation email is ready.");
     setCooldown(30);
     setPreview(verificationPreview());
+    setMail(latestVerificationMail());
   }
 
   async function changeEmail(event: React.FormEvent) {
@@ -66,8 +69,9 @@ export function VerifyEmailView() {
     }
     setEmail(parsed.data.email);
     setEditing(false);
-    setMessage("We sent a verification link to your new email address.");
+    setMessage("We prepared a confirmation link for your new email address.");
     setPreview(verificationPreview());
+    setMail(latestVerificationMail());
   }
 
   return (
@@ -126,15 +130,18 @@ export function VerifyEmailView() {
             </Button>
           </form>
         ) : null}
-        {preview ? (
-          <div className="mt-8 w-full max-w-sm rounded-[1.5rem] border border-border bg-card p-5 text-left">
-            <p className="text-sm font-semibold">Open the link on this device</p>
+        {mail || preview ? (
+          <div className="mt-8 w-full max-w-lg rounded-[1.5rem] border border-border bg-card p-5 text-left">
+            <p className="text-sm font-semibold">{mail?.provider === "resend" ? "Confirmation email sent" : "Confirmation email"}</p>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Email delivery uses your Supabase project once it is connected. Until then, activate the account from here.
+              {mail?.provider === "resend"
+                ? `Open the message sent to ${mail.email} and choose Confirm my email.`
+                : "Mail delivery is not connected yet, so the confirmation is shown here. Choose Confirm my email."}
             </p>
-            <Link href={preview.href} className="mt-4 inline-flex font-semibold text-primary">
-              Activate my account
+            <Link href={mail?.href || preview?.href || "/auth/confirm"} className="mt-4 inline-flex font-semibold text-primary">
+              Confirm my email
             </Link>
+            {mail?.html ? <iframe title="Email confirmation" className="mt-4 h-80 w-full rounded-2xl bg-white" srcDoc={mail.html} /> : null}
           </div>
         ) : null}
       </div>

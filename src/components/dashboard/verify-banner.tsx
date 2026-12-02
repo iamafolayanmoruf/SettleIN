@@ -2,7 +2,7 @@
 
 import { Loader2, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
-import { changePendingEmail, resendVerification, verificationPreview } from "@/lib/auth/client";
+import { changePendingEmail, latestVerificationMail, resendVerification, verificationPreview } from "@/lib/auth/client";
 import { changeEmailSchema } from "@/lib/auth/schema";
 import { Button } from "@/components/ui/button";
 import { textFieldClass } from "@/components/auth/fields";
@@ -18,7 +18,7 @@ export function VerifyBanner({ email, onUpdated }: { email: string; onUpdated: (
 
   useEffect(() => {
     setNextEmail(email);
-    setPreviewHref(verificationPreview()?.href ?? null);
+    setPreviewHref(latestVerificationMail()?.href ?? verificationPreview()?.href ?? null);
   }, [email]);
 
   useEffect(() => {
@@ -37,8 +37,8 @@ export function VerifyBanner({ email, onUpdated }: { email: string; onUpdated: (
       setError(result.message);
       return;
     }
-    setPreviewHref(verificationPreview()?.href ?? null);
-    setMessage("A new verification email is on its way.");
+    setPreviewHref(latestVerificationMail()?.href ?? verificationPreview()?.href ?? null);
+    setMessage("A new confirmation email is ready.");
     setCooldown(30);
   }
 
@@ -79,12 +79,12 @@ export function VerifyBanner({ email, onUpdated }: { email: string; onUpdated: (
       </div>
       <ol className="mt-4 grid gap-2 text-sm leading-6 sm:grid-cols-3">
         <li className="rounded-2xl bg-card px-4 py-3">
-          <span className="font-semibold">1. Open your inbox</span>
-          <p className="mt-1 text-muted">Look for an email from SettlingIN.</p>
+          <span className="font-semibold">1. Open the confirmation</span>
+          <p className="mt-1 text-muted">{previewHref ? "Use Open verification link on this page. The same message is emailed once delivery is connected." : "Look for an email from SettlingIN."}</p>
         </li>
         <li className="rounded-2xl bg-card px-4 py-3">
-          <span className="font-semibold">2. Click the link</span>
-          <p className="mt-1 text-muted">That link verifies the address and brings you back here.</p>
+          <span className="font-semibold">2. Confirm the address</span>
+          <p className="mt-1 text-muted">The link opens a page that says your email is verified.</p>
         </li>
         <li className="rounded-2xl bg-card px-4 py-3">
           <span className="font-semibold">3. Check spam</span>
