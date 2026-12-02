@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { accommodationTypes, budgets, cities, requestStatuses, statusLabels } from "@/lib/accommodation/options";
+import { accommodationTypes, budgets, requestStatuses, statusLabels } from "@/lib/accommodation/options";
 import { partnersFor } from "@/lib/accommodation/partners";
 import type { AccommodationPartner, AccommodationRequest, RequestStatus } from "@/lib/accommodation/types";
 import { Button } from "@/components/ui/button";
@@ -72,7 +72,7 @@ export function AdminAccommodationRequests() {
   const data = requestsQuery.data;
   const requests = data?.requests ?? [];
   const filtered = useMemo(
-    () => (data?.requests ?? []).filter((request) => (!city || request.city === city) && (!budget || request.budget === budget) && (!type || request.accommodationType === type)),
+    () => (data?.requests ?? []).filter((request) => (!city || request.city.toLowerCase().includes(city.trim().toLowerCase())) && (!budget || request.budget === budget) && (!type || request.accommodationType === type)),
     [data, city, budget, type],
   );
   const selected = requests.find((request) => request.id === selectedId) ?? filtered[0] ?? null;
@@ -96,10 +96,7 @@ export function AdminAccommodationRequests() {
         <p className="mt-2 text-sm text-muted">{filtered.length} shown of {requests.length}</p>
       </header>
       <div className="grid gap-3 sm:grid-cols-3">
-        <select className={field} value={city} onChange={(event) => setCity(event.target.value)} aria-label="Filter by city">
-          <option value="">All cities</option>
-          {cities.map((item) => <option key={item}>{item}</option>)}
-        </select>
+        <input className={field} value={city} onChange={(event) => setCity(event.target.value)} aria-label="Filter by city" placeholder="Any city" />
         <select className={field} value={budget} onChange={(event) => setBudget(event.target.value)} aria-label="Filter by budget">
           <option value="">All budgets</option>
           {budgets.map((item) => <option key={item}>{item}</option>)}

@@ -13,7 +13,8 @@ export const partners: AccommodationPartner[] = [
 
 export function partnersFor(request: Pick<AccommodationRequest, "city" | "student" | "accommodationType">) {
   return partners.filter((partner) => {
-    const coversCity = partner.cities.length === 0 || partner.cities.includes(request.city);
+    const city = request.city.trim().toLowerCase();
+    const coversCity = partner.cities.length === 0 || partner.cities.some((item) => item.toLowerCase() === city);
     if (!coversCity) return false;
     if (partner.kind === "student") return request.student || request.accommodationType === "Student Accommodation";
     return true;

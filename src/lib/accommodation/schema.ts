@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { accommodationTypes, budgets, cities, furnishedOptions, occupantOptions, stayLengths } from "./options";
+import { accommodationTypes, budgets, furnishedOptions, occupantOptions, stayLengths } from "./options";
 
 function todayInLondon() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -10,8 +10,8 @@ export const accommodationSchema = z
     fullName: z.string().trim().min(2, "Enter your full name."),
     email: z.string().trim().email("Enter a valid email address."),
     phone: z.string().trim().min(6, "Enter a phone number."),
-    city: z.enum(cities, { error: "Choose a city." }),
-    area: z.string().trim().max(80),
+    city: z.string().trim().min(2, "Enter the city you want to live in.").max(80, "Use 80 characters or fewer."),
+    area: z.string().trim().max(120, "Use 120 characters or fewer."),
     accommodationType: z.enum(accommodationTypes, { error: "Choose an accommodation type." }),
     budget: z.enum(budgets, { error: "Choose a monthly budget." }),
     moveInDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a move-in date."),

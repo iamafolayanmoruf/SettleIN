@@ -131,8 +131,8 @@ export function AccommodationRequestForm() {
       </Section>
 
       <Section title="Location preferences" delay={0.05} reduce={Boolean(reduce)}>
-        <CityField value={draft.city} error={fieldError.city} onChange={(value) => set("city", value)} />
-        <Field name="area" label="Preferred area" optional value={draft.area} error={fieldError.area} onChange={(value) => set("area", value)} placeholder="Stratford, Canary Wharf, or a postcode" />
+        <PlaceField id="city" label="Which city are you looking to live in?" value={draft.city} error={fieldError.city} suggestions={cities} placeholder="Type any city, or pick a suggestion" onChange={(value) => set("city", value)} />
+        <PlaceField id="area" label="Preferred area" optional value={draft.area} error={fieldError.area} suggestions={areaExamples} placeholder="Type any area, neighbourhood, or postcode" onChange={(value) => set("area", value)} />
       </Section>
 
       <Section title="The home" delay={0.1} reduce={Boolean(reduce)}>
@@ -221,63 +221,77 @@ function RadioField({ label, name, value, options, error, onChange }: { label: s
   );
 }
 
-function CityField({ value, error, onChange }: { value: string; error?: string; onChange: (value: string) => void }) {
+const areaExamples = ["Stratford", "Canary Wharf", "Salford", "Peckham", "Luton", "Coventry City Centre"];
+
+function tidyPlace(value: string, suggestions: readonly string[]) {
+  const trimmed = value.trim().replace(/\s+/g, " ");
+  return suggestions.find((item) => item.toLowerCase() === trimmed.toLowerCase()) ?? trimmed;
+}
+
+function PlaceField({ id, label, value, error, suggestions, placeholder, optional, onChange }: { id: string; label: string; value: string; error?: string; suggestions: readonly string[]; placeholder: string; optional?: boolean; onChange: (value: string) => void }) {
   const listId = useId();
   const [query, setQuery] = useState(value);
   const [open, setOpen] = useState(false);
+  const typed = tidyPlace(query, suggestions);
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return [...cities];
-    return cities.filter((city) => city.toLowerCase().includes(needle));
-  }, [query]);
+    if (!needle) return [...suggestions];
+    return suggestions.filter((item) => item.toLowerCase().includes(needle));
+  }, [query, suggestions]);
+  const showTyped = typed.length >= 2 && !suggestions.some((item) => item.toLowerCase() === typed.toLowerCase());
 
   useEffect(() => setQuery(value), [value]);
 
+  function choose(next: string) {
+    const tidy = tidyPlace(next, suggestions);
+    onChange(tidy);
+    setQuery(tidy);
+    setOpen(false);
+  }
+
   return (
     <div className="relative">
-      <FieldLabel htmlFor="city">Which city are you looking to live in?</FieldLabel>
+      <FieldLabel htmlFor={id} optional={optional}>{label}</FieldLabel>
       <input
-        id="city"
+        id={id}
         role="combobox"
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
         aria-invalid={Boolean(error)}
         value={query}
-        placeholder="Search London, Manchester, Edinburgh…"
+        placeholder={placeholder}
         onFocus={() => setOpen(true)}
-        onBlur={() => window.setTimeout(() => setOpen(false), 120)}
+        onBlur={() => {
+          choose(query);
+          window.setTimeout(() => setOpen(false), 120);
+        }}
         onChange={(event) => {
           setQuery(event.target.value);
+          onChange(tidyPlace(event.target.value, suggestions));
           setOpen(true);
-          if (!cities.includes(event.target.value as (typeof cities)[number])) onChange("");
         }}
         className={textFieldClass(error ? "error" : "idle")}
       />
       {open ? (
         <ul id={listId} role="listbox" className="absolute z-10 mt-2 max-h-64 w-full overflow-auto rounded-2xl border border-border bg-surface p-2 shadow-[0_20px_50px_-30px_rgba(16,35,58,0.6)]">
-          {matches.length === 0 ? <li className="px-3 py-2 text-sm text-muted">No city matches that search.</li> : null}
-          {matches.map((city) => (
-            <li key={city}>
-              <button
-                type="button"
-                role="option"
-                aria-selected={value === city}
-                className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-medium hover:bg-card"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  onChange(city);
-                  setQuery(city);
-                  setOpen(false);
-                }}
-              >
-                {city}
+          {showTyped ? (
+            <li>
+              <button type="button" role="option" aria-selected={value.toLowerCase() === typed.toLowerCase()} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold hover:bg-card" onMouseDown={(event) => event.preventDefault()} onClick={() => choose(typed)}>
+                Use “{typed}”
+              </button>
+            </li>
+          ) : null}
+          {matches.map((item) => (
+            <li key={item}>
+              <button type="button" role="option" aria-selected={value === item} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-medium hover:bg-card" onMouseDown={(event) => event.preventDefault()} onClick={() => choose(item)}>
+                {item}
               </button>
             </li>
           ))}
         </ul>
       ) : null}
-      <FieldMessage id="city-message" error={error} />
+      <FieldMessage id={`${id}-message`} error={error} />
     </div>
   );
 }
