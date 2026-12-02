@@ -6,12 +6,12 @@ import { tidyPostcode } from "@/lib/accommodation/schema";
 
 type Place = { city: string; area: string; postcodeDistrict: string };
 
-export function LocationFields({ value, errors, onChange }: { value: Place; errors: Partial<Record<keyof Place, string>>; onChange: (next: Place) => void }) {
+export function LocationFields({ value, errors, onChange, labels }: { value: Place; errors: Partial<Record<keyof Place, string>>; onChange: (next: Place) => void; labels?: { city?: string; area?: string; postcode?: string; postcodePlaceholder?: string } }) {
   return (
     <>
       <Lookup
         id="city"
-        label="Preferred city"
+        label={labels?.city ?? "Preferred city"}
         kind="cities"
         city={value.city}
         area=""
@@ -23,7 +23,7 @@ export function LocationFields({ value, errors, onChange }: { value: Place; erro
       />
       <Lookup
         id="area"
-        label="Preferred area"
+        label={labels?.area ?? "Preferred area"}
         kind="areas"
         city={value.city}
         area=""
@@ -36,12 +36,12 @@ export function LocationFields({ value, errors, onChange }: { value: Place; erro
       />
       <Lookup
         id="postcodeDistrict"
-        label="Preferred postcode"
+        label={labels?.postcode ?? "Preferred postcode"}
         kind="postcodes"
         city={value.city}
         area={value.area}
         value={value.postcodeDistrict}
-        placeholder={value.area.trim().length >= 2 ? "Search or type a postcode, for example E14" : "Enter an area first"}
+        placeholder={value.area.trim().length >= 2 ? (labels?.postcodePlaceholder ?? "Search or type a postcode, for example E14") : "Enter an area first"}
         emptyHint="Enter a postcode or district, such as E14 or M1 1AE."
         disabled={value.city.trim().length < 2 || value.area.trim().length < 2}
         error={errors.postcodeDistrict}

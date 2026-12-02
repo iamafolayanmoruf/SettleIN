@@ -76,6 +76,30 @@ export async function searchLocations(query: string): Promise<LocationMatch[]> {
   return rows.map((row) => ({ city: row.city, area: row.area, postcodeDistrict: row.postcode_district }));
 }
 
+export async function locationPoint(city: string, area: string, postcode: string) {
+  const db = database();
+  if (!db) return null;
+  let query = db.from("uk_locations").select("latitude, longitude").ilike("city", clip(city)).limit(40);
+  if (area.trim()) query = query.ilike("area", clip(area));
+  const district = clip(postcode).toUpperCase().split(" ")[0];
+  if (district) query = query.eq("postcode_district", district);
+  const { data, error } = await query;
+  if (error || !data?.length) {
+    const fallback = await db.from("uk_locations").select("latitude, longitude").ilike("city", clip(city)).limit(20);
+    if (fallback.error || !fallback.data?.length) return null;
+    return averagePoint(fallback.data);
+  }
+  return averagePoint(data);
+}
+
+function averagePoint(rows: { latitude: number | null; longitude: number | null }[]) {
+  const points = rows.filter((row) => typeof row.latitude === "number" && typeof row.longitude === "number");
+  if (!points.length) return null;
+  const latitude = points.reduce((sum, row) => sum + Number(row.latitude), 0) / points.length;
+  const longitude = points.reduce((sum, row) => sum + Number(row.longitude), 0) / points.length;
+  return { latitude, longitude };
+}
+
 export async function locationExists(city: string, area: string, postcodeDistrict: string) {
   const db = database();
   if (!db) return true;

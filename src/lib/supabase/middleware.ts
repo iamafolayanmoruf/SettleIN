@@ -24,7 +24,7 @@ export async function updateSession(request: NextRequest) {
   const user = data.user;
   const path = request.nextUrl.pathname;
   const verified = Boolean(user?.email_confirmed_at);
-  const isProtected = path.startsWith("/dashboard") || path.startsWith("/accommodation");
+  const isProtected = path.startsWith("/dashboard") || path.startsWith("/accommodation") || path.startsWith("/recruitment");
   const isAuthPage = path === "/login" || path === "/create-account";
 
   if (isProtected && !user) {

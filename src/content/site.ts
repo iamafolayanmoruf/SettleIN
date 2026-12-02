@@ -1,6 +1,7 @@
 export const nav = [
   { href: "/services", label: "Services" },
   { href: "/accommodation", label: "Homes" },
+  { href: "/recruitment", label: "Work" },
   { href: "/#how", label: "How It Works" },
   { href: "/partner", label: "Partners" },
   { href: "/resources", label: "Resources" },
@@ -47,7 +48,7 @@ export const services: Service[] = [
   { slug: "explore", group: "living", title: "Explore the UK", description: "Weekend plans that do not need a car or a local friend.", detail: "Parks, free museums, faith spaces and day trips, grouped by city and budget." },
   { slug: "driving", group: "living", title: "Driving Lessons", description: "Instructors who already know you are new to UK roads.", detail: "Book lessons after you understand the licence rules for your country. The price is shown before you confirm." },
   { slug: "utilities", group: "living", title: "Utilities Setup", description: "Council tax, energy, water and broadband, in the order they appear.", detail: "See which bills follow a tenancy, which student halls already include, and which letters can wait until Monday." },
-  { slug: "jobs", group: "working", title: "Job Support", description: "Roles that match your visa, plus a UK-style CV.", detail: "See searches worth your time, the documents recruiters ask for, and partners who hire newcomers." },
+  { slug: "jobs", group: "working", title: "Job Support", description: "Trusted recruitment agencies near you. SettlingIN does not employ you.", detail: "Tell us the city and the kind of work you want. We introduce legitimate agencies and explain pay, documents, and how to avoid a recruitment scam. The agency or employer decides whether to hire you." },
   { slug: "cv", group: "working", title: "CV Assistance", description: "A UK CV that leads with results, not a photograph.", detail: "Rewrite your experience in the format recruiters here expect, then keep the right-to-work step next to the applications." },
   { slug: "career", group: "working", title: "Career Growth", description: "Interviews, workplace habits, and the first promotion.", detail: "Coaching for people who already have the right to work and want the next role to feel less opaque." },
   { slug: "ni-number", group: "working", title: "National Insurance Guide", description: "How an NI number works, and how to ignore paid shortcuts.", detail: "The number is free. We walk the official route and the messages that are never from HMRC." },

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { AccountProfile } from "@/lib/auth/types";
 import { MyAccommodationRequests } from "@/components/accommodation/my-requests";
+import { MyCareer } from "@/components/recruitment/my-career";
 import { DashboardGate } from "./gate";
 import {
   AssistantView,
@@ -21,7 +22,7 @@ import {
   VerificationView,
 } from "./views";
 
-const individualOnly = new Set(["bookings", "checklist", "services", "assistant", "accommodation"]);
+const individualOnly = new Set(["bookings", "checklist", "services", "assistant", "accommodation", "career"]);
 const partnerOnly = new Set(["requests", "earnings", "calendar", "reviews", "verification", "payouts"]);
 
 export function SectionScreen({ section }: { section: string }) {
@@ -46,6 +47,8 @@ function SectionBody({ section, account }: { section: string; account: AccountPr
   switch (section) {
     case "bookings":
       return <BookingsView account={account} />;
+    case "career":
+      return <MyCareer email={account.email} />;
     case "accommodation":
       return (
         <div className="grid gap-6">
