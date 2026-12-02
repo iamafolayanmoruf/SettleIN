@@ -7,7 +7,7 @@ const ACCOUNTS_KEY = "settlingin.accounts";
 const SESSION_KEY = "settlingin.session";
 const PENDING_KEY = "settlingin.pendingEmail";
 
-type StoredAccount = AccountProfile & {
+type StoredAccount = Omit<AccountProfile, "emailVerified"> & {
   passwordHash: string;
   salt: string;
   verified: boolean;
