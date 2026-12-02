@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
-import { ConfirmView } from "@/components/auth/confirm-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Confirm your email",
-  robots: { index: false, follow: false },
-};
-
-export default function ConfirmPage() {
-  return <ConfirmView />;
+export default async function ConfirmPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === "string") query.set(key, value);
+  }
+  const suffix = query.toString();
+  redirect(suffix ? `/auth/callback?${suffix}` : "/auth/callback");
 }

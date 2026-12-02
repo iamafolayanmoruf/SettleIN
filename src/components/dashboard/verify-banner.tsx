@@ -2,7 +2,7 @@
 
 import { Loader2, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
-import { changePendingEmail, latestVerificationMail, resendVerification, verificationPreview } from "@/lib/auth/client";
+import { changePendingEmail, resendVerification } from "@/lib/auth/client";
 import { changeEmailSchema } from "@/lib/auth/schema";
 import { Button } from "@/components/ui/button";
 import { textFieldClass } from "@/components/auth/fields";
@@ -14,11 +14,8 @@ export function VerifyBanner({ email, onUpdated }: { email: string; onUpdated: (
   const [cooldown, setCooldown] = useState(0);
   const [editing, setEditing] = useState(false);
   const [nextEmail, setNextEmail] = useState(email);
-  const [previewHref, setPreviewHref] = useState<string | null>(null);
-
   useEffect(() => {
     setNextEmail(email);
-    setPreviewHref(latestVerificationMail()?.href ?? verificationPreview()?.href ?? null);
   }, [email]);
 
   useEffect(() => {
@@ -37,8 +34,7 @@ export function VerifyBanner({ email, onUpdated }: { email: string; onUpdated: (
       setError(result.message);
       return;
     }
-    setPreviewHref(latestVerificationMail()?.href ?? verificationPreview()?.href ?? null);
-    setMessage("A new confirmation email is ready.");
+    setMessage("A new confirmation email is on its way.");
     setCooldown(30);
   }
 
@@ -80,7 +76,7 @@ export function VerifyBanner({ email, onUpdated }: { email: string; onUpdated: (
       <ol className="mt-4 grid gap-2 text-sm leading-6 sm:grid-cols-3">
         <li className="rounded-2xl bg-card px-4 py-3">
           <span className="font-semibold">1. Open the confirmation</span>
-          <p className="mt-1 text-muted">{previewHref ? "Use Open verification link on this page. The same message is emailed once delivery is connected." : "Look for an email from SettlingIN."}</p>
+          <p className="mt-1 text-muted">Look for an email from SettlingIN.</p>
         </li>
         <li className="rounded-2xl bg-card px-4 py-3">
           <span className="font-semibold">2. Confirm the address</span>
@@ -101,11 +97,6 @@ export function VerifyBanner({ email, onUpdated }: { email: string; onUpdated: (
         <Button type="button" variant="secondary" onClick={() => setEditing((current) => !current)}>
           Change email address
         </Button>
-        {previewHref ? (
-          <Button type="button" variant="ghost" onClick={() => { window.location.href = previewHref; }}>
-            Open verification link
-          </Button>
-        ) : null}
       </div>
       {editing ? (
         <form onSubmit={changeEmail} className="mt-4 max-w-md">

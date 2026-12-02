@@ -341,7 +341,7 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
   const [marketing, setMarketing] = useState(account.marketing);
   const [current, setCurrent] = useState("");
   const [nextPassword, setNextPassword] = useState("");
-  const [removePassword, setRemovePassword] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState("");
 
@@ -368,7 +368,12 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
   async function removeAccount(event: React.FormEvent) {
     event.preventDefault();
     setPending("delete");
-    const result = await deleteAccount(removePassword);
+    if (!confirmDelete) {
+      setPending("");
+      setMessage("Tick the box to confirm you want this account deleted.");
+      return;
+    }
+    const result = await deleteAccount();
     setPending("");
     if (!result.ok) {
       setMessage(result.message);
@@ -401,8 +406,8 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
       </section>
       <form onSubmit={removeAccount} className="grid gap-3 rounded-[1.75rem] border border-danger/40 bg-surface p-6">
         <h2 className="text-lg font-semibold">Delete account</h2>
-        <p className="text-sm text-muted">This removes the account on this device. Enter your password to confirm.</p>
-        <input type="password" aria-label="Password to delete account" className="min-h-12 rounded-2xl border border-border bg-background px-4" value={removePassword} onChange={(event) => setRemovePassword(event.target.value)} />
+        <p className="text-sm text-muted">This deletes the Supabase account and its profile. This cannot be undone.</p>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={confirmDelete} onChange={(event) => setConfirmDelete(event.target.checked)} />I want this account deleted</label>
         <button type="submit" disabled={pending === "delete"} className="min-h-12 w-fit rounded-full bg-danger px-5 text-sm font-semibold text-white">{pending === "delete" ? "Deleting…" : "Delete account"}</button>
       </form>
     </div>

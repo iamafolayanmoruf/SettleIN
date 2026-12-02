@@ -202,7 +202,16 @@ export function OnboardingWizard() {
     const completed = { ...draft, completed: true, step: STEP_COUNT - 1 };
     setDraft(completed);
     saveDraft(completed);
-    router.push("/create-account");
+    void (async () => {
+      const { currentAccount, markOnboardingComplete } = await import("@/lib/auth/client");
+      const account = await currentAccount();
+      if (account) {
+        await markOnboardingComplete();
+        router.push("/dashboard");
+        return;
+      }
+      router.push("/create-account");
+    })();
   }
 
   function startAgain() {

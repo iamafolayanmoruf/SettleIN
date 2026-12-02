@@ -39,6 +39,10 @@ export function SignInForm() {
     const result = await signIn(email, password);
     setPending(false);
     if (!result.ok) {
+      if (result.code === "unverified") {
+        router.push("/verify-email");
+        return;
+      }
       setFormError(result.message);
       return;
     }
@@ -80,6 +84,11 @@ export function SignInForm() {
             setFormError("");
           }}
         />
+        <p className="text-right text-sm">
+          <Link href="/forgot-password" className="font-semibold text-primary">
+            Forgot password?
+          </Link>
+        </p>
         {formError ? (
           <p role="alert" className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">
             {formError}

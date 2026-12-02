@@ -66,7 +66,7 @@ export function RegisterForm() {
       setFormError(created.message);
       return;
     }
-    router.push("/dashboard");
+    router.push(created.verified ? (accountType === "partner" ? "/dashboard" : "/get-started") : "/verify-email");
   }
 
   return (

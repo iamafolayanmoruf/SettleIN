@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { VerifyEmailView } from "@/components/auth/verify-view";
 
 export const metadata: Metadata = {
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function VerifyEmailPage() {
-  return <VerifyEmailView />;
+  return (
+    <Suspense fallback={<p className="px-5 py-16 text-center text-muted">Opening verification…</p>}>
+      <VerifyEmailView />
+    </Suspense>
+  );
 }

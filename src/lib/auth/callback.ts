@@ -1,0 +1,54 @@
+import { NextResponse } from "next/server";
+import type { EmailOtpType } from "@supabase/supabase-js";
+import { createSupabaseServer } from "@/lib/supabase/server";
+
+const otpTypes: EmailOtpType[] = ["signup", "invite", "magiclink", "recovery", "email_change", "email"];
+
+export async function finishAuthCallback(request: Request) {
+  const url = new URL(request.url);
+  const origin = url.origin;
+  const code = url.searchParams.get("code");
+  const tokenHash = url.searchParams.get("token_hash");
+  const type = url.searchParams.get("type");
+  const supabase = await createSupabaseServer();
+  if (!supabase) return NextResponse.redirect(`${origin}/login?error=supabase`);
+
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) return NextResponse.redirect(`${origin}/verify-email?error=${encodeURIComponent(error.message)}`);
+  } else if (tokenHash && type && otpTypes.includes(type as EmailOtpType)) {
+    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as EmailOtpType });
+    if (error) return NextResponse.redirect(`${origin}/verify-email?error=${encodeURIComponent(error.message)}`);
+  } else {
+    return NextResponse.redirect(`${origin}/verify-email?error=${encodeURIComponent("That verification link is missing its code.")}`);
+  }
+
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
+  if (!user) return NextResponse.redirect(`${origin}/login`);
+  if (type === "recovery" || url.searchParams.get("next") === "/reset-password") {
+    return NextResponse.redirect(`${origin}/reset-password`);
+  }
+  if (!user.email_confirmed_at) return NextResponse.redirect(`${origin}/verify-email`);
+
+  const metadata = user.user_metadata ?? {};
+  const text = (key: string) => (typeof metadata[key] === "string" ? metadata[key] : "");
+  await supabase.from("profiles").upsert(
+    {
+      id: user.id,
+      first_name: text("first_name"),
+      other_name: text("other_name"),
+      last_name: text("last_name"),
+      phone: text("phone"),
+      country_iso: text("country_iso") || "GB",
+      marketing: metadata.marketing === true,
+      account_type: metadata.account_type === "partner" ? "partner" : "individual",
+      partner_role: text("partner_role"),
+    },
+    { onConflict: "id" },
+  );
+  const { data: profile } = await supabase.from("profiles").select("account_type, onboarding_complete").eq("id", user.id).maybeSingle();
+  const accountType = profile?.account_type === "partner" || metadata.account_type === "partner" ? "partner" : "individual";
+  const ready = accountType === "partner" || profile?.onboarding_complete === true;
+  return NextResponse.redirect(`${origin}${ready ? "/dashboard" : "/get-started"}`);
+}
