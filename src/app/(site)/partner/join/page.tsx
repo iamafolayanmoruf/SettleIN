@@ -21,8 +21,8 @@ export default function PartnerJoinPage() {
         <p className="mx-auto mt-6 max-w-xl text-base leading-7 text-muted">
           Tell us the work you do and the city you cover. We review every application before a profile can appear.
         </p>
-        <Link href="/partner" className="mt-6 inline-flex text-sm font-semibold text-primary">
-          Back to the partner overview
+        <Link href="/create-account?type=partner" className="mt-6 inline-flex text-sm font-semibold text-primary">
+          Create a partner account
         </Link>
       </header>
 

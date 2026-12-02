@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { rememberBooking } from "@/lib/dashboard/model";
 import { formatPence } from "@/lib/pickup/money";
 import type { PickupBooking } from "@/lib/pickup/types";
 
@@ -29,6 +30,18 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
   }, [bookingId, sessionId]);
 
   const booking = bookingQuery.data;
+
+  useEffect(() => {
+    if (!booking || booking.status === "awaiting_payment") return;
+    const status = booking.status === "driver_assigned" ? "Confirmed" : "Pending";
+    rememberBooking(booking.passenger.email, {
+      id: booking.id,
+      service: "Airport pickup",
+      status,
+      date: `${booking.flight.arrivalDate} ${booking.flight.arrivalTime}`,
+      amount: formatPence(booking.totalPence),
+    });
+  }, [booking]);
   if (!ready || bookingQuery.isLoading) return <p className="px-5 py-16 text-center text-muted">Confirming your payment…</p>;
   if (!booking) return <p className="px-5 py-16 text-center text-danger">{bookingQuery.error?.message || "Booking unavailable"}</p>;
 

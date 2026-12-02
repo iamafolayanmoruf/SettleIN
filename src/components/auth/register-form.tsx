@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { createAccount, currentAccount } from "@/lib/auth/client";
@@ -10,6 +10,8 @@ import { detectCountryIso } from "@/lib/auth/countries";
 import { fieldErrors, registerSchema, type RegisterInput } from "@/lib/auth/schema";
 import { FieldLabel, FieldMessage, PasswordField, PhoneField, textFieldClass } from "./fields";
 import { SocialSignIn } from "./social";
+
+const partnerRoles = ["Driver", "Personal Assistant", "Tutor", "Recruiter", "Lawyer", "Cleaner", "Translator", "Estate Agent"];
 
 const empty: RegisterInput = {
   firstName: "",
@@ -26,6 +28,9 @@ const empty: RegisterInput = {
 
 export function RegisterForm() {
   const router = useRouter();
+  const search = useSearchParams();
+  const [accountType, setAccountType] = useState<"individual" | "partner">(search.get("type") === "partner" ? "partner" : "individual");
+  const [partnerRole, setPartnerRole] = useState("Driver");
   const [values, setValues] = useState<RegisterInput>(empty);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -55,7 +60,7 @@ export function RegisterForm() {
     const result = registerSchema.safeParse(values);
     if (!result.success) return;
     setPending(true);
-    const created = await createAccount(result.data);
+    const created = await createAccount(result.data, { accountType, partnerRole });
     setPending(false);
     if (!created.ok) {
       setFormError(created.message);
@@ -71,7 +76,36 @@ export function RegisterForm() {
       <p className="mt-2 text-sm leading-6 text-muted">
         It takes less than a minute. Your dashboard opens straight away, and we email you a link to verify your address.
       </p>
-      <form className="mt-8 grid gap-5" onSubmit={onSubmit} noValidate>
+      <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-card p-1" role="radiogroup" aria-label="Account type">
+        {(
+          [
+            ["individual", "I'm settling in"],
+            ["partner", "I'm a partner"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={accountType === value}
+            onClick={() => setAccountType(value)}
+            className={`min-h-11 rounded-xl text-sm font-semibold ${accountType === value ? "bg-surface text-foreground" : "text-muted"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {accountType === "partner" ? (
+        <label className="mt-4 grid gap-2 text-sm font-medium">
+          Your role
+          <select className="min-h-12 rounded-2xl border border-border bg-background px-4" value={partnerRole} onChange={(event) => setPartnerRole(event.target.value)}>
+            {partnerRoles.map((role) => (
+              <option key={role}>{role}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <form className="mt-6 grid gap-5" onSubmit={onSubmit} noValidate>
         <div>
           <FieldLabel htmlFor="first-name">First name</FieldLabel>
           <input

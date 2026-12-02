@@ -1,3 +1,5 @@
+export type AccountType = "individual" | "partner";
+
 export type AccountProfile = {
   id: string;
   firstName: string;
@@ -8,6 +10,8 @@ export type AccountProfile = {
   countryIso: string;
   marketing: boolean;
   emailVerified: boolean;
+  accountType: AccountType;
+  partnerRole: string;
 };
 
 export type AuthResult = { ok: true } | { ok: false; message: string; code?: "unverified" | "exists" | "invalid" };

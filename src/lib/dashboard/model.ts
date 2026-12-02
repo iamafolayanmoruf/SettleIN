@@ -1,0 +1,108 @@
+import type { AccountProfile } from "@/lib/auth/types";
+
+export type ChecklistItem = { id: string; label: string; done: boolean };
+
+export const individualTasks = [
+  { id: "email", label: "Email verified" },
+  { id: "profile", label: "Complete profile" },
+  { id: "pickup", label: "Book airport pickup" },
+  { id: "home", label: "Find accommodation" },
+  { id: "bank", label: "Open a UK bank account" },
+  { id: "gp", label: "Register with a GP" },
+  { id: "ni", label: "National Insurance guidance" },
+  { id: "transport", label: "Public transport guide" },
+  { id: "community", label: "Join a community" },
+];
+
+export const verificationSteps = [
+  { id: "licence", label: "Driving licence uploaded" },
+  { id: "dbs", label: "DBS check" },
+  { id: "insurance", label: "Insurance" },
+  { id: "vehicle", label: "Vehicle registration" },
+  { id: "identity", label: "Identity verified" },
+];
+
+export type DashBooking = {
+  id: string;
+  service: string;
+  status: "Pending" | "Confirmed" | "Completed" | "Cancelled";
+  date: string;
+  amount: string;
+};
+
+export function greeting(date = new Date()) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/London" }).format(date));
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
+export function todayLabel(date = new Date()) {
+  return new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" }).format(date);
+}
+
+export function initials(account: AccountProfile) {
+  const letters = `${account.firstName.charAt(0)}${account.lastName.charAt(0)}`.toUpperCase();
+  return letters || "S";
+}
+
+export function percent(items: { done: boolean }[]) {
+  if (items.length === 0) return 0;
+  return Math.round((items.filter((item) => item.done).length / items.length) * 100);
+}
+
+function key(email: string, name: string) {
+  return `settlingin.${name}.${email}`;
+}
+
+export function loadChecklist(email: string, seed: { id: string; label: string }[], doneIds: string[] = []): ChecklistItem[] {
+  if (typeof window === "undefined") return seed.map((item) => ({ ...item, done: doneIds.includes(item.id) }));
+  const raw = window.localStorage.getItem(key(email, "checklist"));
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as ChecklistItem[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return seed.map((item) => ({ ...item, done: parsed.find((saved) => saved.id === item.id)?.done ?? doneIds.includes(item.id) }));
+      }
+    } catch {
+      /* use the seed */
+    }
+  }
+  return seed.map((item) => ({ ...item, done: doneIds.includes(item.id) }));
+}
+
+export function saveChecklist(email: string, items: ChecklistItem[]) {
+  window.localStorage.setItem(key(email, "checklist"), JSON.stringify(items));
+}
+
+export function loadFlag(email: string, name: string, fallback = false) {
+  if (typeof window === "undefined") return fallback;
+  const value = window.localStorage.getItem(key(email, name));
+  return value == null ? fallback : value === "true";
+}
+
+export function saveFlag(email: string, name: string, value: boolean) {
+  window.localStorage.setItem(key(email, name), String(value));
+}
+
+export function loadBookings(email: string): DashBooking[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(key(email, "bookings")) || "[]") as DashBooking[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberBooking(email: string, booking: DashBooking) {
+  const current = loadBookings(email).filter((item) => item.id !== booking.id);
+  window.localStorage.setItem(key(email, "bookings"), JSON.stringify([booking, ...current].slice(0, 12)));
+}
+
+export const assistantPrompts = [
+  { id: "bank", label: "How do I open a UK bank account?", answer: "Take your passport and visa. A tenancy, university letter, or employer letter can stand in while proof of address catches up. Compare starter accounts before you visit a branch." },
+  { id: "ni", label: "How do I apply for a National Insurance number?", answer: "You apply after you have the right to work or study. Keep your passport and the address where post can reach you. Ignore anyone who offers to speed it up for a fee." },
+  { id: "visa", label: "Can I work with my visa?", answer: "It depends on the visa. Read the work conditions on your decision letter before you apply for a job. A student visa is not the same as a skilled worker visa." },
+  { id: "shops", label: "Find grocery stores near me", answer: "Start with a supermarket you can reach on foot or by one bus from your first address. A large shop is useful in week one. A local shop covers the days you are still learning the area." },
+];

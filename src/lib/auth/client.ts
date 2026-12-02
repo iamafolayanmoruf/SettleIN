@@ -58,6 +58,8 @@ function profileFromMetadata(email: string, id: string, metadata: Record<string,
     countryIso: text("country_iso") || "GB",
     marketing: metadata.marketing === true,
     emailVerified,
+    accountType: metadata.account_type === "partner" ? "partner" : "individual",
+    partnerRole: text("partner_role"),
   };
 }
 
@@ -72,6 +74,8 @@ function toProfile(account: StoredAccount): AccountProfile {
     countryIso: account.countryIso,
     marketing: account.marketing,
     emailVerified: account.verified,
+    accountType: account.accountType === "partner" ? "partner" : "individual",
+    partnerRole: account.partnerRole ?? "",
   };
 }
 
@@ -105,7 +109,12 @@ export async function currentAccount(): Promise<AccountProfile | null> {
   return account ? toProfile(account) : null;
 }
 
-export async function createAccount(input: RegisterInput): Promise<AuthResult> {
+export async function createAccount(
+  input: RegisterInput,
+  extras?: { accountType?: "individual" | "partner"; partnerRole?: string },
+): Promise<AuthResult> {
+  const accountType = extras?.accountType === "partner" ? "partner" : "individual";
+  const partnerRole = accountType === "partner" ? extras?.partnerRole || "Driver" : "";
   const country = findCountry(input.countryIso);
   const phone = `${country.dial} ${input.phone.replace(/\D/g, "")}`;
   const email = input.email.trim().toLowerCase();
@@ -124,6 +133,8 @@ export async function createAccount(input: RegisterInput): Promise<AuthResult> {
           phone,
           country_iso: input.countryIso,
           marketing: input.marketing,
+          account_type: accountType,
+          partner_role: partnerRole,
         },
       },
     });
@@ -143,6 +154,8 @@ export async function createAccount(input: RegisterInput): Promise<AuthResult> {
       phone,
       countryIso: input.countryIso,
       marketing: input.marketing,
+      accountType,
+      partnerRole,
       passwordHash,
       salt,
       verified,
@@ -170,6 +183,8 @@ export async function createAccount(input: RegisterInput): Promise<AuthResult> {
     phone,
     countryIso: input.countryIso,
     marketing: input.marketing,
+    accountType,
+    partnerRole,
     passwordHash,
     salt,
     verified: false,
