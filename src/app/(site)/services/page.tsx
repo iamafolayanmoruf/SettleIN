@@ -17,7 +17,7 @@ export default function ServicesPage() {
       <PageHeader
         eyebrow="Services"
         title="A marketplace with a point of view."
-        lead="Guides tell you the order. Partners do the parts you do not want to do alone. You always see the price before you book."
+        lead="Guides tell you the order. Book the parts you do not want to do alone. You always see the price before you book."
       />
       <div className="mx-auto max-w-6xl px-5 py-10 md:px-8">
         <nav aria-label="Service categories" className="sticky top-20 z-30 -mx-5 overflow-x-auto bg-background/90 px-5 py-3 backdrop-blur">

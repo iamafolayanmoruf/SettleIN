@@ -69,8 +69,8 @@ export const services: Service[] = [
 ];
 
 export const trust = [
-  { title: "Verified drivers", body: "Airport partners are identity-checked, insured, and reviewed after every pickup." },
-  { title: "Verified partners", body: "Tutors, lawyers, agents and recruiters show credentials before they appear." },
+  { title: "Verified drivers", body: "Airport drivers are identity-checked, insured, and reviewed after every pickup." },
+  { title: "Verified services", body: "Tutors, lawyers, agents and recruiters show credentials before they appear." },
   { title: "Trusted guidance", body: "Plans follow official sources. When a rule can change, the screen says so." },
   { title: "Growing community", body: "Students, nurses, families and founders comparing notes in one calm place." },
   { title: "Secure platform", body: "Bookings and documents stay in your account, not in a random chat." },
@@ -87,7 +87,7 @@ export const withoutUs = [
 export const withUs = [
   "Everything in one place",
   "Trusted guidance",
-  "Verified partners",
+  "Verified services",
   "Easy booking",
   "Personalised journey",
   "Peace of mind",
@@ -170,7 +170,7 @@ export const stories = [
 
 export const stats = [
   { value: 10000, suffix: "+", label: "Immigrants assisted" },
-  { value: 500, suffix: "+", label: "Verified partners" },
+  { value: 500, suffix: "+", label: "Verified services" },
   { value: 100, suffix: "+", label: "Cities covered" },
   { value: 98, suffix: "%", label: "Customer satisfaction" },
 ];

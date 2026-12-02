@@ -22,6 +22,10 @@ export function SiteHeader() {
   const [promo, setPromo] = useState(true);
   const [open, setOpen] = useState(false);
   const [account, setAccount] = useState<AccountProfile | null | undefined>(undefined);
+  const accountType = account?.accountType;
+  const ready = account !== undefined;
+  const showPersonal = ready && accountType !== "partner";
+  const showPartners = ready && accountType !== "individual";
 
   useEffect(() => {
     void currentAccount().then(setAccount);
@@ -32,8 +36,8 @@ export function SiteHeader() {
       {promo ? (
         <div className="relative bg-card px-10 py-2.5 text-center text-sm text-foreground">
           <p>
-            The mobile apps are on the way. Start your settlement plan on the web.{" "}
-            <Link href="/get-started" className="font-semibold underline underline-offset-2">
+            {accountType === "partner" ? "The mobile apps are on the way. Your partner desk is ready on the web." : "The mobile apps are on the way. Start your settlement plan on the web."}{" "}
+            <Link href={accountType === "partner" ? "/partner" : "/get-started"} className="font-semibold underline underline-offset-2">
               Learn more
             </Link>
           </p>
@@ -50,28 +54,26 @@ export function SiteHeader() {
 
       <div className="mx-auto flex h-[4.5rem] max-w-[90rem] items-center justify-between gap-4 px-4 md:px-8">
         <div className="flex items-center gap-3 md:gap-5">
-          <LogoMark />
+          <LogoMark href={accountType === "partner" ? "/partner" : "/"} />
           <div className="hidden items-center gap-1 sm:flex" role="navigation" aria-label="Audience">
-            <Link
-              href="/"
-              aria-current={partners ? undefined : "page"}
-              className={cn(
-                "rounded-xl px-4 py-2 text-sm font-semibold",
-                partners ? "text-foreground" : "bg-card text-foreground",
-              )}
-            >
-              Personal
-            </Link>
-            <Link
-              href="/partner"
-              aria-current={partners ? "page" : undefined}
-              className={cn(
-                "rounded-xl px-4 py-2 text-sm font-semibold",
-                partners ? "bg-card text-foreground" : "text-foreground",
-              )}
-            >
-              Partners
-            </Link>
+            {showPersonal ? (
+              <Link
+                href="/"
+                aria-current={!partners ? "page" : undefined}
+                className={cn("rounded-xl px-4 py-2 text-sm font-semibold", partners ? "text-foreground" : "bg-card text-foreground")}
+              >
+                Personal
+              </Link>
+            ) : null}
+            {showPartners ? (
+              <Link
+                href="/partner"
+                aria-current={partners ? "page" : undefined}
+                className={cn("rounded-xl px-4 py-2 text-sm font-semibold", partners ? "bg-card text-foreground" : "text-foreground")}
+              >
+                Partners
+              </Link>
+            ) : null}
           </div>
         </div>
 
@@ -96,13 +98,17 @@ export function SiteHeader() {
       {open ? (
         <nav aria-label="Mobile" className="border-t border-border px-4 py-4 md:hidden">
           <div className="grid gap-2">
-            <Link href="/" className="rounded-xl bg-card px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
-              Personal
-            </Link>
-            <Link href="/partner" className="rounded-xl px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
-              Partners
-            </Link>
-            {more.map((item) => (
+            {showPersonal ? (
+              <Link href="/" className="rounded-xl bg-card px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
+                Personal
+              </Link>
+            ) : null}
+            {showPartners ? (
+              <Link href="/partner" className="rounded-xl px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
+                Partners
+              </Link>
+            ) : null}
+            {more.filter((item) => accountType !== "partner" || item.href !== "/services").map((item) => (
               <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className="rounded-xl px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
                 {item.label}
               </Link>
@@ -176,9 +182,9 @@ function AccountLinks({ account, mobile = false, onNavigate }: { account: Accoun
   );
 }
 
-function LogoMark() {
+function LogoMark({ href }: { href: string }) {
   return (
-    <Link href="/" className="font-heading text-[1.45rem] leading-none font-extrabold tracking-[-0.05em] text-primary">
+    <Link href={href} className="font-heading text-[1.45rem] leading-none font-extrabold tracking-[-0.05em] text-primary">
       SettlingIN
     </Link>
   );

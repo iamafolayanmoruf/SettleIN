@@ -1,4 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { currentAccount } from "@/lib/auth/client";
+import type { AccountType } from "@/lib/auth/types";
 import { Logo } from "./logo";
 
 const columns = [
@@ -42,6 +47,12 @@ const columns = [
 ] as const;
 
 export function SiteFooter() {
+  const [accountType, setAccountType] = useState<AccountType | null>(null);
+
+  useEffect(() => {
+    void currentAccount().then((account) => setAccountType(account?.accountType ?? null));
+  }, []);
+
   return (
     <footer className="border-t border-border bg-background">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:px-8 lg:grid-cols-[1.3fr_2fr]">
@@ -66,7 +77,7 @@ export function SiteFooter() {
             <div key={column.title}>
               <h2 className="text-sm font-semibold">{column.title}</h2>
               <ul className="mt-3 grid gap-2">
-                {column.links.map(([href, label]) => (
+                {column.links.filter(([href]) => visibleLink(href, accountType)).map(([href, label]) => (
                   <li key={href + label}>
                     <Link href={href} className="text-sm text-muted hover:text-foreground">
                       {label}
@@ -83,4 +94,10 @@ export function SiteFooter() {
       </div>
     </footer>
   );
+}
+
+function visibleLink(href: string, accountType: AccountType | null) {
+  if (accountType === "individual" && href.startsWith("/partner")) return false;
+  if (accountType === "partner" && (href.startsWith("/partner/join") || href === "/get-started" || href === "/create-account")) return false;
+  return true;
 }

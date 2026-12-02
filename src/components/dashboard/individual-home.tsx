@@ -15,7 +15,7 @@ const actions = [
   { href: "/recruitment", title: "Find agencies", body: "Recruiters near you. We do not employ you.", icon: Briefcase },
   { href: "/dashboard/assistant", title: "Ask SettlingAI", body: "Plain answers for the first month.", icon: Bot },
   { href: "/dashboard/checklist", title: "Settlement Checklist", body: "The steps, in an order that holds.", icon: ClipboardList },
-  { href: "/services", title: "Book a Service", body: "Partners for the parts you want done.", icon: CalendarDays },
+  { href: "/services", title: "Book a Service", body: "Help for the parts you want done.", icon: CalendarDays },
 ];
 
 export function IndividualHome({ account }: { account: AccountProfile }) {
@@ -219,7 +219,7 @@ export function AppCard({ audience }: { audience: string }) {
   return (
     <section className="rounded-[1.75rem] border border-border bg-surface p-6 sm:p-8">
       <h2 className="max-w-lg text-3xl font-semibold tracking-[-0.04em]">Continue your journey with the SettlingIN app.</h2>
-      <p className="mt-3 max-w-xl text-sm leading-6 text-muted">{audience} Real-time notifications, booking management, AI assistance, and partner messages live in the app.</p>
+      <p className="mt-3 max-w-xl text-sm leading-6 text-muted">{audience} Real-time notifications, booking management, and AI assistance live in the app.</p>
       <div className="mt-6 flex flex-wrap gap-3">
         <span className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">Download for iPhone</span>
         <span className="inline-flex min-h-12 items-center rounded-full bg-card px-5 text-sm font-semibold">Download for Android</span>

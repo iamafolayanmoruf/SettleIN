@@ -133,7 +133,7 @@ export function HomePage() {
           <div className="bg-lavender p-8 md:p-10">
             <h2 className="text-2xl font-bold">With SettlingIN</h2>
             <ul className="mt-6 grid gap-4 text-sm">
-              {["Everything in one place", "Trusted guidance", "Verified partners", "A personal settlement plan"].map((item) => (
+              {["Everything in one place", "Trusted guidance", "Checked services", "A personal settlement plan"].map((item) => (
                 <li key={item} className="border-b border-primary/15 pb-4 font-medium">
                   {item}
                 </li>

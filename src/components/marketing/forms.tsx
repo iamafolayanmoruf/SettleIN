@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { currentAccount } from "@/lib/auth/client";
+import type { AccountType } from "@/lib/auth/types";
 import { useForm } from "react-hook-form";
 import { submitContact, submitNewsletter, submitPartner } from "@/app/actions/enquiries";
 import { Button } from "@/components/ui/button";
@@ -78,9 +80,22 @@ export function ContactForm() {
   const [message, setMessage] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [pending, setPending] = useState(false);
+  const [accountType, setAccountType] = useState<AccountType | null>(null);
   const form = useForm({
     defaultValues: { name: "", email: "", topic: "Newcomer", message: "", companyWebsite: "" },
   });
+  const topics = ["Newcomer", "Partner", "Press", "Support", "Other"].filter((topic) => {
+    if (accountType === "individual" && topic === "Partner") return false;
+    if (accountType === "partner" && topic === "Newcomer") return false;
+    return true;
+  });
+
+  useEffect(() => {
+    void currentAccount().then((account) => {
+      setAccountType(account?.accountType ?? null);
+      if (account?.accountType === "partner") form.setValue("topic", "Support");
+    });
+  }, [form]);
 
   return (
     <form
@@ -104,7 +119,7 @@ export function ContactForm() {
       <label className="grid gap-2 text-sm font-medium">
         Topic
         <select className={field} {...form.register("topic")}>
-          {["Newcomer", "Partner", "Press", "Support", "Other"].map((topic) => (
+          {topics.map((topic) => (
             <option key={topic}>{topic}</option>
           ))}
         </select>

@@ -1,5 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { audienceRedirect } from "@/lib/auth/audience";
+import type { AccountType } from "@/lib/auth/types";
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -24,6 +26,7 @@ export async function updateSession(request: NextRequest) {
   const user = data.user;
   const path = request.nextUrl.pathname;
   const verified = Boolean(user?.email_confirmed_at);
+  const accountType = user ? await accountKind(supabase, user) : null;
   const isProtected = path.startsWith("/dashboard") || path.startsWith("/accommodation") || path.startsWith("/recruitment");
   const isAuthPage = path === "/login" || path === "/create-account";
 
@@ -46,5 +49,21 @@ export async function updateSession(request: NextRequest) {
     next.search = "";
     return NextResponse.redirect(next);
   }
+  if (verified && accountType) {
+    const destination = audienceRedirect(path, accountType);
+    if (destination) {
+      const next = request.nextUrl.clone();
+      next.pathname = destination;
+      next.search = "";
+      return NextResponse.redirect(next);
+    }
+  }
   return response;
+}
+
+async function accountKind(supabase: ReturnType<typeof createServerClient>, user: { id: string; user_metadata?: Record<string, unknown> }): Promise<AccountType> {
+  const metadata = user.user_metadata?.account_type;
+  if (metadata === "partner" || metadata === "individual") return metadata;
+  const { data } = await supabase.from("profiles").select("account_type").eq("id", user.id).maybeSingle();
+  return data?.account_type === "partner" ? "partner" : "individual";
 }
