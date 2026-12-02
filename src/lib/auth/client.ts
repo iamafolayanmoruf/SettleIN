@@ -52,7 +52,13 @@ function profileFrom(user: { id: string; email?: string; email_confirmed_at?: st
     emailVerified: Boolean(user.email_confirmed_at),
     accountType,
     partnerRole: row?.partner_role || text(metadata, "partner_role"),
+    onboardingComplete: row?.onboarding_complete === true,
   };
+}
+
+export function pathAfterConfirmation(account: AccountProfile) {
+  if (account.accountType === "partner" || account.onboardingComplete) return "/dashboard";
+  return "/get-started";
 }
 
 export async function currentAccount(): Promise<AccountProfile | null> {

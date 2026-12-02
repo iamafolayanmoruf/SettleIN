@@ -5,10 +5,11 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/marketing/logo";
 import { ThemeToggle } from "@/components/marketing/theme";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { changePendingEmail, pendingEmail, resendVerification } from "@/lib/auth/client";
+import { changePendingEmail, currentAccount, pathAfterConfirmation, pendingEmail, resendVerification } from "@/lib/auth/client";
 import { useSearchParams } from "next/navigation";
 import { changeEmailSchema } from "@/lib/auth/schema";
 import { EmailArtwork } from "./artwork";
+import { EmailConfirmed } from "./email-confirmed";
 import { FieldLabel, textFieldClass } from "./fields";
 
 export function VerifyEmailView() {
@@ -19,7 +20,25 @@ export function VerifyEmailView() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState<"resend" | "change" | null>(null);
   const [cooldown, setCooldown] = useState(0);
+  const [confirmedNext, setConfirmedNext] = useState<string | null>(null);
   const search = useSearchParams();
+
+  useEffect(() => {
+    let stopped = false;
+    async function look() {
+      const account = await currentAccount();
+      if (stopped || !account?.emailVerified) return;
+      setConfirmedNext(pathAfterConfirmation(account));
+    }
+    void look();
+    const timer = window.setInterval(() => void look(), 2000);
+    window.addEventListener("focus", look);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", look);
+    };
+  }, []);
 
   useEffect(() => {
     const current = pendingEmail();
@@ -69,6 +88,8 @@ export function VerifyEmailView() {
     setMessage("We sent a confirmation link to your new email address.");
   }
 
+  if (confirmedNext) return <EmailConfirmed next={confirmedNext} />;
+
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-5 py-6">
       <div className="flex items-center justify-between">
@@ -84,7 +105,7 @@ export function VerifyEmailView() {
           activate your SettlingIN account.
         </p>
         <p className="mt-4 max-w-md text-sm leading-6 text-muted">
-          Didn&apos;t receive it? Check your spam folder or request another verification email.
+          Keep this page open. As soon as you confirm the email, this tab signs you in. If the message is missing, check spam or send it again.
         </p>
         {message ? (
           <p role="status" className="mt-4 text-sm font-medium text-success">

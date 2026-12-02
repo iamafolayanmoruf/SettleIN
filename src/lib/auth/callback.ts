@@ -50,5 +50,6 @@ export async function finishAuthCallback(request: Request) {
   const { data: profile } = await supabase.from("profiles").select("account_type, onboarding_complete").eq("id", user.id).maybeSingle();
   const accountType = profile?.account_type === "partner" || metadata.account_type === "partner" ? "partner" : "individual";
   const ready = accountType === "partner" || profile?.onboarding_complete === true;
-  return NextResponse.redirect(`${origin}${ready ? "/dashboard" : "/get-started"}`);
+  const next = ready ? "/dashboard" : "/get-started";
+  return NextResponse.redirect(`${origin}/email-confirmed?next=${encodeURIComponent(next)}`);
 }

@@ -12,6 +12,7 @@ export type AccountProfile = {
   emailVerified: boolean;
   accountType: AccountType;
   partnerRole: string;
+  onboardingComplete: boolean;
 };
 
 export type AuthResult = { ok: true } | { ok: false; message: string; code?: "unverified" | "exists" | "invalid" };
