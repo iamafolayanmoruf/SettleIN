@@ -23,6 +23,7 @@ export function MapPreview({
   const node = useRef<HTMLDivElement>(null);
   const [googleKey, setGoogleKey] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     void fetch("/api/pickup/maps-key")
@@ -40,6 +41,13 @@ export function MapPreview({
 
     const timer = window.setTimeout(() => {
       if (cancelled) return;
+      setFailed(false);
+      const draw = () => drawLeaflet(element, path).then((cleanup) => {
+        if (cancelled) cleanup();
+        else remove = cleanup;
+      }).catch(() => {
+        if (!cancelled) setFailed(true);
+      });
       if (googleKey && window.google?.maps) {
         remove = drawGoogle(element, path);
       } else if (googleKey) {
@@ -50,18 +58,13 @@ export function MapPreview({
           if (!cancelled) remove = drawGoogle(element, path);
         };
         script.onerror = () => {
-          if (!cancelled) void drawLeaflet(element, path).then((cleanup) => {
-            remove = cleanup;
-          });
+          if (!cancelled) void draw();
         };
         document.head.appendChild(script);
       } else {
-        void drawLeaflet(element, path).then((cleanup) => {
-          if (cancelled) cleanup();
-          else remove = cleanup;
-        });
+        void draw();
       }
-    }, 700);
+    }, 50);
 
     return () => {
       cancelled = true;
@@ -77,8 +80,9 @@ export function MapPreview({
         {path.length < 2 ? (
           <div className="grid h-full place-items-center px-6 text-center text-sm text-muted">The route appears here once you choose a destination.</div>
         ) : (
-          <div ref={node} className="h-full w-full" />
+          <div ref={node} className="h-full min-h-72 w-full" />
         )}
+        {failed ? <p className="absolute inset-x-4 bottom-4 rounded-xl bg-background/90 px-3 py-2 text-sm">The road route is priced. The map tiles did not load, so try the page again.</p> : null}
         {loading ? (
           <div className="absolute inset-0 grid place-items-center bg-background/55">
             <span className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-label="Updating the route" />
@@ -126,7 +130,7 @@ function drawGoogle(element: HTMLDivElement, path: Point[]) {
 
 async function drawLeaflet(element: HTMLDivElement, path: Point[]) {
   const leaflet = await import("leaflet");
-  const map = leaflet.map(element, { zoomControl: true, attributionControl: true });
+  const map = leaflet.map(element, { zoomControl: true, attributionControl: true, scrollWheelZoom: true });
   leaflet
     .tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap",
@@ -135,12 +139,15 @@ async function drawLeaflet(element: HTMLDivElement, path: Point[]) {
     .addTo(map);
   const latLngs = path.map((point) => leaflet.latLng(point.lat, point.lng));
   leaflet.polyline(latLngs, { color: "#0b63f3", weight: 5 }).addTo(map);
-  leaflet.circleMarker(latLngs[0], { radius: 8, color: "#0b63f3", fillColor: "#d7e7ff", fillOpacity: 1 }).addTo(map);
-  leaflet.circleMarker(latLngs[latLngs.length - 1], { radius: 8, color: "#10233a", fillColor: "#10b981", fillOpacity: 1 }).addTo(map);
-  map.fitBounds(leaflet.latLngBounds(latLngs), { padding: [32, 32] });
-  window.setTimeout(() => map.invalidateSize(), 80);
-  window.setTimeout(() => map.invalidateSize(), 400);
+  leaflet.circleMarker(latLngs[0], { radius: 8, color: "#0b63f3", fillColor: "#d7e7ff", fillOpacity: 1 }).bindTooltip("Airport", { permanent: true, direction: "top" }).addTo(map);
+  leaflet.circleMarker(latLngs[latLngs.length - 1], { radius: 8, color: "#10233a", fillColor: "#10b981", fillOpacity: 1 }).bindTooltip("Destination", { permanent: true, direction: "top" }).addTo(map);
+  map.fitBounds(leaflet.latLngBounds(latLngs), { padding: [48, 48] });
+  const refresh = () => map.invalidateSize();
+  window.setTimeout(refresh, 50);
+  window.setTimeout(refresh, 300);
+  window.addEventListener("resize", refresh);
   return () => {
+    window.removeEventListener("resize", refresh);
     map.remove();
   };
 }

@@ -80,7 +80,7 @@ export function BookingFlow() {
 
   const places = useQuery({
     queryKey: ["pickup-places", debounced],
-    enabled: debounced.length >= 3 && debounced !== destinationLabel,
+    enabled: canSearchAddress(debounced) && debounced !== destinationLabel,
     queryFn: async () => {
       const response = await fetch(`/api/pickup/places?q=${encodeURIComponent(debounced)}`);
       const body = (await response.json()) as { suggestions?: PlaceSuggestion[]; message?: string };
@@ -149,6 +149,22 @@ export function BookingFlow() {
   const selectedAddons = addonList.filter((addon) => addons.includes(addon.id));
   const total = (fare?.farePence ?? 0) + selectedAddons.reduce((sum, addon) => sum + addon.pricePence, 0);
   const suggestions = places.data ?? [];
+
+  async function acceptTypedAddress() {
+    const typed = query.trim();
+    if (typed.length < 3) return;
+    setError(null);
+    setOpen(false);
+    const response = await fetch(`/api/pickup/place?q=${encodeURIComponent(typed)}`);
+    const body = await response.json();
+    if (!response.ok || !body.destination) {
+      setError(body.message || "That UK postcode or address could not be found.");
+      return;
+    }
+    setDestinationId(body.destination.id);
+    setDestinationLabel(body.destination.label);
+    setQuery(body.destination.postcode || body.destination.address || typed);
+  }
 
   function choosePlace(suggestion: PlaceSuggestion) {
     setDestinationId(suggestion.id);
@@ -272,6 +288,7 @@ export function BookingFlow() {
           <h2 className="text-lg font-semibold">Destination</h2>
           <label className="grid gap-2 text-sm font-medium" htmlFor={listId}>
             UK address
+            <span className="font-normal text-muted">Postcode, such as SW1A 1AA, or the full address.</span>
             <input
               id={listId}
               className={field}
@@ -279,7 +296,7 @@ export function BookingFlow() {
               aria-expanded={open}
               aria-controls={`${listId}-list`}
               aria-autocomplete="list"
-              placeholder="Hotel, university, home, postcode"
+              placeholder="SW1A 1AA or 10 Downing Street, London"
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -304,10 +321,10 @@ export function BookingFlow() {
               }}
             />
           </label>
-          {open && debounced.length >= 3 ? (
+          {open && canSearchAddress(query.trim()) ? (
             <ul id={`${listId}-list`} role="listbox" className="overflow-hidden rounded-2xl border border-border">
-              {places.isFetching ? <li className="px-4 py-3 text-sm text-muted">Searching UK addresses…</li> : null}
-              {!places.isFetching && suggestions.length === 0 ? <li className="px-4 py-3 text-sm text-muted">No UK address matched. Try a postcode.</li> : null}
+              {places.isFetching ? <li className="px-4 py-3 text-sm text-muted">Searching UK postcodes and addresses…</li> : null}
+              {!places.isFetching && suggestions.length === 0 ? <li className="px-4 py-3 text-sm text-muted">Nothing matched yet. You can still use what you typed.</li> : null}
               {suggestions.map((suggestion, index) => (
                 <li key={suggestion.id} role="option" aria-selected={index === active}>
                   <button
@@ -321,6 +338,11 @@ export function BookingFlow() {
                   </button>
                 </li>
               ))}
+              <li>
+                <button type="button" className="block w-full border-t border-border bg-background px-4 py-3 text-left text-sm font-semibold" onMouseDown={(event) => event.preventDefault()} onClick={() => void acceptTypedAddress()}>
+                  Use “{query.trim()}”
+                </button>
+              </li>
             </ul>
           ) : null}
           {place.data ? (
@@ -442,6 +464,12 @@ export function BookingFlow() {
       </aside>
     </div>
   );
+}
+
+function canSearchAddress(value: string) {
+  const compact = value.toUpperCase().replace(/\s+/g, "");
+  if (/^[A-Z]{1,2}\d/.test(compact)) return compact.length >= 2;
+  return value.trim().length >= 5;
 }
 
 function Field({ label, value, onChange, type = "text" }: { label: string; value: string; onChange: (value: string) => void; type?: string }) {

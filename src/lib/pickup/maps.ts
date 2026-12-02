@@ -43,7 +43,8 @@ function place(id: string, label: string, address: string, city: string, county:
 
 export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
   const q = query.trim();
-  if (q.length < 3) return [];
+  if (q.length < 2) return [];
+  if (q.length < 3 && !/^[A-Za-z]{1,2}\d/.test(q)) return [];
   const cached = recall<PlaceSuggestion[]>(`search:${q.toLowerCase()}`);
   if (cached) return cached;
   if (googleKey()) {
@@ -54,11 +55,12 @@ export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
       /* Fall through to the open address search. */
     }
   }
-  const open = await nominatimSearch(q);
+  const postcodes = await postcodeSuggestions(q);
+  const open = postcodes.length ? [] : await nominatimSearch(q);
   const local = localPlaces
     .filter((item) => `${item.label} ${item.address} ${item.postcode} ${item.city}`.toLowerCase().includes(q.toLowerCase()))
     .map((item) => ({ id: item.id, label: item.label, secondary: `${item.address}, ${item.postcode}` }));
-  const merged = [...open, ...local.filter((item) => !open.some((hit) => hit.label === item.label))].slice(0, 6);
+  const merged = [...postcodes, ...open, ...local.filter((item) => !open.some((hit) => hit.label === item.label) && !postcodes.some((hit) => hit.label === item.label))].slice(0, 6);
   return remember(`search:${q.toLowerCase()}`, merged, 60 * 1000);
 }
 
@@ -69,6 +71,14 @@ export async function lookupDestination(id: string): Promise<Destination | null>
   if (local) return remember(`place:${id}`, local);
   if (id.startsWith("google:") && googleKey()) {
     const destination = await googleDetails(id.slice("google:".length));
+    return destination ? remember(`place:${id}`, destination) : null;
+  }
+  if (id.startsWith("postcode:")) {
+    const destination = await postcodeDestination(id.slice("postcode:".length));
+    return destination ? remember(`place:${id}`, destination) : null;
+  }
+  if (id.startsWith("address:")) {
+    const destination = await geocodeQuery(decodeURIComponent(id.slice("address:".length)));
     return destination ? remember(`place:${id}`, destination) : null;
   }
   if (id.startsWith("nominatim:")) {
@@ -87,8 +97,14 @@ export async function routeBetween(origin: { lat: number; lng: number; label: st
       const google = await googleRoute(origin, destination, departure);
       if (google) return remember(key, google);
     } catch {
-      /* Use the distance estimate below. */
+      /* Use the road route below. */
     }
+  }
+  try {
+    const road = await osrmRoute(origin, destination);
+    if (road) return remember(key, road);
+  } catch {
+    /* Use the distance estimate below. */
   }
   const straight = milesBetween(origin, destination);
   const miles = Math.max(1, straight * 1.25);
@@ -100,6 +116,71 @@ export async function routeBetween(origin: { lat: number; lng: number; label: st
     path: curve(origin, destination),
     provider: "estimate" as const,
   });
+}
+
+export async function geocodeQuery(query: string): Promise<Destination | null> {
+  const q = query.trim();
+  if (q.length < 3) return null;
+  const compact = q.toUpperCase().replace(/\s+/g, "");
+  if (q.trim().length <= 8 && fullPostcode.test(compact)) return postcodeDestination(compact);
+  const hits = await nominatimSearch(q.toLowerCase().includes("united kingdom") ? q : `${q}, United Kingdom`);
+  const first = hits[0] ? await lookupDestination(hits[0].id) : null;
+  if (first) return first;
+  const embedded = q.toUpperCase().match(fullPostcode);
+  return embedded ? postcodeDestination(embedded[0]) : null;
+}
+
+const fullPostcode = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i;
+const outwardCode = /^[A-Z]{1,2}\d[A-Z\d]?$/i;
+
+async function postcodeSuggestions(query: string): Promise<PlaceSuggestion[]> {
+  const compact = query.toUpperCase().replace(/\s+/g, "");
+  try {
+    if (fullPostcode.test(compact)) {
+      const found = await postcodeDestination(compact);
+      return found ? [{ id: found.id, label: found.postcode, secondary: `${found.city}, ${found.county}`.replace(/^, |, $/g, "") }] : [];
+    }
+    if (!outwardCode.test(compact)) return [];
+    const response = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(compact)}/autocomplete`, { signal: AbortSignal.timeout(6000) });
+    if (!response.ok) return [];
+    const body = (await response.json()) as { result?: string[] | null };
+    return (body.result ?? []).slice(0, 6).map((postcode) => ({
+      id: `postcode:${postcode.replace(/\s+/g, "")}`,
+      label: postcode,
+      secondary: "UK postcode",
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function postcodeDestination(code: string): Promise<Destination | null> {
+  const compact = code.toUpperCase().replace(/\s+/g, "");
+  const response = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(compact)}`, { signal: AbortSignal.timeout(6000) });
+  if (!response.ok) return null;
+  const body = (await response.json()) as {
+    result?: { postcode?: string; latitude?: number; longitude?: number; admin_district?: string; region?: string; parish?: string; admin_ward?: string };
+  };
+  const result = body.result;
+  if (!result?.postcode || result.latitude == null || result.longitude == null) return null;
+  const city = result.admin_district || result.parish || "";
+  return place(`postcode:${compact}`, result.postcode, `${result.postcode}${city ? `, ${city}` : ""}`, city, result.region || "", result.postcode, result.latitude, result.longitude);
+}
+
+async function osrmRoute(origin: { lat: number; lng: number }, destination: Destination) {
+  const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`;
+  const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) return null;
+  const body = (await response.json()) as { routes?: { distance?: number; duration?: number; geometry?: { coordinates?: [number, number][] } }[] };
+  const route = body.routes?.[0];
+  const coordinates = route?.geometry?.coordinates;
+  if (!route?.distance || !route.duration || !coordinates?.length) return null;
+  return {
+    miles: route.distance / 1609.344,
+    minutes: route.duration / 60,
+    path: sample(coordinates.map(([lng, lat]) => ({ lat, lng })), 120),
+    provider: "estimate" as const,
+  };
 }
 
 export async function originForAirport(airportId: string, airportOther: string) {

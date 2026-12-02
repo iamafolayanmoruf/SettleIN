@@ -1,12 +1,26 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import defaults from "@/config/pickup-pricing.json";
 import type { PickupBooking, PricingConfig } from "./types";
 
-const dataDir = path.join(process.cwd(), "data");
-const pricingPath = path.join(dataDir, "pickup-pricing.json");
-const bookingsPath = path.join(dataDir, "pickup-bookings.json");
-const holdsPath = path.join(dataDir, "pickup-holds.json");
+const dataDirPromise = writableDir();
+const pricingPath = () => dataDirPromise.then((dir) => path.join(dir, "pickup-pricing.json"));
+const bookingsPath = () => dataDirPromise.then((dir) => path.join(dir, "pickup-bookings.json"));
+const holdsPath = () => dataDirPromise.then((dir) => path.join(dir, "pickup-holds.json"));
+
+async function writableDir() {
+  const preferred = path.join(process.cwd(), "data");
+  try {
+    await mkdir(preferred, { recursive: true });
+    await writeFile(path.join(preferred, ".write-test"), "ok");
+    return preferred;
+  } catch {
+    const fallback = path.join(tmpdir(), "settlingin-pickup");
+    await mkdir(fallback, { recursive: true });
+    return fallback;
+  }
+}
 
 let chain: Promise<unknown> = Promise.resolve();
 
@@ -21,7 +35,7 @@ function queue<T>(task: () => Promise<T>) {
 
 export async function readPricing(): Promise<PricingConfig> {
   try {
-    const raw = await readFile(pricingPath, "utf8");
+    const raw = await readFile(await pricingPath(), "utf8");
     return JSON.parse(raw) as PricingConfig;
   } catch {
     return defaults as PricingConfig;
@@ -30,14 +44,13 @@ export async function readPricing(): Promise<PricingConfig> {
 
 export async function writePricing(config: PricingConfig) {
   await queue(async () => {
-    await mkdir(dataDir, { recursive: true });
-    await writeFile(pricingPath, JSON.stringify(config, null, 2));
+    await writeFile(await pricingPath(), JSON.stringify(config, null, 2));
   });
 }
 
 async function readBookings(): Promise<PickupBooking[]> {
   try {
-    const raw = await readFile(bookingsPath, "utf8");
+    const raw = await readFile(await bookingsPath(), "utf8");
     return JSON.parse(raw) as PickupBooking[];
   } catch {
     return [];
@@ -50,8 +63,7 @@ export async function saveBooking(booking: PickupBooking) {
     const index = bookings.findIndex((item) => item.id === booking.id);
     if (index >= 0) bookings[index] = booking;
     else bookings.push(booking);
-    await mkdir(dataDir, { recursive: true });
-    await writeFile(bookingsPath, JSON.stringify(bookings, null, 2));
+    await writeFile(await bookingsPath(), JSON.stringify(bookings, null, 2));
   });
 }
 
@@ -66,7 +78,7 @@ export async function listBookings() {
 
 async function readHolds(): Promise<PickupBooking[]> {
   try {
-    const raw = await readFile(holdsPath, "utf8");
+    const raw = await readFile(await holdsPath(), "utf8");
     return JSON.parse(raw) as PickupBooking[];
   } catch {
     return [];
@@ -79,8 +91,7 @@ export async function saveHold(booking: PickupBooking) {
     const index = holds.findIndex((item) => item.id === booking.id);
     if (index >= 0) holds[index] = booking;
     else holds.push(booking);
-    await mkdir(dataDir, { recursive: true });
-    await writeFile(holdsPath, JSON.stringify(holds, null, 2));
+    await writeFile(await holdsPath(), JSON.stringify(holds, null, 2));
   });
 }
 
@@ -92,8 +103,7 @@ export async function getHold(id: string) {
 export async function deleteHold(id: string) {
   await queue(async () => {
     const holds = (await readHolds()).filter((item) => item.id !== id);
-    await mkdir(dataDir, { recursive: true });
-    await writeFile(holdsPath, JSON.stringify(holds, null, 2));
+    await writeFile(await holdsPath(), JSON.stringify(holds, null, 2));
   });
 }
 

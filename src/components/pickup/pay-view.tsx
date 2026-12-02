@@ -13,6 +13,30 @@ import { Button } from "@/components/ui/button";
 
 const methods = ["Card", "Apple Pay", "Google Pay"] as const;
 
+function draftInput(draft: PickupDraft | null) {
+  if (!draft) return null;
+  return {
+    airportId: draft.airportId,
+    airportOther: draft.airportOther,
+    destinationId: draft.destinationId,
+    arrivalDate: draft.arrivalDate,
+    arrivalTime: draft.arrivalTime,
+    passengers: draft.passengers,
+    largeBags: draft.largeBags,
+    cabinBags: draft.cabinBags,
+    promoCode: draft.promoCode,
+    vehicleId: draft.vehicleId,
+    addonIds: draft.addonIds,
+    passenger: draft.passenger,
+    departureCountry: draft.departureCountry,
+    airline: draft.airline,
+    flightNumber: draft.flightNumber,
+    childSeat: draft.childSeat,
+    assistance: draft.assistance,
+    notes: draft.notes,
+  };
+}
+
 export function PayView({ bookingId }: { bookingId?: string }) {
   const router = useRouter();
   const reduce = useReducedMotion();
@@ -44,33 +68,38 @@ export function PayView({ bookingId }: { bookingId?: string }) {
   async function pay(method: (typeof methods)[number]) {
     setPending(method);
     setMessage(null);
-    const checkout = await fetch("/api/pickup/payments/checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(bookingId ? { bookingId } : { draft }),
-    });
-    const session = await checkout.json();
-    if (!checkout.ok) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 20000);
+    try {
+      const payload = bookingId ? { bookingId, method } : { draft: draftInput(draft), method };
+      const checkout = await fetch("/api/pickup/payments/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      const session = await checkout.json().catch(() => ({ message: "Payment did not respond. Try again." }));
+      if (!checkout.ok) {
+        setMessage(session.message || "Payment could not start.");
+        return;
+      }
+      if (session.mode === "stripe" && session.url) {
+        setMessage("Opening the secure Stripe page…");
+        window.location.assign(session.url);
+        return;
+      }
+      const paidId = session.booking?.id || session.holdId || bookingId;
+      if (!paidId) {
+        setMessage("Payment finished without a booking reference. Try again.");
+        return;
+      }
+      window.location.assign(`/airport-pickup/confirmation/${paidId}?method=${encodeURIComponent(method)}`);
+    } catch {
+      setMessage("Payment took too long and did not go through. Check the connection and try again.");
+    } finally {
+      window.clearTimeout(timer);
       setPending(null);
-      setMessage(session.message || "Payment could not start.");
-      return;
     }
-    if (session.mode === "stripe" && session.url) {
-      window.location.href = session.url;
-      return;
-    }
-    const complete = await fetch("/api/pickup/payments/complete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bookingId: session.holdId || bookingId, method }),
-    });
-    const body = await complete.json();
-    setPending(null);
-    if (!complete.ok) {
-      setMessage(body.message || "Payment was not completed.");
-      return;
-    }
-    window.location.href = `/airport-pickup/confirmation/${body.booking.id}?method=${encodeURIComponent(method)}`;
   }
 
   if (bookingId && bookingQuery.isLoading) return <p className="px-5 py-16 text-center text-muted">Opening secure payment…</p>;

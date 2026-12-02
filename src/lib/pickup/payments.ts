@@ -6,7 +6,7 @@ import type { PickupBooking } from "./types";
 export function stripeClient() {
   const key = process.env.STRIPE_SECRET_KEY?.trim();
   if (!key) return null;
-  return new Stripe(key);
+  return new Stripe(key, { timeout: 15000, maxNetworkRetries: 1 });
 }
 
 export function paymentsReady() {
