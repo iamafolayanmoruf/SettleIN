@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isDepartureCountry } from "./countries";
 
 export const quoteInputSchema = z.object({
   airportId: z.string().min(1),
@@ -21,6 +22,7 @@ export const bookingInputSchema = quoteInputSchema.extend({
     email: z.string().trim().email().max(120),
     phone: z.string().trim().min(8).max(24),
   }),
+  departureCountry: z.string().trim().refine(isDepartureCountry, "Choose the country you are flying from."),
   airline: z.string().trim().max(60).optional().default(""),
   flightNumber: z.string().trim().max(12).optional().default(""),
   childSeat: z.boolean(),

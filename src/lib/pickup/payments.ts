@@ -1,6 +1,6 @@
 import Stripe from "stripe";
-import { assignDriver } from "./drivers";
-import { getBooking, saveBooking } from "./store";
+import { sendBookingEmail } from "./email";
+import { deleteHold, getBooking, getHold, listBookings, nextBookingReference, nextPaymentReference, saveBooking } from "./store";
 import type { PickupBooking } from "./types";
 
 export function stripeClient() {
@@ -13,27 +13,28 @@ export function paymentsReady() {
   return Boolean(process.env.STRIPE_SECRET_KEY?.trim());
 }
 
-export async function markPaid(id: string, sessionId: string | null) {
-  const current = await getBooking(id);
+export async function loadPayable(id: string) {
+  return (await getBooking(id)) ?? (await getHold(id));
+}
+
+export async function markPaid(id: string, sessionId: string | null, method: string | null = null) {
+  const current = await loadPayable(id);
   if (!current) return null;
   if (current.status !== "awaiting_payment") return current;
-  const next: PickupBooking = {
+  const existing = await listBookings();
+  const paid: PickupBooking = {
     ...current,
     status: "pending_driver",
     paidAt: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
     stripeSessionId: sessionId,
+    paymentMethod: method,
+    reference: nextBookingReference(existing),
+    paymentReference: nextPaymentReference(existing),
+    email: null,
   };
-  await saveBooking(next);
-  return next;
-}
-
-export async function refreshBooking(id: string) {
-  const current = await getBooking(id);
-  if (!current) return null;
-  if (current.status === "pending_driver" && current.paidAt && Date.now() - Date.parse(current.paidAt) > 7000 && !current.driver) {
-    const next: PickupBooking = { ...current, status: "driver_assigned", driver: assignDriver(current.id, current.vehicleId) };
-    await saveBooking(next);
-    return next;
-  }
-  return current;
+  paid.email = await sendBookingEmail(paid);
+  await saveBooking(paid);
+  await deleteHold(id);
+  return paid;
 }

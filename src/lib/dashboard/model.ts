@@ -1,4 +1,6 @@
 import type { AccountProfile } from "@/lib/auth/types";
+import { formatPence } from "@/lib/pickup/money";
+import type { PickupBooking } from "@/lib/pickup/types";
 
 export type ChecklistItem = { id: string; label: string; done: boolean };
 
@@ -25,10 +27,45 @@ export const verificationSteps = [
 export type DashBooking = {
   id: string;
   service: string;
-  status: "Pending" | "Confirmed" | "Completed" | "Cancelled";
+  status: "Pending Driver Assignment" | "Driver Assigned" | "Driver En Route" | "Passenger Picked Up" | "Trip Completed" | "Cancelled" | "Pending" | "Confirmed" | "Completed";
+  paymentStatus?: "Paid" | "Unpaid";
   date: string;
   amount: string;
+  reference?: string;
+  paymentReference?: string;
+  airport?: string;
+  destination?: string;
+  vehicle?: string;
+  departureCountry?: string;
 };
+
+export function customerStatus(status: string): DashBooking["status"] {
+  if (status === "pending_driver") return "Pending Driver Assignment";
+  if (status === "driver_assigned") return "Driver Assigned";
+  if (status === "en_route") return "Driver En Route";
+  if (status === "picked_up") return "Passenger Picked Up";
+  if (status === "completed") return "Trip Completed";
+  if (status === "cancelled") return "Cancelled";
+  if (status === "Confirmed" || status === "Completed" || status === "Pending") return status;
+  return "Pending";
+}
+
+export function toDashBooking(booking: PickupBooking): DashBooking {
+  return {
+    id: booking.id,
+    service: "Airport pickup",
+    status: customerStatus(booking.status),
+    paymentStatus: booking.paidAt ? "Paid" : "Unpaid",
+    date: `${booking.flight.arrivalDate} ${booking.flight.arrivalTime}`,
+    amount: formatPence(booking.totalPence),
+    reference: booking.reference,
+    paymentReference: booking.paymentReference,
+    airport: booking.flight.airportLabel,
+    destination: booking.destination.label,
+    vehicle: booking.vehicleName,
+    departureCountry: booking.flight.departureCountry,
+  };
+}
 
 export function greeting(date = new Date()) {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/London" }).format(date));
@@ -83,6 +120,22 @@ export function loadFlag(email: string, name: string, fallback = false) {
 
 export function saveFlag(email: string, name: string, value: boolean) {
   window.localStorage.setItem(key(email, name), String(value));
+}
+
+export async function syncBookings(email: string) {
+  const local = loadBookings(email);
+  try {
+    const response = await fetch(`/api/pickup/bookings?email=${encodeURIComponent(email)}`);
+    if (!response.ok) return local;
+    const body = (await response.json()) as { bookings?: PickupBooking[] };
+    const remote = (body.bookings ?? []).map(toDashBooking);
+    const ids = new Set(remote.map((booking) => booking.id));
+    const merged = [...remote, ...local.filter((booking) => !ids.has(booking.id))].slice(0, 24);
+    window.localStorage.setItem(key(email, "bookings"), JSON.stringify(merged));
+    return merged;
+  } catch {
+    return local;
+  }
 }
 
 export function loadBookings(email: string): DashBooking[] {

@@ -98,11 +98,15 @@ export type PickupBooking = {
   id: string;
   createdAt: string;
   paidAt: string | null;
-  status: "awaiting_payment" | "pending_driver" | "driver_assigned";
+  status: "awaiting_payment" | "pending_driver" | "driver_assigned" | "en_route" | "picked_up" | "completed" | "cancelled";
+  reference: string;
+  paymentReference: string;
+  paymentMethod: string | null;
   passenger: { firstName: string; lastName: string; email: string; phone: string };
   flight: {
     airportId: string;
     airportLabel: string;
+    departureCountry: string;
     airline: string;
     flightNumber: string;
     arrivalDate: string;
@@ -123,4 +127,5 @@ export type PickupBooking = {
   totalPence: number;
   stripeSessionId: string | null;
   driver: DriverProfile | null;
+  email: { sentAt: string; provider: "resend" | "preview"; to: string; subject: string; html: string } | null;
 };

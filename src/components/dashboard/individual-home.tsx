@@ -2,11 +2,11 @@
 
 import { Bot, Briefcase, CalendarDays, Car, ClipboardList, Home, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { VerifyBanner } from "@/components/dashboard/verify-banner";
 import type { AccountProfile } from "@/lib/auth/types";
-import { assistantPrompts, greeting, individualTasks, loadBookings, loadChecklist, percent, saveChecklist, todayLabel, type ChecklistItem, type DashBooking } from "@/lib/dashboard/model";
+import { assistantPrompts, greeting, individualTasks, loadChecklist, percent, saveChecklist, syncBookings, todayLabel, type ChecklistItem, type DashBooking } from "@/lib/dashboard/model";
 import { currentAccount } from "@/lib/auth/client";
 
 const actions = [
@@ -28,7 +28,7 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
   useEffect(() => {
     const done = [profile.emailVerified ? "email" : "", profile.phone ? "profile" : ""].filter(Boolean);
     setTasks(loadChecklist(profile.email, individualTasks, done));
-    setBookings(loadBookings(profile.email));
+    void syncBookings(profile.email).then(setBookings);
   }, [profile]);
 
   useEffect(() => {
@@ -165,42 +165,34 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
   );
 }
 
-export function BookingTable({ bookings }: { bookings: DashBooking[] }) {
+export function BookingTable({ bookings, actions }: { bookings: DashBooking[]; actions?: (booking: DashBooking) => ReactNode }) {
   if (bookings.length === 0) {
     return (
       <div className="mt-6 rounded-[1.35rem] bg-card px-5 py-8 text-center">
         <EmptyMark />
         <p className="mt-3 font-semibold">No bookings yet</p>
-        <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted">When you book a pickup or another service, it will sit here with the date and the price.</p>
-        <Link href="/services" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">
-          Book a service
+        <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted">Book an airport pickup and it will appear here after payment.</p>
+        <Link href="/airport-pickup" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">
+          Book airport pickup
         </Link>
       </div>
     );
   }
   return (
-    <div className="mt-4 overflow-x-auto">
-      <table className="w-full min-w-[32rem] text-left text-sm">
-        <thead className="text-muted">
-          <tr>
-            <th className="py-2 font-medium">Service</th>
-            <th className="py-2 font-medium">Status</th>
-            <th className="py-2 font-medium">Date</th>
-            <th className="py-2 font-medium">Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {bookings.map((booking) => (
-            <tr key={booking.id} className="border-t border-border">
-              <td className="py-3 font-semibold">{booking.service}</td>
-              <td className="py-3">{booking.status}</td>
-              <td className="py-3">{booking.date}</td>
-              <td className="py-3">{booking.amount}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="mt-4 grid gap-3">
+      {bookings.map((booking) => (
+        <li key={booking.id} className="rounded-2xl border border-border bg-background p-4 text-sm">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="font-semibold">{booking.reference || booking.service}</p>
+            <span className="rounded-full bg-card px-3 py-1 text-xs font-semibold">{booking.status}</span>
+          </div>
+          <p className="mt-2 text-muted">{booking.airport || booking.service}{booking.destination ? ` to ${booking.destination}` : ""}</p>
+          <p className="mt-1">{booking.vehicle || "Service"} · {booking.date}</p>
+          <p className="mt-1 font-medium">{booking.paymentStatus || "Paid"} · {booking.amount}</p>
+          {actions ? <div className="mt-3 flex flex-wrap gap-3">{actions(booking)}</div> : null}
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -6,7 +6,7 @@ import { ThemeToggle } from "@/components/marketing/theme";
 import type { AccountProfile } from "@/lib/auth/types";
 import { changePassword, deleteAccount, signOut, updateAccount } from "@/lib/auth/client";
 import { useRouter } from "next/navigation";
-import { assistantPrompts, individualTasks, loadBookings, loadChecklist, loadNotices, percent, saveChecklist, saveNotices, setBookingStatus, verificationSteps, type ChecklistItem, type Notice } from "@/lib/dashboard/model";
+import { assistantPrompts, individualTasks, loadBookings, loadChecklist, loadNotices, percent, saveChecklist, saveNotices, setBookingStatus, syncBookings, verificationSteps, type ChecklistItem, type Notice } from "@/lib/dashboard/model";
 import { AppCard, BookingTable, CheckRow, EmptyMark } from "./individual-home";
 
 export function BookingsView({ account }: { account: AccountProfile }) {
@@ -15,9 +15,11 @@ export function BookingsView({ account }: { account: AccountProfile }) {
   const [status, setStatus] = useState("All");
   const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
-  useEffect(() => setBookings(loadBookings(account.email)), [account.email]);
+  useEffect(() => {
+    void syncBookings(account.email).then(setBookings);
+  }, [account.email]);
   const filtered = bookings.filter((booking) => {
-    const haystack = `${booking.service} ${booking.date} ${booking.status}`.toLowerCase();
+    const haystack = `${booking.service} ${booking.date} ${booking.status} ${booking.reference || ""} ${booking.airport || ""} ${booking.destination || ""} ${booking.departureCountry || ""}`.toLowerCase();
     const matchesQuery = haystack.includes(query.trim().toLowerCase());
     const matchesStatus = status === "All" || booking.status === status;
     return matchesQuery && matchesStatus;
@@ -31,23 +33,35 @@ export function BookingsView({ account }: { account: AccountProfile }) {
       <div className="flex flex-col gap-3 sm:flex-row">
         <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} aria-label="Search bookings" placeholder="Search service or date" className="min-h-12 flex-1 rounded-2xl border border-border bg-surface px-4" />
         <select value={status} aria-label="Filter by status" onChange={(event) => { setStatus(event.target.value); setPage(0); }} className="min-h-12 rounded-2xl border border-border bg-surface px-4">
-          {["All", "Pending", "Confirmed", "Completed", "Cancelled"].map((item) => <option key={item}>{item}</option>)}
+          {["All", "Pending Driver Assignment", "Driver Assigned", "Driver En Route", "Passenger Picked Up", "Trip Completed", "Cancelled"].map((item) => <option key={item}>{item}</option>)}
         </select>
       </div>
       <div className="rounded-[1.75rem] border border-border bg-surface p-6">
-        {filtered.length === 0 && bookings.length > 0 ? <p className="text-sm text-muted">Nothing matches that search.</p> : <BookingTable bookings={visible} />}
-        {visible.length > 0 ? (
-          <ul className="mt-4 grid gap-2">
-            {visible.map((booking) => (
-              <li key={booking.id} className="flex flex-wrap items-center justify-between gap-2">
-                <button type="button" className="text-sm font-semibold text-primary" onClick={() => setOpenId(booking.id)}>View {booking.service}</button>
-                {booking.status === "Pending" || booking.status === "Confirmed" ? (
-                  <button type="button" className="text-sm font-semibold" onClick={() => setBookings(setBookingStatus(account.email, booking.id, "Cancelled"))}>Cancel</button>
+        {filtered.length === 0 && bookings.length > 0 ? <p className="text-sm text-muted">Nothing matches that search.</p> : (
+          <BookingTable
+            bookings={visible}
+            actions={(booking) => (
+              <>
+                <button type="button" className="text-sm font-semibold text-primary" onClick={() => setOpenId(booking.id)}>View details</button>
+                {booking.status === "Pending Driver Assignment" || booking.status === "Driver Assigned" || booking.status === "Pending" || booking.status === "Confirmed" ? (
+                  <button
+                    type="button"
+                    className="text-sm font-semibold"
+                    onClick={() => {
+                      void fetch(`/api/pickup/bookings/${booking.id}`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email: account.email, action: "cancel" }),
+                      }).finally(() => setBookings(setBookingStatus(account.email, booking.id, "Cancelled")));
+                    }}
+                  >
+                    Cancel
+                  </button>
                 ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+              </>
+            )}
+          />
+        )}
         {filtered.length > pageSize ? (
           <div className="mt-4 flex items-center justify-between text-sm">
             <button type="button" disabled={page === 0} className="font-semibold disabled:opacity-40" onClick={() => setPage((value) => value - 1)}>Previous</button>
@@ -58,9 +72,9 @@ export function BookingsView({ account }: { account: AccountProfile }) {
       </div>
       {selected ? (
         <div className="rounded-[1.75rem] border border-border bg-card p-6" role="region" aria-label="Booking details">
-          <h2 className="text-xl font-semibold">{selected.service}</h2>
-          <p className="mt-2 text-sm text-muted">{selected.status} · {selected.date} · {selected.amount}</p>
-          <p className="mt-3 text-sm leading-6">A receipt download will be available once payments are reconciled. You can keep this reference: {selected.id.slice(0, 8).toUpperCase()}.</p>
+          <h2 className="text-xl font-semibold">{selected.reference || selected.service}</h2>
+          <p className="mt-2 text-sm text-muted">{selected.status} · {selected.paymentStatus || "Paid"} · {selected.date} · {selected.amount}</p>
+          <p className="mt-3 text-sm leading-6">{selected.departureCountry ? `Flying from ${selected.departureCountry}. ` : ""}{selected.airport || "Pickup"} to {selected.destination || "the saved address"} in a {selected.vehicle || "vehicle"}. Payment reference {selected.paymentReference || "pending"}.</p>
           <button type="button" className="mt-4 text-sm font-semibold text-primary" onClick={() => setOpenId(null)}>Close details</button>
         </div>
       ) : null}

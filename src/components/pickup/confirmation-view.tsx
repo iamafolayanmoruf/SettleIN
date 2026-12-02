@@ -1,17 +1,21 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { motion, useReducedMotion } from "framer-motion";
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { rememberBooking } from "@/lib/dashboard/model";
+import { rememberBooking, toDashBooking } from "@/lib/dashboard/model";
 import { formatPence } from "@/lib/pickup/money";
 import type { PickupBooking } from "@/lib/pickup/types";
 
 export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; sessionId?: string }) {
+  const reduce = useReducedMotion();
   const [ready, setReady] = useState(!sessionId);
+  const [emailOpen, setEmailOpen] = useState(false);
   const bookingQuery = useQuery({
-    queryKey: ["pickup-booking", bookingId],
+    queryKey: ["pickup-booking", bookingId, ready],
     enabled: ready,
-    refetchInterval: (query) => (query.state.data?.status === "driver_assigned" ? false : 2000),
+    refetchInterval: (query) => (query.state.data?.status === "pending_driver" ? 8000 : false),
     queryFn: async () => {
       const response = await fetch(`/api/pickup/bookings/${bookingId}`);
       const body = await response.json();
@@ -33,71 +37,57 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
 
   useEffect(() => {
     if (!booking || booking.status === "awaiting_payment") return;
-    const status = booking.status === "driver_assigned" ? "Confirmed" : "Pending";
-    rememberBooking(booking.passenger.email, {
-      id: booking.id,
-      service: "Airport pickup",
-      status,
-      date: `${booking.flight.arrivalDate} ${booking.flight.arrivalTime}`,
-      amount: formatPence(booking.totalPence),
-    });
+    rememberBooking(booking.passenger.email, toDashBooking(booking));
   }, [booking]);
-  if (!ready || bookingQuery.isLoading) return <p className="px-5 py-16 text-center text-muted">Confirming your payment…</p>;
-  if (!booking) return <p className="px-5 py-16 text-center text-danger">{bookingQuery.error?.message || "Booking unavailable"}</p>;
 
-  const assigned = booking.status === "driver_assigned" && booking.driver;
+  if (!ready || bookingQuery.isLoading) return <p className="px-5 py-16 text-center text-muted">Confirming your payment…</p>;
+  if (!booking || booking.status === "awaiting_payment") return <p className="px-5 py-16 text-center text-danger">{bookingQuery.error?.message || "Payment is not complete yet."}</p>;
+
+  const paidAt = booking.paidAt ? new Date(booking.paidAt).toLocaleString("en-GB", { timeZone: "Europe/London" }) : "";
 
   return (
-    <div className="mx-auto grid max-w-3xl gap-6 px-5 py-12">
+    <motion.div className="mx-auto grid max-w-3xl gap-6 px-5 py-12" initial={reduce ? false : { opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} id="receipt">
       <header>
-        <p className="text-sm font-semibold text-primary">Payment success</p>
-        <h1 className="mt-2 text-4xl font-extrabold tracking-[-0.04em]">{assigned ? "Your driver is confirmed." : "Payment received. Finding a driver."}</h1>
-        <p className="mt-3 text-muted">Reference {booking.id.slice(0, 8).toUpperCase()}</p>
+        <motion.p className="text-sm font-semibold text-primary" initial={reduce ? false : { scale: 0.8 }} animate={{ scale: 1 }}>Payment successful</motion.p>
+        <h1 className="mt-2 text-4xl font-extrabold tracking-[-0.04em]">Your pickup is booked.</h1>
+        <p className="mt-3 text-muted">A confirmation has been prepared for {booking.passenger.email}.</p>
       </header>
-      <ol className="grid gap-2 text-sm sm:grid-cols-3">
-        <Step label="Paid" done />
-        <Step label="Driver assigned" done={Boolean(assigned)} />
-        <Step label="Confirmation" done={Boolean(assigned)} />
-      </ol>
-      {assigned && booking.driver ? (
-        <section className="rounded-[1.5rem] border border-border bg-surface p-6">
-          <div className="flex items-center gap-4">
-            <span className="grid h-16 w-16 place-items-center rounded-full bg-lavender text-lg font-semibold text-primary">{booking.driver.initials}</span>
-            <div>
-              <h2 className="text-xl font-semibold">{booking.driver.name}</h2>
-              <p className="text-sm text-muted">
-                {booking.driver.rating.toFixed(1)} rating · {booking.driver.model}
-              </p>
-              <p className="text-sm font-medium">{booking.driver.registration}</p>
-            </div>
-          </div>
-          <p className="mt-4 text-sm">Estimated arrival at the terminal: {booking.driver.etaMinutes} min after landing.</p>
-          <a href={`tel:${booking.driver.phone.replace(/\s/g, "")}`} className="mt-4 inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">
-            Contact driver
-          </a>
-          <p className="mt-2 text-xs text-muted">Live location tracking will sit on this booking once drivers are on the road.</p>
-        </section>
-      ) : (
-        <section className="rounded-[1.5rem] border border-border bg-surface p-6">
-          <p className="font-semibold">Pending driver assignment</p>
-          <p className="mt-2 text-sm leading-6 text-muted">A driver near {booking.flight.airportLabel} is reviewing the job. This page updates on its own.</p>
-          <span className="mt-4 inline-block h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden="true" />
-        </section>
-      )}
-      <section className="rounded-[1.5rem] border border-border bg-card p-6 text-sm">
-        <p>
-          {booking.flight.airportLabel} to {booking.destination.label}
-        </p>
-        <p className="mt-2 text-muted">
-          {booking.flight.arrivalDate} at {booking.flight.arrivalTime}
-          {booking.flight.flightNumber ? ` · ${booking.flight.flightNumber}` : ""}
-        </p>
-        <p className="mt-2 font-semibold">{formatPence(booking.totalPence)} paid</p>
+      <section className="rounded-[1.5rem] border border-border bg-surface p-6">
+        <dl className="grid gap-3 text-sm">
+          <Item label="Booking reference" value={booking.reference} />
+          <Item label="Payment reference" value={booking.paymentReference} />
+          <Item label="Amount paid" value={formatPence(booking.totalPence)} />
+          <Item label="Payment status" value="Paid" />
+          <Item label="Date and time" value={paidAt} />
+          <Item label="Driver assignment" value={booking.driver ? "Driver assigned" : "Pending"} />
+          <Item label="Estimated assignment" value={booking.driver ? booking.driver.name : "Usually within 2 hours"} />
+          <Item label="Country of departure" value={booking.flight.departureCountry} />
+          <Item label="Airport" value={booking.flight.airportLabel} />
+          <Item label="Destination" value={booking.destination.label} />
+        </dl>
       </section>
-    </div>
+      <div className="flex flex-wrap gap-3">
+        <Link href="/dashboard/bookings" className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">View booking</Link>
+        <Link href="/dashboard" className="inline-flex min-h-12 items-center rounded-full bg-card px-5 text-sm font-semibold">Go to dashboard</Link>
+        <button type="button" className="inline-flex min-h-12 items-center rounded-full border border-border px-5 text-sm font-semibold" onClick={() => window.print()}>Download receipt</button>
+      </div>
+      {booking.email ? (
+        <section className="rounded-[1.5rem] border border-border bg-card p-6 text-sm">
+          <p className="font-semibold">{booking.email.provider === "resend" ? "Confirmation email sent" : "Confirmation email ready"}</p>
+          <p className="mt-2 text-muted">{booking.email.provider === "resend" ? `Sent to ${booking.email.to}.` : `Mail delivery is not connected on this preview, so the message for ${booking.email.to} is shown here.`}</p>
+          <button type="button" className="mt-3 font-semibold text-primary" onClick={() => setEmailOpen((open) => !open)}>{emailOpen ? "Hide email" : "Read confirmation email"}</button>
+          {emailOpen ? <iframe title="Booking confirmation email" className="mt-4 h-96 w-full rounded-2xl bg-white" srcDoc={booking.email.html} /> : null}
+        </section>
+      ) : null}
+    </motion.div>
   );
 }
 
-function Step({ label, done }: { label: string; done: boolean }) {
-  return <li className={`rounded-full px-4 py-2 text-center font-semibold ${done ? "bg-primary text-primary-foreground" : "bg-card text-muted"}`}>{label}</li>;
+function Item({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-right font-medium">{value}</dd>
+    </div>
+  );
 }

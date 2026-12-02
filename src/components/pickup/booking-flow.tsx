@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { currentAccount } from "@/lib/auth/client";
 import { pickupAirports } from "@/lib/pickup/airports";
+import { savePickupDraft } from "@/lib/pickup/draft";
 import { formatMinutes, formatPence } from "@/lib/pickup/money";
+import { CountryField } from "./country-field";
 import type { AddonConfig, PlaceSuggestion, RouteQuote } from "@/lib/pickup/types";
 import { Button } from "@/components/ui/button";
 import { MapPreview } from "./map-preview";
@@ -18,6 +20,7 @@ export function BookingFlow() {
   const router = useRouter();
   const listId = useId();
   const [passenger, setPassenger] = useState<Passenger>({ firstName: "", lastName: "", email: "", phone: "" });
+  const [departureCountry, setDepartureCountry] = useState("");
   const [airportId, setAirportId] = useState("LHR");
   const [airportOther, setAirportOther] = useState("");
   const [airline, setAirline] = useState("");
@@ -41,7 +44,6 @@ export function BookingFlow() {
   const [promoInput, setPromoInput] = useState("");
   const [promo, setPromo] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const next = new Date();
@@ -163,47 +165,44 @@ export function BookingFlow() {
     setAddons((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   }
 
-  async function confirm() {
+  function confirm() {
     setError(null);
+    if (!departureCountry) {
+      setError("Choose the country you are flying from.");
+      return;
+    }
     if (!passenger.firstName || !passenger.lastName || !passenger.email.includes("@") || passenger.phone.trim().length < 8) {
       setError("Add your name, email and a phone number we can reach.");
       return;
     }
-    if (!fare?.available) {
+    if (!fare?.available || !quote) {
       setError("Choose a vehicle that fits the passengers and luggage.");
       return;
     }
-    setSaving(true);
-    const response = await fetch("/api/pickup/bookings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        airportId,
-        airportOther,
-        destinationId,
-        arrivalDate,
-        arrivalTime,
-        passengers,
-        largeBags,
-        cabinBags,
-        promoCode: promo,
-        vehicleId,
-        addonIds: addons,
-        passenger,
-        airline,
-        flightNumber,
-        childSeat,
-        assistance,
-        notes,
-      }),
+    savePickupDraft({
+      airportId,
+      airportOther,
+      destinationId,
+      arrivalDate,
+      arrivalTime,
+      passengers,
+      largeBags,
+      cabinBags,
+      promoCode: promo,
+      vehicleId,
+      addonIds: addons,
+      passenger,
+      airline,
+      flightNumber,
+      departureCountry,
+      childSeat,
+      assistance,
+      notes,
+      quote,
+      vehicleName,
+      totalPence: total,
     });
-    const body = await response.json();
-    setSaving(false);
-    if (!response.ok) {
-      setError(body.message || "We could not start this booking.");
-      return;
-    }
-    router.push(`/airport-pickup/pay/${body.booking.id}`);
+    router.push("/airport-pickup/review");
   }
 
   return (
@@ -227,6 +226,7 @@ export function BookingFlow() {
 
         <section className="grid gap-4 rounded-[1.5rem] border border-border bg-surface p-5">
           <h2 className="text-lg font-semibold">Flight</h2>
+          <CountryField value={departureCountry} onChange={setDepartureCountry} />
           <label className="grid gap-2 text-sm font-medium">
             Arrival airport
             <select className={field} value={airportId} onChange={(event) => setAirportId(event.target.value)}>
@@ -397,6 +397,7 @@ export function BookingFlow() {
           {quoteQuery.isFetching ? <p className="mt-2 text-sm text-primary">Updating the fare…</p> : null}
           {quoteQuery.error ? <p className="mt-2 text-sm text-danger">{quoteQuery.error.message}</p> : null}
           <dl className="mt-4 grid gap-2 text-sm">
+            <Row label="From" value={departureCountry || "Choose a country"} />
             <Row label="Pickup" value={quote?.origin.label ?? "Choose an airport"} />
             <Row label="Destination" value={quote?.destination.label ?? "Search for an address"} />
             <Row label="Distance" value={quote ? `${quote.miles.toFixed(1)} miles` : "—"} />
@@ -434,8 +435,8 @@ export function BookingFlow() {
               {error}
             </p>
           ) : null}
-          <Button type="button" className="mt-4 w-full" disabled={!fare || saving || quoteQuery.isFetching} onClick={() => void confirm()}>
-            {saving ? "Saving…" : "Confirm booking"}
+          <Button type="button" className="mt-4 w-full" disabled={!fare || quoteQuery.isFetching} onClick={confirm}>
+            Review booking
           </Button>
         </section>
       </aside>

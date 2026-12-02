@@ -7,6 +7,10 @@ const pool: Omit<DriverProfile, "etaMinutes">[] = [
   { name: "Marcus Reid", rating: 4.9, model: "Mercedes V-Class", registration: "LM24 RDE", phone: "020 7946 0123", initials: "MR" },
 ];
 
+export function verifiedDrivers() {
+  return pool.map((driver) => ({ ...driver, etaMinutes: 15 }));
+}
+
 export function assignDriver(bookingId: string, vehicleId: string): DriverProfile {
   const index = [...bookingId].reduce((sum, char) => sum + char.charCodeAt(0), 0) % pool.length;
   const preferred = vehicleId === "van" ? pool[3] : vehicleId === "family" ? pool[2] : vehicleId === "executive" ? pool[1] : pool[index % 2];

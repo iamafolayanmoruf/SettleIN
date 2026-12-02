@@ -47,6 +47,7 @@ export async function buildBooking(input: BookingInput, id: string): Promise<{ o
     flight: {
       airportId: input.airportId,
       airportLabel: quoted.quote.origin.label,
+      departureCountry: input.departureCountry,
       airline: input.airline,
       flightNumber: input.flightNumber.toUpperCase(),
       arrivalDate: input.arrivalDate,
@@ -67,6 +68,10 @@ export async function buildBooking(input: BookingInput, id: string): Promise<{ o
     totalPence: bookingTotal(fare.farePence, pricing, knownAddons),
     stripeSessionId: null,
     driver: null,
+    reference: "",
+    paymentReference: "",
+    paymentMethod: null,
+    email: null,
   };
   return { ok: true, booking };
 }
