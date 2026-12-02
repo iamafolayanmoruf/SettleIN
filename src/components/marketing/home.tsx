@@ -16,7 +16,7 @@ const pillars = [
   {
     title: "Arrive",
     body: "A named driver at the terminal, a first-night address, and the documents that stay in your cabin bag.",
-    href: "/services#airport-pickup",
+    href: "/airport-pickup",
   },
   {
     title: "Settle",
@@ -90,7 +90,7 @@ export function HomePage() {
             {cards.map((service) => (
               <li key={service.slug}>
                 <Link
-                  href={`/services#${service.slug}`}
+                  href={service.slug === "airport-pickup" ? "/airport-pickup" : `/services#${service.slug}`}
                   className="flex h-full flex-col rounded-[1.75rem] bg-background p-6 transition duration-200 hover:-translate-y-1"
                 >
                   <span className="grid h-12 w-12 place-items-center rounded-2xl bg-lavender text-primary">

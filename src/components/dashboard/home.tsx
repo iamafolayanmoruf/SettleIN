@@ -43,7 +43,7 @@ const taskSeed = [
 ] as const;
 
 const actions = [
-  { href: "/services#moving", title: "Book Airport Pickup", icon: Car },
+  { href: "/airport-pickup", title: "Book Airport Pickup", icon: Car },
   { href: "/services#moving", title: "Find Accommodation", icon: Home },
   { href: "/services#working", title: "Find Jobs", icon: Briefcase },
   { href: "/services#banking", title: "Banking Guide", icon: Building2 },
@@ -55,7 +55,7 @@ const actions = [
 ];
 
 const services = [
-  { href: "/services#moving", title: "Airport Pickup", body: "A named driver at the terminal, booked before you fly." },
+  { href: "/airport-pickup", title: "Airport Pickup", body: "A named driver at the terminal, booked before you fly." },
   { href: "/services#moving", title: "Accommodation", body: "A first stay, then a flat that matches your visa length." },
   { href: "/services#working", title: "Job Assistance", body: "Roles that fit your right to work, with a UK-style CV." },
   { href: "/services#living", title: "Driving Lessons", body: "Instructors who already know the rules for newcomers." },

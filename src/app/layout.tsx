@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
+import { QueryProvider } from "@/components/query-provider";
 import { AppThemeProvider } from "@/components/marketing/theme";
 import { defaultDescription, siteName, siteUrl } from "@/lib/seo";
 import "./globals.css";
@@ -78,7 +79,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <AppThemeProvider>{children}</AppThemeProvider>
+        <AppThemeProvider>
+          <QueryProvider>{children}</QueryProvider>
+        </AppThemeProvider>
       </body>
     </html>
   );

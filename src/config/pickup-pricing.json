@@ -1,0 +1,74 @@
+{
+  "currency": "GBP",
+  "airportFeePence": 800,
+  "vehicles": [
+    {
+      "id": "economy",
+      "name": "Economy",
+      "description": "A quiet saloon for one to four people.",
+      "passengers": 4,
+      "largeBags": 2,
+      "cabinBags": 4,
+      "baseFarePence": 1200,
+      "perMilePence": 180,
+      "perMinutePence": 30,
+      "multiplier": 1
+    },
+    {
+      "id": "executive",
+      "name": "Executive",
+      "description": "More room and a calmer ride after a long flight.",
+      "passengers": 3,
+      "largeBags": 2,
+      "cabinBags": 3,
+      "baseFarePence": 2000,
+      "perMilePence": 250,
+      "perMinutePence": 45,
+      "multiplier": 1
+    },
+    {
+      "id": "family",
+      "name": "Family",
+      "description": "Extra luggage space for a family landing together.",
+      "passengers": 6,
+      "largeBags": 4,
+      "cabinBags": 6,
+      "baseFarePence": 1800,
+      "perMilePence": 220,
+      "perMinutePence": 35,
+      "multiplier": 1
+    },
+    {
+      "id": "van",
+      "name": "Van",
+      "description": "For larger groups and a full set of cases.",
+      "passengers": 8,
+      "largeBags": 8,
+      "cabinBags": 8,
+      "baseFarePence": 2800,
+      "perMilePence": 320,
+      "perMinutePence": 55,
+      "multiplier": 1
+    }
+  ],
+  "addons": [
+    { "id": "meet-greet", "name": "Meet & Greet", "description": "Your driver waits in arrivals with your name.", "pricePence": 1200 },
+    { "id": "extra-wait", "name": "Extra waiting time", "description": "Thirty more minutes if the flight is late.", "pricePence": 1000 },
+    { "id": "child-seat", "name": "Child seat", "description": "A seat fitted before you land.", "pricePence": 800 },
+    { "id": "extra-luggage", "name": "Extra luggage", "description": "Space beyond the vehicle's included cases.", "pricePence": 600 },
+    { "id": "stops", "name": "Multiple stops", "description": "One extra stop on the way to your address.", "pricePence": 1500 },
+    { "id": "sim", "name": "SIM card delivery", "description": "A UK SIM handed over at the car.", "pricePence": 1000 },
+    { "id": "welcome", "name": "Welcome pack", "description": "Water, a snack, and a first-night card.", "pricePence": 1400 },
+    { "id": "assistant", "name": "Personal assistant at airport", "description": "Someone to help with bags and the walk to the car.", "pricePence": 3500 }
+  ],
+  "peakWindows": [
+    { "startHour": 7, "endHour": 10, "surchargeBps": 1500, "label": "Morning peak" },
+    { "startHour": 16, "endHour": 19, "surchargeBps": 1500, "label": "Evening peak" }
+  ],
+  "night": { "startHour": 22, "endHour": 6, "surchargeBps": 2000, "label": "Night" },
+  "holidaySurchargeBps": 2500,
+  "holidayLabel": "Holiday",
+  "holidays": ["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-04", "2026-05-25", "2026-08-31", "2026-12-25", "2026-12-26", "2027-01-01"],
+  "discounts": [{ "code": "WELCOME10", "label": "Welcome 10%", "percentOff": 10, "active": true }],
+  "offers": [{ "id": "first-journey", "label": "First journey offer", "percentOff": 0, "active": false }]
+}
