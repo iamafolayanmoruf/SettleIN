@@ -5,6 +5,7 @@ import {
   CalendarDays,
   CircleHelp,
   ClipboardList,
+  House,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -30,6 +31,7 @@ type Item = { href: string; label: string; icon: LucideIcon };
 const individualNav: Item[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dashboard/bookings", label: "My Bookings", icon: CalendarDays },
+  { href: "/dashboard/accommodation", label: "Accommodation", icon: House },
   { href: "/dashboard/checklist", label: "Settlement Checklist", icon: ClipboardList },
   { href: "/dashboard/services", label: "Services", icon: Sparkles },
   { href: "/dashboard/assistant", label: "AI Assistant", icon: Sparkles },

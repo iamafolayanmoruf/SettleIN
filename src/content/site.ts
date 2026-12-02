@@ -1,5 +1,6 @@
 export const nav = [
   { href: "/services", label: "Services" },
+  { href: "/accommodation", label: "Homes" },
   { href: "/#how", label: "How It Works" },
   { href: "/partner", label: "Partners" },
   { href: "/resources", label: "Resources" },

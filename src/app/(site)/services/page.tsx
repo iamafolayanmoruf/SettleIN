@@ -45,8 +45,8 @@ export default function ServicesPage() {
                     </span>
                     <h3 className="mt-4 text-xl font-semibold">{service.title}</h3>
                     <p className="mt-2 text-sm leading-6 text-muted">{service.detail}</p>
-                    <Link href={service.slug === "airport-pickup" ? "/airport-pickup" : "/get-started"} className="mt-4 inline-flex text-sm font-semibold text-primary">
-                      {service.slug === "airport-pickup" ? "Book a pickup" : "Learn more"}
+                    <Link href={service.slug === "airport-pickup" ? "/airport-pickup" : service.slug === "accommodation" ? "/accommodation" : "/get-started"} className="mt-4 inline-flex text-sm font-semibold text-primary">
+                      {service.slug === "airport-pickup" ? "Book a pickup" : service.slug === "accommodation" ? "Find accommodation" : "Learn more"}
                     </Link>
                   </li>
                 ))}

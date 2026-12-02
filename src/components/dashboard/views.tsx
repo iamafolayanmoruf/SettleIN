@@ -107,7 +107,7 @@ export function ChecklistView({ account }: { account: AccountProfile }) {
 export function ServicesView() {
   const items = [
     ["/airport-pickup", "Airport Pickup", "A named driver when you land."],
-    ["/services#moving", "Student accommodation", "A first address in your city."],
+    ["/accommodation", "Find accommodation", "Tell us the city, budget, and move-in date."],
     ["/services#working", "Career support", "Roles and a UK-style CV."],
     ["/blog/open-a-uk-bank-account", "Banking guide", "What a new account usually asks for."],
     ["/services#healthcare", "Healthcare guide", "How to register with a GP."],

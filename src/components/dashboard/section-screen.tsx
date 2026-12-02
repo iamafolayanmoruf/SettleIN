@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { AccountProfile } from "@/lib/auth/types";
+import { MyAccommodationRequests } from "@/components/accommodation/my-requests";
 import { DashboardGate } from "./gate";
 import {
   AssistantView,
@@ -20,7 +21,7 @@ import {
   VerificationView,
 } from "./views";
 
-const individualOnly = new Set(["bookings", "checklist", "services", "assistant"]);
+const individualOnly = new Set(["bookings", "checklist", "services", "assistant", "accommodation"]);
 const partnerOnly = new Set(["requests", "earnings", "calendar", "reviews", "verification", "payouts"]);
 
 export function SectionScreen({ section }: { section: string }) {
@@ -45,6 +46,16 @@ function SectionBody({ section, account }: { section: string; account: AccountPr
   switch (section) {
     case "bookings":
       return <BookingsView account={account} />;
+    case "accommodation":
+      return (
+        <div className="grid gap-6">
+          <header>
+            <h1 className="text-3xl font-semibold tracking-[-0.04em]">My accommodation requests</h1>
+            <p className="mt-2 text-sm leading-6 text-muted">Each request shows the city, budget, and where it stands with our partners.</p>
+          </header>
+          <MyAccommodationRequests />
+        </div>
+      );
     case "checklist":
       return <ChecklistView account={account} />;
     case "services":
