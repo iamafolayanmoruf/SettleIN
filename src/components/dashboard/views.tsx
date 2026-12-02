@@ -4,17 +4,66 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/marketing/theme";
 import type { AccountProfile } from "@/lib/auth/types";
-import { assistantPrompts, individualTasks, loadBookings, loadChecklist, percent, saveChecklist, verificationSteps, type ChecklistItem } from "@/lib/dashboard/model";
+import { changePassword, deleteAccount, signOut, updateAccount } from "@/lib/auth/client";
+import { useRouter } from "next/navigation";
+import { assistantPrompts, individualTasks, loadBookings, loadChecklist, loadNotices, percent, saveChecklist, saveNotices, setBookingStatus, verificationSteps, type ChecklistItem, type Notice } from "@/lib/dashboard/model";
 import { AppCard, BookingTable, CheckRow, EmptyMark } from "./individual-home";
 
 export function BookingsView({ account }: { account: AccountProfile }) {
   const [bookings, setBookings] = useState(loadBookings(account.email));
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("All");
+  const [page, setPage] = useState(0);
+  const [openId, setOpenId] = useState<string | null>(null);
   useEffect(() => setBookings(loadBookings(account.email)), [account.email]);
+  const filtered = bookings.filter((booking) => {
+    const haystack = `${booking.service} ${booking.date} ${booking.status}`.toLowerCase();
+    const matchesQuery = haystack.includes(query.trim().toLowerCase());
+    const matchesStatus = status === "All" || booking.status === status;
+    return matchesQuery && matchesStatus;
+  });
+  const pageSize = 5;
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const visible = filtered.slice(page * pageSize, page * pageSize + pageSize);
+  const selected = bookings.find((booking) => booking.id === openId);
   return (
-    <PageTitle title="My bookings" lead="Services you have asked SettlingIN to arrange.">
-      <div className="rounded-[1.75rem] border border-border bg-surface p-6">
-        <BookingTable bookings={bookings} />
+    <PageTitle title="My bookings" lead="Search, filter, and open a booking. Pending and confirmed rides can be cancelled.">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} aria-label="Search bookings" placeholder="Search service or date" className="min-h-12 flex-1 rounded-2xl border border-border bg-surface px-4" />
+        <select value={status} aria-label="Filter by status" onChange={(event) => { setStatus(event.target.value); setPage(0); }} className="min-h-12 rounded-2xl border border-border bg-surface px-4">
+          {["All", "Pending", "Confirmed", "Completed", "Cancelled"].map((item) => <option key={item}>{item}</option>)}
+        </select>
       </div>
+      <div className="rounded-[1.75rem] border border-border bg-surface p-6">
+        {filtered.length === 0 && bookings.length > 0 ? <p className="text-sm text-muted">Nothing matches that search.</p> : <BookingTable bookings={visible} />}
+        {visible.length > 0 ? (
+          <ul className="mt-4 grid gap-2">
+            {visible.map((booking) => (
+              <li key={booking.id} className="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" className="text-sm font-semibold text-primary" onClick={() => setOpenId(booking.id)}>View {booking.service}</button>
+                {booking.status === "Pending" || booking.status === "Confirmed" ? (
+                  <button type="button" className="text-sm font-semibold" onClick={() => setBookings(setBookingStatus(account.email, booking.id, "Cancelled"))}>Cancel</button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {filtered.length > pageSize ? (
+          <div className="mt-4 flex items-center justify-between text-sm">
+            <button type="button" disabled={page === 0} className="font-semibold disabled:opacity-40" onClick={() => setPage((value) => value - 1)}>Previous</button>
+            <span>{page + 1} of {pages}</span>
+            <button type="button" disabled={page + 1 >= pages} className="font-semibold disabled:opacity-40" onClick={() => setPage((value) => value + 1)}>Next</button>
+          </div>
+        ) : null}
+      </div>
+      {selected ? (
+        <div className="rounded-[1.75rem] border border-border bg-card p-6" role="region" aria-label="Booking details">
+          <h2 className="text-xl font-semibold">{selected.service}</h2>
+          <p className="mt-2 text-sm text-muted">{selected.status} · {selected.date} · {selected.amount}</p>
+          <p className="mt-3 text-sm leading-6">A receipt download will be available once payments are reconciled. You can keep this reference: {selected.id.slice(0, 8).toUpperCase()}.</p>
+          <button type="button" className="mt-4 text-sm font-semibold text-primary" onClick={() => setOpenId(null)}>Close details</button>
+        </div>
+      ) : null}
     </PageTitle>
   );
 }
@@ -83,42 +132,82 @@ export function AssistantView() {
 }
 
 export function NotificationsView({ account }: { account: AccountProfile }) {
-  const items = account.accountType === "partner"
-    ? ["New booking alerts appear when you are online.", "Payment received will show after a completed job.", "Verification approved will show when a check is finished.", "Customer reviews will collect here."]
-    : ["Complete your profile to unlock more recommendations.", "New accommodation matches appear once your city is saved.", "Airport pickup updates show here after you book."];
+  const [items, setItems] = useState<Notice[]>([]);
+  const [category, setCategory] = useState("All");
+  useEffect(() => setItems(loadNotices(account.email)), [account.email]);
+  function update(next: Notice[]) {
+    setItems(next);
+    saveNotices(account.email, next);
+  }
+  const visible = items.filter((item) => category === "All" || item.category === category);
   return (
-    <PageTitle title="Notifications" lead="What needs you, and what can wait.">
-      <ul className="grid gap-3">
-        {items.map((item) => (
-          <li key={item} className="rounded-[1.35rem] border border-border bg-surface px-5 py-4 text-sm leading-6">
-            {item}
-          </li>
+    <PageTitle title="Notifications" lead="Read, clear, or remove an update.">
+      <div className="flex flex-wrap items-center gap-2">
+        {["All", "Account", "Bookings", "Updates"].map((item) => (
+          <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className={`rounded-full px-3 py-2 text-sm font-semibold ${category === item ? "bg-primary text-primary-foreground" : "bg-card"}`}>{item}</button>
         ))}
-      </ul>
+        <button type="button" className="ml-auto text-sm font-semibold text-primary" onClick={() => update(items.map((item) => ({ ...item, read: true })))}>Mark all as read</button>
+      </div>
+      {visible.length === 0 ? (
+        <div className="rounded-[1.75rem] border border-border bg-surface px-5 py-10 text-center">
+          <EmptyMark />
+          <p className="mt-3 font-semibold">You are caught up</p>
+          <p className="mt-1 text-sm text-muted">New booking and account updates will land here.</p>
+        </div>
+      ) : (
+        <ul className="grid gap-3">
+          {visible.map((item) => (
+            <li key={item.id} className={`rounded-[1.35rem] border border-border bg-surface px-5 py-4 ${item.read ? "opacity-70" : ""}`}>
+              <p className="text-xs font-semibold tracking-wide text-primary uppercase">{item.category}{item.read ? "" : " · Unread"}</p>
+              <p className="mt-1 font-semibold">{item.title}</p>
+              <p className="mt-1 text-sm leading-6 text-muted">{item.body}</p>
+              <div className="mt-3 flex gap-4 text-sm font-semibold">
+                <button type="button" onClick={() => update(items.map((notice) => (notice.id === item.id ? { ...notice, read: !notice.read } : notice)))}>{item.read ? "Mark unread" : "Mark read"}</button>
+                <button type="button" onClick={() => update(items.filter((notice) => notice.id !== item.id))}>Delete</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </PageTitle>
   );
 }
 
 export function ProfileView({ account }: { account: AccountProfile }) {
   return (
-    <PageTitle title="Profile" lead={account.accountType === "partner" ? account.partnerRole || "Partner" : "Individual account"}>
-      <dl className="grid gap-3 rounded-[1.75rem] border border-border bg-surface p-6 text-sm">
-        <Row label="Name" value={`${account.firstName} ${account.lastName}`.trim()} />
-        <Row label="Email" value={account.email} />
-        <Row label="Phone" value={account.phone || "Not added"} />
-        <Row label="Email status" value={account.emailVerified ? "Verified" : "Not verified yet"} />
-      </dl>
+    <PageTitle title="Profile" lead={account.accountType === "partner" ? account.partnerRole || "Partner" : "Personal information, security, and this device."}>
+      <ProfileEditor account={account} />
     </PageTitle>
   );
 }
 
 export function SettingsView({ account }: { account: AccountProfile }) {
+  const router = useRouter();
   return (
-    <PageTitle title="Settings" lead="Appearance and the account you are signed in with.">
+    <PageTitle title="Settings" lead="Appearance, privacy, and how we reach you.">
       <div className="flex items-center justify-between rounded-[1.35rem] border border-border bg-surface px-5 py-4">
-        <span className="font-semibold">Appearance</span>
+        <div>
+          <p className="font-semibold">Appearance</p>
+          <p className="text-sm text-muted">Light or dark.</p>
+        </div>
         <ThemeToggle />
       </div>
+      <div className="rounded-[1.35rem] border border-border bg-surface px-5 py-4">
+        <p className="font-semibold">Language</p>
+        <p className="mt-1 text-sm text-muted">English (United Kingdom) is the language of this site.</p>
+      </div>
+      <div className="rounded-[1.35rem] border border-border bg-surface px-5 py-4">
+        <p className="font-semibold">Privacy</p>
+        <Link href="/privacy" className="mt-2 inline-flex text-sm font-semibold text-primary">Read the privacy policy</Link>
+      </div>
+      <div className="rounded-[1.35rem] border border-border bg-surface px-5 py-4">
+        <p className="font-semibold">Support</p>
+        <div className="mt-2 flex flex-wrap gap-4 text-sm font-semibold text-primary">
+          <Link href="/help">Help centre</Link>
+          <Link href="/contact">Contact support</Link>
+        </div>
+      </div>
+      <button type="button" className="min-h-12 rounded-full bg-card px-5 text-sm font-semibold" onClick={() => void signOut().then(() => router.push("/login"))}>Logout</button>
       <p className="text-sm text-muted">{account.email}</p>
     </PageTitle>
   );
@@ -230,6 +319,82 @@ export function PayoutsView() {
   );
 }
 
+function ProfileEditor({ account }: { account: AccountProfile }) {
+  const router = useRouter();
+  const [firstName, setFirstName] = useState(account.firstName);
+  const [lastName, setLastName] = useState(account.lastName);
+  const [phone, setPhone] = useState(account.phone);
+  const [marketing, setMarketing] = useState(account.marketing);
+  const [current, setCurrent] = useState("");
+  const [nextPassword, setNextPassword] = useState("");
+  const [removePassword, setRemovePassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [pending, setPending] = useState("");
+
+  async function saveProfile(event: React.FormEvent) {
+    event.preventDefault();
+    setPending("profile");
+    const result = await updateAccount({ firstName, lastName, phone, marketing });
+    setPending("");
+    setMessage(result.ok ? "Profile saved." : result.message);
+  }
+
+  async function savePassword(event: React.FormEvent) {
+    event.preventDefault();
+    setPending("password");
+    const result = await changePassword(current, nextPassword);
+    setPending("");
+    setMessage(result.ok ? "Password updated." : result.message);
+    if (result.ok) {
+      setCurrent("");
+      setNextPassword("");
+    }
+  }
+
+  async function removeAccount(event: React.FormEvent) {
+    event.preventDefault();
+    setPending("delete");
+    const result = await deleteAccount(removePassword);
+    setPending("");
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    router.push("/login");
+  }
+
+  return (
+    <div className="grid gap-6">
+      {message ? <p role="status" className="text-sm font-semibold">{message}</p> : null}
+      <form onSubmit={saveProfile} className="grid gap-3 rounded-[1.75rem] border border-border bg-surface p-6">
+        <h2 className="text-lg font-semibold">Personal information</h2>
+        <label className="grid gap-1 text-sm font-medium">First name<input className="min-h-12 rounded-2xl border border-border bg-background px-4" value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label>
+        <label className="grid gap-1 text-sm font-medium">Last name<input className="min-h-12 rounded-2xl border border-border bg-background px-4" value={lastName} onChange={(event) => setLastName(event.target.value)} /></label>
+        <label className="grid gap-1 text-sm font-medium">Phone<input className="min-h-12 rounded-2xl border border-border bg-background px-4" value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
+        <p className="text-sm text-muted">Email {account.email} · {account.emailVerified ? "Verified" : "Not verified yet"}</p>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={marketing} onChange={(event) => setMarketing(event.target.checked)} />Email me relocation updates</label>
+        <button type="submit" disabled={pending === "profile"} className="min-h-12 w-fit rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{pending === "profile" ? "Saving…" : "Save profile"}</button>
+      </form>
+      <form onSubmit={savePassword} className="grid gap-3 rounded-[1.75rem] border border-border bg-surface p-6">
+        <h2 className="text-lg font-semibold">Security</h2>
+        <label className="grid gap-1 text-sm font-medium">Current password<input type="password" className="min-h-12 rounded-2xl border border-border bg-background px-4" value={current} onChange={(event) => setCurrent(event.target.value)} /></label>
+        <label className="grid gap-1 text-sm font-medium">New password<input type="password" className="min-h-12 rounded-2xl border border-border bg-background px-4" value={nextPassword} onChange={(event) => setNextPassword(event.target.value)} /></label>
+        <button type="submit" disabled={pending === "password"} className="min-h-12 w-fit rounded-full bg-card px-5 text-sm font-semibold">{pending === "password" ? "Updating…" : "Change password"}</button>
+      </form>
+      <section className="rounded-[1.75rem] border border-border bg-surface p-6">
+        <h2 className="text-lg font-semibold">Connected devices</h2>
+        <p className="mt-2 text-sm leading-6 text-muted">This browser is signed in. Sign out of other browsers from each device. A device list arrives with the mobile app.</p>
+      </section>
+      <form onSubmit={removeAccount} className="grid gap-3 rounded-[1.75rem] border border-danger/40 bg-surface p-6">
+        <h2 className="text-lg font-semibold">Delete account</h2>
+        <p className="text-sm text-muted">This removes the account on this device. Enter your password to confirm.</p>
+        <input type="password" aria-label="Password to delete account" className="min-h-12 rounded-2xl border border-border bg-background px-4" value={removePassword} onChange={(event) => setRemovePassword(event.target.value)} />
+        <button type="submit" disabled={pending === "delete"} className="min-h-12 w-fit rounded-full bg-danger px-5 text-sm font-semibold text-white">{pending === "delete" ? "Deleting…" : "Delete account"}</button>
+      </form>
+    </div>
+  );
+}
+
 function PageTitle({ title, lead, children }: { title: string; lead: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-6">
@@ -238,15 +403,6 @@ function PageTitle({ title, lead, children }: { title: string; lead: string; chi
         <p className="mt-2 max-w-xl text-muted">{lead}</p>
       </header>
       {children}
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4 rounded-2xl bg-card px-4 py-3">
-      <dt className="text-muted">{label}</dt>
-      <dd className="text-right font-semibold">{value}</dd>
     </div>
   );
 }

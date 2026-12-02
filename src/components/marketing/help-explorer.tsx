@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { faqs, helpCategories } from "@/content/site";
 
@@ -50,7 +51,12 @@ export function HelpExplorer() {
           <p className="font-semibold">Nothing matches yet.</p>
           <p className="mt-2 text-sm text-muted">Try “bank”, “visa”, or “emergency”, or email hello@settlingin.uk.</p>
         </div>
-      ) : (
+      ) : null}
+      <div className="mt-10 flex flex-wrap gap-3">
+        <Link href="/contact" className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">Contact support</Link>
+        <Link href="/contact" className="inline-flex min-h-12 items-center rounded-full bg-card px-5 text-sm font-semibold">Report a problem</Link>
+      </div>
+      {visible.length === 0 ? null : (
         <div className="mt-8 grid gap-8">
           {categories
             .filter((item) => item !== "All")

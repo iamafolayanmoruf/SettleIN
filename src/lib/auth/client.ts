@@ -329,6 +329,64 @@ export async function completeVerification(href: string): Promise<AuthResult> {
   return { ok: true };
 }
 
+export async function updateAccount(patch: Partial<Pick<AccountProfile, "firstName" | "otherName" | "lastName" | "phone" | "marketing">>): Promise<AuthResult> {
+  const email = sessionEmail();
+  const accounts = readAccounts();
+  const account = accounts.find((item) => item.email === email);
+  if (!account) return { ok: false, message: "Sign in again to save these details." };
+  if (patch.firstName !== undefined && patch.firstName.trim().length < 1) return { ok: false, message: "Enter your first name." };
+  if (patch.lastName !== undefined && patch.lastName.trim().length < 1) return { ok: false, message: "Enter your last name." };
+  const next = {
+    ...account,
+    firstName: patch.firstName?.trim() ?? account.firstName,
+    otherName: patch.otherName?.trim() ?? account.otherName,
+    lastName: patch.lastName?.trim() ?? account.lastName,
+    phone: patch.phone?.trim() ?? account.phone,
+    marketing: patch.marketing ?? account.marketing,
+  };
+  writeAccounts(accounts.map((item) => (item.email === email ? next : item)));
+  const supabase = getSupabase();
+  if (supabase) {
+    await supabase.auth.updateUser({
+      data: { first_name: next.firstName, other_name: next.otherName, last_name: next.lastName, phone: next.phone, marketing: next.marketing },
+    });
+  }
+  return { ok: true };
+}
+
+export async function changePassword(current: string, nextPassword: string): Promise<AuthResult> {
+  if (nextPassword.length < 8) return { ok: false, message: "Use at least 8 characters." };
+  const email = sessionEmail();
+  const accounts = readAccounts();
+  const account = accounts.find((item) => item.email === email);
+  if (!account) return { ok: false, message: "Sign in again to change your password." };
+  const currentHash = await digest(`${account.salt}:${current}`);
+  if (currentHash !== account.passwordHash) return { ok: false, message: "The current password is not right." };
+  const salt = crypto.randomUUID();
+  const passwordHash = await digest(`${salt}:${nextPassword}`);
+  writeAccounts(accounts.map((item) => (item.email === email ? { ...item, salt, passwordHash } : item)));
+  const supabase = getSupabase();
+  if (supabase) {
+    const signed = await supabase.auth.signInWithPassword({ email, password: current });
+    if (!signed.error) await supabase.auth.updateUser({ password: nextPassword });
+  }
+  return { ok: true };
+}
+
+export async function deleteAccount(password: string): Promise<AuthResult> {
+  const email = sessionEmail();
+  const accounts = readAccounts();
+  const account = accounts.find((item) => item.email === email);
+  if (!account) return { ok: false, message: "Sign in again to delete this account." };
+  const currentHash = await digest(`${account.salt}:${password}`);
+  if (currentHash !== account.passwordHash) return { ok: false, message: "The password is not right." };
+  writeAccounts(accounts.filter((item) => item.email !== email));
+  window.localStorage.removeItem(SESSION_KEY);
+  const supabase = getSupabase();
+  if (supabase) await supabase.auth.signOut();
+  return { ok: true };
+}
+
 function markVerified(email: string) {
   const accounts = readAccounts();
   writeAccounts(

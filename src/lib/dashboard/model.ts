@@ -95,6 +95,45 @@ export function loadBookings(email: string): DashBooking[] {
   }
 }
 
+export type Notice = {
+  id: string;
+  title: string;
+  body: string;
+  category: "Account" | "Bookings" | "Updates";
+  read: boolean;
+};
+
+const defaultNotices: Notice[] = [
+  { id: "profile", title: "Complete your profile", body: "A phone number and arrival city unlock clearer recommendations.", category: "Account", read: false },
+  { id: "stay", title: "Accommodation", body: "Matches appear once your city is saved.", category: "Updates", read: false },
+  { id: "pickup", title: "Airport pickup", body: "Book a pickup and status updates will collect here.", category: "Bookings", read: true },
+];
+
+export function loadNotices(email: string) {
+  if (typeof window === "undefined") return defaultNotices;
+  const raw = window.localStorage.getItem(key(email, "notices"));
+  if (!raw) {
+    window.localStorage.setItem(key(email, "notices"), JSON.stringify(defaultNotices));
+    return defaultNotices;
+  }
+  try {
+    const parsed = JSON.parse(raw) as Notice[];
+    return Array.isArray(parsed) ? parsed : defaultNotices;
+  } catch {
+    return defaultNotices;
+  }
+}
+
+export function saveNotices(email: string, notices: Notice[]) {
+  window.localStorage.setItem(key(email, "notices"), JSON.stringify(notices));
+}
+
+export function setBookingStatus(email: string, id: string, status: DashBooking["status"]) {
+  const next = loadBookings(email).map((booking) => (booking.id === id ? { ...booking, status } : booking));
+  window.localStorage.setItem(key(email, "bookings"), JSON.stringify(next));
+  return next;
+}
+
 export function rememberBooking(email: string, booking: DashBooking) {
   const current = loadBookings(email).filter((item) => item.id !== booking.id);
   window.localStorage.setItem(key(email, "bookings"), JSON.stringify([booking, ...current].slice(0, 12)));

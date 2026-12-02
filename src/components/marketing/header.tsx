@@ -1,9 +1,12 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { Bell, LayoutDashboard, LogOut, Menu, Settings, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { currentAccount, signOut } from "@/lib/auth/client";
+import type { AccountProfile } from "@/lib/auth/types";
+import { initials, loadNotices } from "@/lib/dashboard/model";
 import { cn } from "@/lib/utils";
 
 const more = [
@@ -18,6 +21,11 @@ export function SiteHeader() {
   const partners = pathname.startsWith("/partner");
   const [promo, setPromo] = useState(true);
   const [open, setOpen] = useState(false);
+  const [account, setAccount] = useState<AccountProfile | null | undefined>(undefined);
+
+  useEffect(() => {
+    void currentAccount().then(setAccount);
+  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-50 bg-background">
@@ -68,15 +76,10 @@ export function SiteHeader() {
         </div>
 
         <div className="hidden items-center gap-2 md:flex">
-          <Link href="/help" className="rounded-xl bg-card px-4 py-2 text-sm font-semibold">
+          <Link href="/help" aria-current={pathname === "/help" ? "page" : undefined} className="rounded-xl bg-card px-4 py-2 text-sm font-semibold">
             Help
           </Link>
-          <Link href="/login" className="px-3 py-2 text-sm font-semibold">
-            Sign in
-          </Link>
-          <Link href="/create-account" className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
-            Join SettlingIN
-          </Link>
+          <AccountLinks account={account} />
         </div>
 
         <button
@@ -100,23 +103,76 @@ export function SiteHeader() {
               Partners
             </Link>
             {more.map((item) => (
-              <Link key={item.href} href={item.href} className="rounded-xl px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
+              <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className="rounded-xl px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
                 {item.label}
               </Link>
             ))}
             <Link href="/help" className="rounded-xl px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
               Help
             </Link>
-            <Link href="/login" className="rounded-xl px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
-              Sign in
-            </Link>
-            <Link href="/create-account" className="rounded-xl bg-primary px-4 py-3 text-center font-semibold text-primary-foreground" onClick={() => setOpen(false)}>
-              Join SettlingIN
-            </Link>
+            <AccountLinks account={account} mobile onNavigate={() => setOpen(false)} />
           </div>
         </nav>
       ) : null}
     </header>
+  );
+}
+
+function AccountLinks({ account, mobile = false, onNavigate }: { account: AccountProfile | null | undefined; mobile?: boolean; onNavigate?: () => void }) {
+  const router = useRouter();
+  if (account === undefined) return <span className={mobile ? "h-12" : "h-11 w-24"} aria-hidden="true" />;
+  if (!account) {
+    return (
+      <>
+        <Link href="/login" onClick={onNavigate} className={mobile ? "rounded-xl px-4 py-3 font-semibold" : "px-3 py-2 text-sm font-semibold"}>
+          Sign in
+        </Link>
+        <Link href="/create-account" onClick={onNavigate} className={mobile ? "rounded-xl bg-primary px-4 py-3 text-center font-semibold text-primary-foreground" : "rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"}>
+          Create account
+        </Link>
+      </>
+    );
+  }
+  const unread = loadNotices(account.email).filter((notice) => !notice.read).length;
+  if (mobile) {
+    return (
+      <>
+        <Link href="/dashboard" onClick={onNavigate} className="rounded-xl px-4 py-3 font-semibold">Dashboard</Link>
+        <Link href="/dashboard/notifications" onClick={onNavigate} className="rounded-xl px-4 py-3 font-semibold">Notifications{unread ? ` (${unread})` : ""}</Link>
+        <Link href="/dashboard/settings" onClick={onNavigate} className="rounded-xl px-4 py-3 font-semibold">Settings</Link>
+        <button
+          type="button"
+          className="rounded-xl px-4 py-3 text-left font-semibold"
+          onClick={() => {
+            onNavigate?.();
+            void signOut().then(() => router.push("/login"));
+          }}
+        >
+          Logout
+        </button>
+      </>
+    );
+  }
+  return (
+    <div className="flex items-center gap-2">
+      <Link href="/dashboard/notifications" aria-label={unread ? `${unread} unread notifications` : "Notifications"} className="relative grid h-11 w-11 place-items-center rounded-full border border-border bg-surface">
+        <Bell className="h-4 w-4" />
+        {unread ? <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-primary" /> : null}
+      </Link>
+      <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold">
+        <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+        Dashboard
+      </Link>
+      <Link href="/dashboard/settings" aria-label="Settings" className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface">
+        <Settings className="h-4 w-4" />
+      </Link>
+      <Link href="/dashboard/profile" aria-label="Profile" className="grid h-11 w-11 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+        {initials(account)}
+      </Link>
+      <button type="button" aria-label="Logout" className="grid h-11 w-11 place-items-center rounded-full border border-border" onClick={() => void signOut().then(() => router.push("/login"))}>
+        <LogOut className="h-4 w-4" />
+      </button>
+    </div>
   );
 }
 

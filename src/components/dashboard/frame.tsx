@@ -22,7 +22,7 @@ import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/marketing/theme";
 import { signOut } from "@/lib/auth/client";
 import type { AccountProfile } from "@/lib/auth/types";
-import { greeting, initials, todayLabel } from "@/lib/dashboard/model";
+import { greeting, initials, loadNotices, todayLabel } from "@/lib/dashboard/model";
 import { cn } from "@/lib/utils";
 
 type Item = { href: string; label: string; icon: LucideIcon };
@@ -51,12 +51,6 @@ const partnerNav: Item[] = [
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
-const notices = [
-  "Complete your profile to unlock more recommendations.",
-  "New accommodation matches appear once your city is saved.",
-  "Booking updates will show here.",
-];
-
 export function DashboardFrame({ account, children }: { account: AccountProfile; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -64,6 +58,8 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
   const items = partner ? partnerNav : individualNav;
   const [open, setOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
+  const notices = loadNotices(account.email);
+  const unread = notices.filter((notice) => !notice.read).length;
 
   useEffect(() => {
     setOpen(false);
@@ -120,16 +116,18 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
             <div className="relative">
-              <button type="button" aria-label="Notifications" aria-expanded={noticeOpen} onClick={() => setNoticeOpen((value) => !value)} className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface">
+              <button type="button" aria-label={unread ? `${unread} unread notifications` : "Notifications"} aria-expanded={noticeOpen} onClick={() => setNoticeOpen((value) => !value)} className="relative grid h-11 w-11 place-items-center rounded-full border border-border bg-surface">
                 <Bell className="h-4 w-4" />
+                {unread ? <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-primary" /> : null}
               </button>
               {noticeOpen ? (
                 <div className="absolute right-0 mt-2 w-80 rounded-3xl border border-border bg-surface p-4 shadow-[0_24px_60px_-36px_rgba(16,35,58,0.45)]">
                   <p className="font-semibold">Notifications</p>
                   <ul className="mt-3 grid gap-3">
-                    {notices.map((notice) => (
-                      <li key={notice} className="text-sm leading-6 text-muted">
-                        {notice}
+                    {notices.slice(0, 3).map((notice) => (
+                      <li key={notice.id} className="text-sm leading-6">
+                        <span className="font-semibold">{notice.title}</span>
+                        <span className="mt-1 block text-muted">{notice.body}</span>
                       </li>
                     ))}
                   </ul>

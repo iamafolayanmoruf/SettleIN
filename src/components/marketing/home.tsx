@@ -47,12 +47,9 @@ export function HomePage() {
         <p className="mx-auto mt-8 max-w-md text-lg leading-8 text-muted">
           Airport pickup, a place to stay, work, banking and healthcare. All in one place.
         </p>
-        <button
-          type="button"
-          className="mt-10 inline-flex rounded-2xl bg-primary px-8 py-4 text-base font-semibold text-primary-foreground"
-        >
+        <Link href="/download" className="mt-10 inline-flex rounded-2xl bg-primary px-8 py-4 text-base font-semibold text-primary-foreground">
           Download SettlingIN
-        </button>
+        </Link>
       </section>
 
       <section className="border-y border-border bg-background px-5 py-8 md:px-8" aria-label="Trust">
@@ -166,8 +163,8 @@ export function HomePage() {
             <h2 className="text-4xl font-bold tracking-[-0.04em] md:text-5xl">The plan, on your phone.</h2>
             <p className="mt-4 max-w-md text-lg leading-8 text-muted">Dashboard, bookings, checklist and the assistant. The apps are on the way. Start the plan on the web today.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <span className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">Coming soon on the App Store</span>
-              <span className="inline-flex min-h-12 items-center rounded-full bg-background px-5 text-sm font-semibold">Coming soon on Google Play</span>
+              <Link href="/download" className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">Coming soon on the App Store</Link>
+              <Link href="/download" className="inline-flex min-h-12 items-center rounded-full bg-background px-5 text-sm font-semibold">Coming soon on Google Play</Link>
             </div>
           </div>
           <SettlementPhone />
