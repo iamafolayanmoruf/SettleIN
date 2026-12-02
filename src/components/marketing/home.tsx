@@ -47,12 +47,12 @@ export function HomePage() {
         <p className="mx-auto mt-8 max-w-md text-lg leading-8 text-muted">
           Airport pickup, a place to stay, work, banking and healthcare. All in one place.
         </p>
-        <Link
-          href="/get-started"
+        <button
+          type="button"
           className="mt-10 inline-flex rounded-2xl bg-primary px-8 py-4 text-base font-semibold text-primary-foreground"
         >
-          Get Started
-        </Link>
+          Download SettlingIN
+        </button>
       </section>
 
       <section className="border-y border-border bg-background px-5 py-8 md:px-8" aria-label="Trust">
