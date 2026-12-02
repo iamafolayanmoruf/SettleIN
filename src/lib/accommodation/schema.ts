@@ -10,8 +10,13 @@ export const accommodationSchema = z
     fullName: z.string().trim().min(2, "Enter your full name."),
     email: z.string().trim().email("Enter a valid email address."),
     phone: z.string().trim().min(6, "Enter a phone number."),
-    city: z.string().trim().min(2, "Enter the city you want to live in.").max(80, "Use 80 characters or fewer."),
-    area: z.string().trim().max(120, "Use 120 characters or fewer."),
+    city: z.string().trim().min(2, "Choose a city.").max(80),
+    area: z.string().trim().min(2, "Choose an area in that city.").max(120),
+    postcodeDistrict: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{1,2}\d[A-Z\d]?$/, "Choose a postcode district for that area."),
     accommodationType: z.enum(accommodationTypes, { error: "Choose an accommodation type." }),
     budget: z.enum(budgets, { error: "Choose a monthly budget." }),
     moveInDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a move-in date."),

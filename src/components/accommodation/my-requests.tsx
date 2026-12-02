@@ -39,7 +39,7 @@ export function MyAccommodationRequests() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-primary">{request.id}</p>
-              <h2 className="mt-1 text-lg font-semibold">{request.city}{request.area ? ` · ${request.area}` : ""}</h2>
+              <h2 className="mt-1 text-lg font-semibold">{request.city}{request.area ? ` · ${request.area}` : ""}{request.postcodeDistrict ? ` · ${request.postcodeDistrict}` : ""}</h2>
               <p className="mt-1 text-sm text-muted">{request.accommodationType} · {request.budget}</p>
             </div>
             <span className="rounded-full bg-lavender px-3 py-1 text-xs font-semibold text-primary">{statusLabels[request.status]}</span>

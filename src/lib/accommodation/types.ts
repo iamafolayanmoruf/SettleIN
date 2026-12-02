@@ -10,6 +10,7 @@ export type AccommodationRequest = {
   phone: string;
   city: string;
   area: string;
+  postcodeDistrict: string;
   accommodationType: string;
   budget: string;
   moveInDate: string;

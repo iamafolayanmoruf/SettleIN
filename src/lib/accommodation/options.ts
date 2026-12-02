@@ -1,20 +1,3 @@
-export const cities = [
-  "London",
-  "Manchester",
-  "Birmingham",
-  "Leeds",
-  "Liverpool",
-  "Nottingham",
-  "Sheffield",
-  "Bristol",
-  "Leicester",
-  "Coventry",
-  "Edinburgh",
-  "Glasgow",
-  "Cardiff",
-  "Belfast",
-] as const;
-
 export const accommodationTypes = [
   "Studio Apartment",
   "1 Bedroom Apartment",

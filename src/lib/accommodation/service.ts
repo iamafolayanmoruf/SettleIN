@@ -11,6 +11,7 @@ type Row = {
   phone: string;
   city: string;
   area: string;
+  postcode_district: string;
   accommodation_type: string;
   budget: string;
   move_in_date: string;
@@ -39,6 +40,7 @@ function fromRow(row: Row): AccommodationRequest {
     phone: row.phone,
     city: row.city,
     area: row.area,
+    postcodeDistrict: row.postcode_district ?? "",
     accommodationType: row.accommodation_type,
     budget: row.budget,
     moveInDate: String(row.move_in_date).slice(0, 10),
@@ -68,6 +70,7 @@ function toRow(request: AccommodationRequest): Row {
     phone: request.phone,
     city: request.city,
     area: request.area,
+    postcode_district: request.postcodeDistrict,
     accommodation_type: request.accommodationType,
     budget: request.budget,
     move_in_date: request.moveInDate,

@@ -143,7 +143,7 @@ function RequestEditor({ request, pending, onSave }: { request: AccommodationReq
     >
       <h2 className="text-lg font-semibold">{request.fullName}</h2>
       <p className="text-sm leading-6 text-muted">{request.email} · {request.phone}</p>
-      <p className="text-sm leading-6">{request.city}{request.area ? `, ${request.area}` : ""} · {request.accommodationType} · {request.occupants} occupant{request.occupants === "1" ? "" : "s"} · {request.furnished}</p>
+      <p className="text-sm leading-6">{request.city}{request.area ? `, ${request.area}` : ""}{request.postcodeDistrict ? ` ${request.postcodeDistrict}` : ""} · {request.accommodationType} · {request.occupants} occupant{request.occupants === "1" ? "" : "s"} · {request.furnished}</p>
       <p className="text-sm text-muted">Move-in {request.moveInDate} · {request.stayLength} · Pets {request.pets} · Parking {request.parking}{request.student ? ` · ${request.university}` : ""}</p>
       {request.notes ? <p className="rounded-2xl bg-card px-3 py-2 text-sm">{request.notes}</p> : null}
       <a className="text-sm font-semibold text-primary" href={`mailto:${request.email}?subject=${encodeURIComponent(`Your SettlingIN home search ${request.id}`)}`}>Contact the customer</a>
