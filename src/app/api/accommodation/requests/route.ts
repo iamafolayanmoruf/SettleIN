@@ -1,5 +1,4 @@
 import { accommodationSchema } from "@/lib/accommodation/schema";
-import { locationExists } from "@/lib/locations/query";
 import { createAccommodationRequest, listMyAccommodationRequests, newRequestId } from "@/lib/accommodation/service";
 import type { AccommodationRequest } from "@/lib/accommodation/types";
 import { createSupabaseServer } from "@/lib/supabase/server";
@@ -31,8 +30,6 @@ export async function POST(request: Request) {
   if (parsed.data.email.trim().toLowerCase() !== user.email.toLowerCase()) {
     return Response.json({ message: "Use the email address on your SettlingIN account." }, { status: 400 });
   }
-  const known = await locationExists(parsed.data.city, parsed.data.area, parsed.data.postcodeDistrict).catch(() => false);
-  if (!known) return Response.json({ message: "Choose a city, area, and postcode district from the list." }, { status: 400 });
   const record: AccommodationRequest = {
     ...parsed.data,
     id: newRequestId(),
