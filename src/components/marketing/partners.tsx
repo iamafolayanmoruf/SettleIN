@@ -1,9 +1,9 @@
 "use client";
 
 import { BadgeCheck, CalendarCheck, Car, Check, ClipboardList, Handshake, Minus, Sparkles, Users, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { partnerRoles } from "@/content/site";
-import { PartnerForm } from "./forms";
 
 const features = [
   {
@@ -89,9 +89,9 @@ export function PartnersPage() {
         <p className="mx-auto mt-6 max-w-md text-base leading-7 text-muted">
           Take airport pickups, viewings, lessons and first-week errands from people who already know what they need.
         </p>
-        <a href="#apply" className="mt-8 inline-flex rounded-2xl bg-primary px-8 py-4 text-base font-semibold text-primary-foreground">
+        <Link href="/partner/join" className="mt-8 inline-flex rounded-2xl bg-primary px-8 py-4 text-base font-semibold text-primary-foreground">
           Become a partner
-        </a>
+        </Link>
         <div className="float-slow mx-auto mt-12 max-w-6xl overflow-hidden rounded-[1.75rem] bg-lavender px-6 py-16 md:py-24" aria-hidden="true">
           <PartnerScene />
         </div>
@@ -132,9 +132,9 @@ export function PartnersPage() {
               </div>
               <h3 className="mt-5 text-2xl font-bold tracking-tight">{stage.title}</h3>
               <p className="mt-2 max-w-md text-sm leading-6 text-muted">{stage.body}</p>
-              <a href="#apply" className="mt-3 inline-flex text-sm font-semibold">
+              <Link href="/partner/join" className="mt-3 inline-flex text-sm font-semibold">
                 Get started
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
@@ -192,9 +192,9 @@ export function PartnersPage() {
       <section className="px-5 pb-8 md:px-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4">
           <h2 className="text-3xl font-extrabold uppercase tracking-[-0.04em] md:text-4xl">Your partner desk</h2>
-          <a href="#apply" className="text-sm font-semibold">
+          <Link href="/partner/join" className="text-sm font-semibold">
             Apply to join
-          </a>
+          </Link>
         </div>
         <ul className="mx-auto mt-6 grid max-w-6xl gap-3 md:grid-cols-3">
           {tiles.map((tile) => (
@@ -232,23 +232,15 @@ export function PartnersPage() {
         </div>
       </section>
 
-      <section id="apply" className="scroll-mt-24 px-5 py-16 md:px-8">
-        <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[0.9fr_1.1fr]">
-          <div>
-            <h2 className="text-4xl font-extrabold uppercase leading-[0.95] tracking-[-0.04em]">Apply to join</h2>
-            <p className="mt-4 max-w-md text-base leading-7 text-muted">
-              Tell us the work you do and the city you cover. We review every application before a profile can appear.
-            </p>
-            <ul className="mt-8 grid gap-3">
-              {partnerRoles.map((role) => (
-                <li key={role.title} className="rounded-2xl border border-border px-4 py-3">
-                  <p className="font-semibold">{role.title}</p>
-                  <p className="mt-1 text-sm leading-6 text-muted">{role.body}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <PartnerForm />
+      <section className="px-5 py-16 text-center md:px-8">
+        <div className="mx-auto max-w-3xl">
+          <h2 className="text-4xl font-extrabold uppercase leading-[0.95] tracking-[-0.04em] md:text-5xl">Ready to take your first booking?</h2>
+          <p className="mx-auto mt-4 max-w-md text-base leading-7 text-muted">
+            The application sits on its own page. Tell us the work you do and the city you cover.
+          </p>
+          <Link href="/partner/join" className="mt-8 inline-flex rounded-2xl bg-primary px-8 py-4 text-base font-semibold text-primary-foreground">
+            Become a partner
+          </Link>
         </div>
       </section>
     </>

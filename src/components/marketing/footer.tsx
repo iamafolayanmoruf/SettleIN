@@ -6,7 +6,7 @@ const columns = [
     title: "Company",
     links: [
       ["/about", "About"],
-      ["/partner", "Become a partner"],
+      ["/partner/join", "Become a partner"],
       ["/contact", "Contact"],
       ["/careers", "Careers"],
       ["/blog", "Blog"],
