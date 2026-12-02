@@ -135,6 +135,72 @@ h1.step-title:focus-visible {
   animation-delay: -2.4s;
 }
 
+@keyframes motion-nudge {
+  from {
+    transform: translateY(16px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #main section,
+  #main article,
+  #main ul > li,
+  footer {
+    animation: motion-nudge 0.75s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  #main ul > li:nth-child(2) {
+    animation-delay: 60ms;
+  }
+
+  #main ul > li:nth-child(3) {
+    animation-delay: 120ms;
+  }
+
+  #main ul > li:nth-child(4) {
+    animation-delay: 180ms;
+  }
+
+  #main ul > li:nth-child(n + 5) {
+    animation-delay: 220ms;
+  }
+
+  @supports (animation-timeline: view()) {
+    #main section,
+    #main article,
+    #main ul > li {
+      animation-timing-function: linear;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+
+  #main a[class*="rounded"],
+  #main button[class*="rounded"],
+  footer a[class*="rounded"] {
+    transition:
+      transform 0.25s ease,
+      background-color 0.25s ease,
+      box-shadow 0.25s ease,
+      filter 0.25s ease;
+  }
+
+  #main a[class*="rounded"]:hover,
+  #main button[class*="rounded"]:hover:not(:disabled),
+  footer a[class*="rounded"]:hover {
+    transform: translateY(-2px);
+  }
+
+  #main a[class*="rounded"]:active,
+  #main button[class*="rounded"]:active:not(:disabled),
+  footer a[class*="rounded"]:active {
+    transform: translateY(0) scale(0.98);
+  }
+}
+
 @keyframes draw-x {
   from {
     transform: scaleX(0);
@@ -155,7 +221,11 @@ h1.step-title:focus-visible {
   }
 
   .float-slow,
-  .draw-line {
+  .draw-line,
+  #main section,
+  #main article,
+  #main ul > li,
+  footer {
     animation: none;
   }
 }

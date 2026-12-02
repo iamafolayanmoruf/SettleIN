@@ -92,7 +92,7 @@ export function PartnersPage() {
         <a href="#apply" className="mt-8 inline-flex rounded-2xl bg-primary px-8 py-4 text-base font-semibold text-primary-foreground">
           Become a partner
         </a>
-        <div className="mx-auto mt-12 max-w-6xl overflow-hidden rounded-[1.75rem] bg-lavender px-6 py-16 md:py-24" aria-hidden="true">
+        <div className="float-slow mx-auto mt-12 max-w-6xl overflow-hidden rounded-[1.75rem] bg-lavender px-6 py-16 md:py-24" aria-hidden="true">
           <PartnerScene />
         </div>
       </section>
