@@ -1,5 +1,6 @@
 import { bankAccountGuide, moneyTransferGuide } from "./banking";
 import { essentialDocumentsGuide } from "./essentials";
+import { publicTransportGuide } from "./transport";
 import type { Guide } from "./types";
 
 const team = "SettlingIN Team";
@@ -315,44 +316,7 @@ export const guides: Guide[] = [
       { href: "/contact", title: "Contact Support", body: "If you want a person to point you at the official page." },
     ],
   },
-  {
-    slug: "buses-and-trains",
-    title: "Buses, trains, and the first commute",
-    excerpt: "One card, one cap, and a railcard only if you are eligible.",
-    category: "transport",
-    audiences: ["everyone", "student", "worker", "tourist"],
-    minutes: 5,
-    updated: "2026-08-30",
-    author: team,
-    featured: false,
-    popular: true,
-    published: true,
-    keywords: ["bus", "train", "oyster", "contactless", "railcard", "underground"],
-    imageUrl: "",
-    sections: [
-      {
-        id: "london",
-        title: "In London",
-        paragraphs: ["Contactless bank cards and Oyster both cap daily and weekly travel if you keep using the same card. Mixing cards can split the cap. The Underground, buses, and many rail services use that tap."],
-        tip: "Pick one card for the week. A second card is a backup, not a twin you alternate.",
-      },
-      {
-        id: "elsewhere",
-        title: "Outside London",
-        paragraphs: ["Buses often want the local app or a contactless tap. Trains are often cheaper when you buy before you travel. A railcard can pay for itself on a few longer trips if you are eligible. Check the age or student rules before you buy."],
-        checklist: ["One payment method for the week.", "The operator's app, or a paper backup.", "The last bus home, written down for week one."],
-      },
-    ],
-    faqs: [
-      { question: "Oyster or contactless?", answer: "Either can cap your travel if you stay on the same card. Pick one." },
-      { question: "Is a railcard worth it immediately?", answer: "If you are eligible and you will take more than a couple of longer trips, usually yes. Check the rules before you buy." },
-    ],
-    services: [
-      { href: "/services#transport", title: "Transport guide", body: "The short version, next to the other living guides." },
-      { href: "/dashboard/assistant", title: "Ask SettlingAI", body: "Ask about your city. Live disruption is still the operator's app." },
-      { href: "/knowledge/groceries", title: "Groceries", body: "A shop you can reach on that same route." },
-    ],
-  },
+  publicTransportGuide,
   {
     slug: "register-with-a-gp",
     title: "Registering with a GP",

@@ -38,7 +38,7 @@ const journey = [
 const preview = [
   { slug: "opening-a-bank-account", image: "/marketing/guide-bank.jpg", title: "Fast Bank Accounts to Open" },
   { slug: "essential-documents", image: "/marketing/guide-letter.jpg", title: "Essential UK Documents" },
-  { slug: "buses-and-trains", image: "/marketing/guide-bus.jpg", title: "Public Transport Explained" },
+  { slug: "buses-and-trains", image: "/marketing/guide-bus.jpg", title: "Public Transport Guide" },
   { slug: "driving-in-the-uk", image: "/marketing/guide-drive.jpg", title: "Driving in the UK" },
   { slug: "tax-code", image: "/marketing/guide-tax.jpg", title: "Tax Guidance" },
   { slug: "renting-a-home", image: "/marketing/guide-home.jpg", title: "Accommodation Guide" },
