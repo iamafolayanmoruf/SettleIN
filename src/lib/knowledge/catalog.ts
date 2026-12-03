@@ -1,3 +1,4 @@
+import { rentingGuide } from "./accommodation";
 import { bankAccountGuide, moneyTransferGuide } from "./banking";
 import { essentialDocumentsGuide } from "./essentials";
 import { drivingGuide } from "./driving";
@@ -92,50 +93,7 @@ export const guides: Guide[] = [
       { href: "/dashboard/assistant", title: "Ask SettlingAI", body: "Questions about the first night, in plain English." },
     ],
   },
-  {
-    slug: "renting-a-home",
-    title: "Renting a home without paying a stranger first",
-    excerpt: "View the place, protect the deposit, and read the tenancy before money moves.",
-    category: "accommodation",
-    audiences: ["everyone", "student", "worker", "family"],
-    minutes: 7,
-    updated: "2026-11-20",
-    author: team,
-    featured: true,
-    popular: true,
-    published: true,
-    keywords: ["rent", "deposit", "tenancy", "flat", "viewing", "landlord"],
-    imageUrl: "",
-    sections: [
-      {
-        id: "before-money",
-        title: "Before any money moves",
-        paragraphs: ["The expensive mistake is a holding deposit for a flat you have not seen. Good landlords can feel slow. Slow is cheaper than a missing deposit."],
-        checklist: ["View the home, or send someone you trust.", "Ask which redress scheme an agent belongs to.", "Ask which government-backed scheme will protect the deposit.", "Read the rent, the bills, and how you leave."],
-        warning: "Rents far below the area, same-day pressure, and a landlord who is always abroad are reasons to stop.",
-      },
-      {
-        id: "deposit",
-        title: "Deposits and tenancies",
-        paragraphs: ["In England and Wales a tenancy deposit must be protected in a government-backed scheme. Scotland and Northern Ireland have their own rules. Check the nation you are renting in, not a forum post."],
-        tip: "Student halls are often the simplest first address because the university already knows the building. A private flat still needs a viewing.",
-      },
-      {
-        id: "choosing-an-area",
-        title: "Choosing an area",
-        paragraphs: ["Choose by the commute you can afford and by seeing the street in daylight. SettlingIN can take the request. It does not guarantee a tenancy."],
-      },
-    ],
-    faqs: [
-      { question: "Will SettlingIN rent me a flat?", answer: "No. We help you set out what you need. The tenancy is between you and the landlord or agent." },
-      { question: "What documents do landlords ask for?", answer: "Often ID, a right-to-rent check, and a way to show income or a guarantor. The exact list is the agent's, so ask before you apply." },
-    ],
-    services: [
-      { href: "/accommodation", title: "Submit Accommodation Request", body: "City, budget, and the date you need the keys." },
-      { href: "/services#assistants", title: "Personal Assistance", body: "Someone who can attend a viewing if you are not in the city yet." },
-      { href: "/contact", title: "Contact Support", body: "If a listing on the platform does not look right." },
-    ],
-  },
+  rentingGuide,
   {
     slug: "student-housing",
     title: "Student housing, halls, and the first term",
