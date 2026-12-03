@@ -238,16 +238,3 @@ export function guideFor(job: JobType, experience: ExperienceLevel): RoleGuide {
   }
   return { ...guide, experience: `${guide.experience} Experienced applicants should put dates, duties, and results on a UK CV.` };
 }
-
-export const careerResources = [
-  { title: "CV writing", body: "What UK employers expect in each section of a CV.", href: "https://nationalcareers.service.gov.uk/careers-advice/cv-sections" },
-  { title: "Interview preparation", body: "How to prepare, and what a fair interview looks like.", href: "https://nationalcareers.service.gov.uk/careers-advice/interview-advice" },
-  { title: "Workplace rights", body: "Contracts, pay, holidays, and where to get free help from Acas.", href: "https://www.acas.org.uk/advice" },
-  { title: "Understanding payslips", body: "The lines a UK payslip must show.", href: "https://www.gov.uk/payslips" },
-  { title: "National Insurance", body: "The number is free. Apply on GOV.UK.", href: "https://www.gov.uk/apply-national-insurance-number" },
-  { title: "Tax codes", body: "What a tax code means, and how to query it with HMRC.", href: "https://www.gov.uk/tax-codes" },
-  { title: "Avoiding recruitment scams", body: "How to report a fake job offer or a request for money.", href: "https://www.gov.uk/report-suspicious-emails-websites-phishing" },
-  { title: "Right to work", body: "Who can work in the UK, and how employers check it.", href: "https://www.gov.uk/legal-right-work-uk" },
-  { title: "Minimum wage", body: "The current legal hourly rates.", href: "https://www.gov.uk/national-minimum-wage-rates" },
-  { title: "Apprenticeships", body: "The official search for apprenticeship vacancies.", href: "https://www.gov.uk/apply-apprenticeship" },
-] as const;

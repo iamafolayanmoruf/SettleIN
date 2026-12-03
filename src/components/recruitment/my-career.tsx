@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { careerResources } from "@/lib/recruitment/guidance";
 import { loadCareerActivity, type CareerActivity } from "@/lib/recruitment/activity";
 
 export function MyCareer({ email }: { email: string }) {
@@ -54,14 +53,6 @@ export function MyCareer({ email }: { email: string }) {
             ))}
           </ul>
         )}
-      </section>
-      <section className="grid gap-3">
-        <h2 className="text-xl font-semibold">Career resources</h2>
-        <ul className="grid gap-2">
-          {careerResources.map((item) => (
-            <li key={item.href}><a className="text-sm font-semibold text-primary" href={item.href} target="_blank" rel="noreferrer">{item.title}</a></li>
-          ))}
-        </ul>
       </section>
     </div>
   );

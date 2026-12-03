@@ -8,7 +8,6 @@ import { FieldMessage } from "@/components/auth/fields";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { currentAccount } from "@/lib/auth/client";
 import { readCareerActivity, writeCareerActivity } from "@/lib/recruitment/activity";
-import { careerResources } from "@/lib/recruitment/guidance";
 import { employmentTypes, experienceLevels, jobTypes, rightToWorkOptions, type RightToWork } from "@/lib/recruitment/options";
 import { recruitmentSearchSchema, type RecruitmentSearchInput } from "@/lib/recruitment/schema";
 import { useRouter } from "next/navigation";
@@ -135,19 +134,6 @@ export function RecruitmentSearch() {
         </Button>
       </form>
 
-      <section className="grid gap-3">
-        <h2 className="text-2xl font-semibold tracking-[-0.03em]">Career resources</h2>
-        <ul className="grid gap-3">
-          {careerResources.map((item) => (
-            <li key={item.href}>
-              <a href={item.href} target="_blank" rel="noreferrer" className="block rounded-[1.35rem] border border-border bg-surface p-4 transition hover:-translate-y-0.5">
-                <p className="font-semibold">{item.title}</p>
-                <p className="mt-1 text-sm text-muted">{item.body}</p>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
       <p className="flex items-start gap-2 text-sm leading-6 text-muted"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{disclaimer}</p>
     </div>
   );
