@@ -19,9 +19,6 @@ begin
   select status, info_deadline into current_status, current_deadline
   from public.partner_applications where user_id = account;
   select lower(email) into partner_email from auth.users where id = account;
-  if current_status = 'approved' then
-    return '';
-  end if;
   update public.partner_applications
   set status = 'more_info',
       review_note = left(coalesce(detail, review_note), 2000),

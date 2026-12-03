@@ -33,13 +33,11 @@ export function VerificationBanner({ initialStatus = "" }: { initialStatus?: str
       <div className="flex items-start gap-3">
         <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
         <div>
-          <h2 className="text-lg font-semibold">{copy.label}</h2>
+          <h2 className="text-lg font-semibold">{status === "more_info" && state && state.outstanding.length > 0 ? state.outstanding.join(", ") : copy.label}</h2>
           <p className="mt-1 text-sm leading-6">{copy.description}</p>
-          {state?.reviewNote && status !== "approved" ? <p className="mt-3 text-sm leading-6">{state.reviewNote}</p> : null}
-          {state && state.outstanding.length > 0 ? <p className="mt-3 text-sm font-semibold">Needed: {state.outstanding.join(", ")}</p> : null}
+          {state?.reviewNote && status !== "approved" && status !== "pending" ? <p className="mt-3 text-sm leading-6">{state.reviewNote}</p> : null}
           {showClock ? <Countdown deadline={deadline} /> : null}
           {status === "expired" ? <p className="mt-3 text-sm font-semibold">Your account is temporarily restricted because verification was not completed in 5 days. Upload the outstanding documents to restart the review.</p> : null}
-          {status === "approved" ? <p className="mt-3 text-sm font-semibold">Congratulations! Your verification has been successfully completed. You can use the partner dashboard and receive customer requests.</p> : null}
         </div>
       </div>
     </section>

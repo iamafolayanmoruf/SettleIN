@@ -94,7 +94,7 @@ export function RequestDocument({ accountId }: { accountId: string }) {
   const [reviewNote, setReviewNote] = useState("");
   return (
     <ActionForm title="Request an additional document" action="request-document" userId={accountId} payload={{ document: { kind, reviewNote } }} confirm="Ask the partner to upload this document?" button="Request document" onDone={() => { setKind(""); setReviewNote(""); }}>
-      <p className="text-sm leading-6 text-muted">The partner stays approved. The request appears on their verification page until they upload it.</p>
+      <p className="text-sm leading-6 text-muted">Verification Complete changes to this document. The partner is notified, has 5 days, and uploads only this file.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <input value={kind} onChange={(event) => setKind(event.target.value)} placeholder="Document name, such as Insurance certificate" className={inputClass} />
         <input value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} placeholder="What the partner should know" className={inputClass} />
@@ -112,7 +112,7 @@ export function DocumentReview({ accountId, document }: { accountId: string; doc
       <div className="grid gap-3 sm:grid-cols-3">
         <select value={status} onChange={(event) => setStatus(event.target.value)} className={inputClass}>
           <option value="pending">Under review</option>
-          <option value="approved">Verification complete</option>
+          <option value="approved">Approve</option>
           <option value="rejected">Deny</option>
           <option value="requested">Request a new file</option>
         </select>

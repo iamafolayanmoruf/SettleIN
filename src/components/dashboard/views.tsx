@@ -9,6 +9,8 @@ import { loadDriverDocuments, uploadProfilePhoto } from "@/lib/auth/driver-files
 import { useRouter } from "next/navigation";
 import { SettlingAssistant } from "@/components/assistant/chat";
 import { DriverVerification } from "@/components/dashboard/driver-verification";
+import { VerificationBanner } from "@/components/partner/verification-banner";
+import { loadAccountNotices, markAccountNoticesRead, type AccountNotice } from "@/lib/partner/notices";
 import { individualTasks, loadBookings, loadChecklist, loadNotices, percent, saveChecklist, saveNotices, setBookingStatus, syncBookings, type ChecklistItem, type Notice } from "@/lib/dashboard/model";
 import { AppCard, BookingTable, CheckRow, EmptyMark } from "./individual-home";
 
@@ -137,22 +139,27 @@ export function AssistantView({ account }: { account: AccountProfile }) {
 
 export function NotificationsView({ account }: { account: AccountProfile }) {
   const [items, setItems] = useState<Notice[]>([]);
+  const [server, setServer] = useState<AccountNotice[]>([]);
   const [category, setCategory] = useState("All");
-  useEffect(() => setItems(loadNotices(account.email)), [account.email]);
+  useEffect(() => {
+    setItems(loadNotices(account.email));
+    void loadAccountNotices().then(setServer);
+  }, [account.email]);
   function update(next: Notice[]) {
     setItems(next);
     saveNotices(account.email, next);
   }
   const visible = items.filter((item) => category === "All" || item.category === category);
+  const showServer = (category === "All" || category === "Account") && server.length > 0;
   return (
     <PageTitle title="Notifications" lead="Read, clear, or remove an update.">
       <div className="flex flex-wrap items-center gap-2">
         {["All", "Account", "Bookings", "Updates"].map((item) => (
           <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className={`rounded-full px-3 py-2 text-sm font-semibold ${category === item ? "bg-primary text-primary-foreground" : "bg-card"}`}>{item}</button>
         ))}
-        <button type="button" className="ml-auto text-sm font-semibold text-primary" onClick={() => update(items.map((item) => ({ ...item, read: true })))}>Mark all as read</button>
+        <button type="button" className="ml-auto text-sm font-semibold text-primary" onClick={() => { update(items.map((item) => ({ ...item, read: true }))); markAccountNoticesRead(server.map((item) => item.id)); setServer((current) => current.map((item) => ({ ...item, read: true }))); }}>Mark all as read</button>
       </div>
-      {visible.length === 0 ? (
+      {visible.length === 0 && !showServer ? (
         <div className="rounded-[1.75rem] border border-border bg-surface px-5 py-10 text-center">
           <EmptyMark />
           <p className="mt-3 font-semibold">You are caught up</p>
@@ -160,6 +167,13 @@ export function NotificationsView({ account }: { account: AccountProfile }) {
         </div>
       ) : (
         <ul className="grid gap-3">
+          {showServer ? server.map((item) => (
+            <li key={item.id} className={`rounded-[1.35rem] border border-border bg-surface px-5 py-4 ${item.read ? "opacity-70" : ""}`}>
+              <p className="text-xs font-semibold tracking-wide text-primary uppercase">Account{item.read ? "" : " · Unread"}</p>
+              <p className="mt-1 font-semibold">{item.title}</p>
+              <p className="mt-1 text-sm leading-6 text-muted">{item.body}</p>
+            </li>
+          )) : null}
           {visible.map((item) => (
             <li key={item.id} className={`rounded-[1.35rem] border border-border bg-surface px-5 py-4 ${item.read ? "opacity-70" : ""}`}>
               <p className="text-xs font-semibold tracking-wide text-primary uppercase">{item.category}{item.read ? "" : " · Unread"}</p>
@@ -273,16 +287,8 @@ export function ReviewsView() {
 }
 
 export function VerificationView({ account }: { account: AccountProfile }) {
-  const status = account.verificationStatus;
-  const lead = status === "approved"
-    ? "Your verification is complete. Any extra document SettlingIN asks for appears here."
-    : status === "more_info"
-      ? "Only the documents listed below need a new file. Everything already approved stays saved."
-      : status === "expired"
-        ? "The 5 days ended. Upload the outstanding documents to restart the review. The rest of the dashboard stays restricted."
-        : "Upload your driving licence, DBS certificate, and a picture of the vehicle. Add your National Insurance number, date of birth, postcode, profile photo, and the cities and areas you cover. SettlingIN still reviews them.";
   return (
-    <PageTitle title="Verification" lead={lead}>
+    <PageTitle title="Verification" lead="The status below is the current one. If SettlingIN asks for a document, upload only that file.">
       <DriverVerification account={account} />
     </PageTitle>
   );
@@ -411,6 +417,7 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
           </>
         ) : null}
         <p className="text-sm text-muted">Email {account.email} · {account.emailVerified ? "Verified" : "Not verified yet"}{account.accountType === "partner" && account.verificationStatus === "approved" ? " · Verification Complete" : ""}</p>
+        {account.accountType === "partner" ? <VerificationBanner initialStatus={account.verificationStatus} /> : null}
         {account.accountType === "partner" ? <SavedDocuments userId={account.id} /> : null}
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={marketing} onChange={(event) => setMarketing(event.target.checked)} />Email me relocation updates</label>
         <button type="submit" disabled={pending === "profile"} className="min-h-12 w-fit rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{pending === "profile" ? "Saving…" : "Save profile"}</button>
@@ -446,9 +453,9 @@ function SavedDocuments({ userId }: { userId: string }) {
       <h3 className="text-base font-semibold">Documents</h3>
       <ul className="grid gap-3">
         {rows.map((row) => (
-          <li key={`${row.kind}-${row.fileName}`} className="rounded-2xl border border-border bg-background px-4 py-3">
+          <li key={`${row.kind}-${row.fileName}`} className={`rounded-2xl border px-4 py-3 ${row.status === "Requested" || row.status === "Rejected" ? "border-orange-300 bg-orange-50" : "border-border bg-background"}`}>
             <p className="text-sm font-semibold">{row.kind}</p>
-            <p className="text-sm text-muted">{row.fileName} · {row.status}</p>
+            <p className="text-sm text-muted">{row.status === "Requested" ? "SettlingIN asked for this. Open Verification to upload it." : `${row.fileName || "No file yet"} · ${row.status}`}</p>
             {row.previewUrl && !row.fileName.toLowerCase().endsWith(".pdf") ? <img src={row.previewUrl} alt="" className="mt-2 h-28 w-full rounded-xl object-cover" /> : null}
           </li>
         ))}

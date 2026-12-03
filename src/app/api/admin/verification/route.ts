@@ -170,8 +170,13 @@ async function reviewExtraDocument(supabase: NonNullable<Awaited<ReturnType<type
   if (updated.error || !updated.data) return { status: 500, body: { message: updated.error?.message || "That document could not be updated." } };
   const kind = String(updated.data.kind);
   if (documentStatus === "approved") {
-    await supabase.from("account_notices").insert({ account_id: userId, channel: "in_app", subject: `${kind} is approved`, body: `${kind} is approved and saved on your profile.` });
-    return { status: 200, body: { ok: true, message: "Document approved." } };
+    const settled = await supabase.rpc("settle_partner_documents", { account: userId });
+    const result = typeof settled.data === "string" ? settled.data : "";
+    if (result.includes("@")) {
+      await sendPartnerMail(result, "Verification complete", "Congratulations! Your verification has been successfully completed. Your SettlingIN Partner account is now fully verified, and you can start using your Partner Dashboard and receiving customer requests.");
+      return { status: 200, body: { ok: true, message: `${kind} approved. Verification is complete.` } };
+    }
+    return { status: 200, body: { ok: true, message: result === "pending" ? `${kind} approved. The application is under review.` : `${kind} approved.` } };
   }
   const detail = documentStatus === "rejected" ? `${kind} was not accepted. ${note} Upload a new file from Verification.` : `Please upload a new ${kind}. ${note}`;
   const opened = await supabase.rpc("open_additional_information", { account: userId, detail });

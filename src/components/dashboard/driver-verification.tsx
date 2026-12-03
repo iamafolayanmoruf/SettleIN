@@ -219,13 +219,7 @@ function ApprovedVerification({ userId, complete }: { userId: string; complete: 
 
   return (
     <div className="grid gap-6">
-      <VerificationBanner key={refresh} initialStatus={complete ? "approved" : ""} />
-      {complete && open.length === 0 ? (
-        <section className="rounded-[1.75rem] border border-emerald-200 bg-emerald-50 p-6 text-emerald-950">
-          <h2 className="text-2xl font-semibold tracking-[-0.03em]">All verification done</h2>
-          <p className="mt-2 text-sm leading-6">Your verification is complete. The documents you submitted are saved on your profile.</p>
-        </section>
-      ) : null}
+      <VerificationBanner key={refresh} initialStatus={complete && open.length === 0 ? "approved" : ""} />
       {message ? <p role="status" className="text-sm font-semibold">{message}</p> : null}
       {open.length > 0 ? (
         <section className="grid gap-4">

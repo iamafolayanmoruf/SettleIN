@@ -68,7 +68,7 @@ export async function POST(request: Request) {
       if (flags.has(key)) patch[key] = value === true || value === "true";
       if (key === "date_of_birth" && typeof value === "string") patch.date_of_birth = value.trim() || null;
       if (key === "commission_percent" && typeof value === "string") patch.commission_percent = value.trim() ? Number(value) : null;
-      if (key === "verification_status" && typeof value === "string" && ["not_submitted", "pending", "approved", "rejected", "more_info"].includes(value)) patch.verification_status = value;
+      if (key === "verification_status" && typeof value === "string" && ["not_submitted", "draft", "in_progress", "pending", "approved", "rejected", "more_info", "expired"].includes(value)) patch.verification_status = value;
     }
     if (typeof patch.commission_percent === "number" && Number.isNaN(patch.commission_percent)) {
       return NextResponse.json({ message: "Enter a commission percentage, or leave it blank." }, { status: 400 });
@@ -211,14 +211,25 @@ export async function POST(request: Request) {
     }).eq("id", id).eq("account_id", userId);
     await audit("review-document", id, status, error ? "blocked" : "ok");
     if (error) return NextResponse.json({ message: "The document could not be updated." }, { status: 500 });
-    if (status === "requested" || status === "rejected" || status === "approved") {
-      const kind = body?.document?.kind?.trim() || "Document";
-      const note = body?.document?.reviewNote?.trim() ?? "";
-      const subject = status === "approved" ? `${kind} is approved` : status === "rejected" ? `${kind} was not accepted` : `Please upload a new ${kind}`;
-      const text = status === "approved" ? `${kind} is approved and saved on your profile.` : status === "rejected" ? `${kind} was not accepted. ${note} Upload a new file from Verification.` : `Please upload a new ${kind}. ${note} Open Verification.`;
-      await db.from("account_notices").insert({ account_id: userId, channel: "in_app", subject, body: text.trim() });
+    const kind = body?.document?.kind?.trim() || "Document";
+    const note = body?.document?.reviewNote?.trim() ?? "";
+    if (status === "approved") {
+      const settled = await db.rpc("settle_partner_documents", { account: userId });
+      const result = typeof settled.data === "string" ? settled.data : "";
+      if (result.includes("@")) {
+        await sendPartnerMail(result, "Verification complete", "Congratulations! Your verification has been successfully completed. Your SettlingIN Partner account is now fully verified, and you can start using your Partner Dashboard and receiving customer requests.");
+        return NextResponse.json({ message: "Document approved. Verification is complete." });
+      }
+      return NextResponse.json({ message: result === "pending" ? "Document approved. The application is under review." : "Document approved." });
     }
-    return NextResponse.json({ message: status === "approved" ? "Document approved." : status === "rejected" ? "Document denied." : status === "requested" ? "A new file was requested." : "Document updated." });
+    if (status === "requested" || status === "rejected") {
+      const detail = status === "rejected" ? `${kind} was not accepted. ${note}` : `Please upload a new ${kind}. ${note}`;
+      const opened = await db.rpc("open_additional_information", { account: userId, detail });
+      const partnerEmail = typeof opened.data === "string" ? opened.data : "";
+      if (partnerEmail) await sendPartnerMail(partnerEmail, "Additional Information Required", `Our verification team needs another document before verification can be complete.\n\n${detail}\n\nYou have 5 days to upload it.`);
+      return NextResponse.json({ message: status === "rejected" ? "Document denied. The partner has 5 days to upload another." : "A new file was requested. The partner has 5 days." });
+    }
+    return NextResponse.json({ message: "Document updated." });
   }
 
   if (action === "request-document") {

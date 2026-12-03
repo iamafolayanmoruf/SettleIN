@@ -8,6 +8,7 @@ import { currentAccount } from "@/lib/auth/client";
 import { loadDriverDocuments } from "@/lib/auth/driver-files";
 import { greeting, loadFlag, saveFlag, todayLabel } from "@/lib/dashboard/model";
 import { VerificationBanner } from "@/components/partner/verification-banner";
+import { loadVerificationState } from "@/lib/partner/status";
 import { AppCard, EmptyMark } from "./individual-home";
 
 const money = [
@@ -21,13 +22,15 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
   const [online, setOnline] = useState(false);
   const [progress, setProgress] = useState(verificationProgress(account, {}));
   const [needsFile, setNeedsFile] = useState(false);
+  const [status, setStatus] = useState(account.verificationStatus);
 
   useEffect(() => {
     setOnline(loadFlag(account.email, "online"));
-    void Promise.all([currentAccount(), loadDriverDocuments(account.id)]).then(([profile, rows]) => {
+    void Promise.all([currentAccount(), loadDriverDocuments(account.id), loadVerificationState()]).then(([profile, rows, live]) => {
       const docs: Record<string, { fileName: string; previewUrl: string }> = {};
       for (const row of rows) docs[row.kind] = { fileName: row.fileName, previewUrl: row.previewUrl };
       setNeedsFile(rows.some((row) => row.status === "Requested" || row.status === "Rejected"));
+      setStatus(live.status);
       setProgress(verificationProgress(profile ?? account, docs));
     });
   }, [account]);
@@ -48,9 +51,9 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
             {account.partnerRole || "Partner"} · {todayLabel()}
           </p>
         </div>
-        <button type="button" aria-pressed={online} disabled={account.verificationStatus !== "approved"} onClick={toggleOnline} className={`inline-flex min-h-12 items-center gap-3 rounded-full px-4 text-sm font-semibold ${online ? "bg-accent text-accent-foreground" : "bg-card"} disabled:opacity-60`}>
+        <button type="button" aria-pressed={online} disabled={status !== "approved"} onClick={toggleOnline} className={`inline-flex min-h-12 items-center gap-3 rounded-full px-4 text-sm font-semibold ${online ? "bg-accent text-accent-foreground" : "bg-card"} disabled:opacity-60`}>
           <span className={`h-3 w-3 rounded-full ${online ? "bg-white" : "bg-muted"}`} />
-          {account.verificationStatus === "approved" ? (online ? "Online" : "Offline") : "Requests locked"}
+          {status === "approved" ? (online ? "Online" : "Offline") : "Requests locked"}
         </button>
       </header>
       <VerificationBanner initialStatus={account.verificationStatus} />
@@ -76,8 +79,8 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
         </div>
         <div className="mt-6 rounded-[1.35rem] bg-card px-5 py-8 text-center">
           <EmptyMark />
-          <p className="mt-3 font-semibold">{account.verificationStatus !== "approved" ? "Requests locked" : online ? "No requests yet" : "You are offline"}</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted">{account.verificationStatus !== "approved" ? "Customer requests stay off until verification is complete." : online ? "New jobs from newcomers will appear here. You can accept or decline each one." : "Only partners who are online receive new requests."}</p>
+          <p className="mt-3 font-semibold">{status !== "approved" ? "Requests locked" : online ? "No requests yet" : "You are offline"}</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted">{status !== "approved" ? "Customer requests stay off until verification is complete." : online ? "New jobs from newcomers will appear here. You can accept or decline each one." : "Only partners who are online receive new requests."}</p>
         </div>
       </section>
 
@@ -100,11 +103,11 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
         </div>
         <div className="rounded-[1.75rem] border border-border bg-surface p-6">
           <h2 className="text-xl font-semibold">Verification</h2>
-          {account.verificationStatus === "approved" || account.verificationStatus === "more_info" || account.verificationStatus === "expired" || account.verificationStatus === "pending" ? (
+          {status === "approved" || status === "more_info" || status === "expired" || status === "pending" ? (
             <>
-              <p className="mt-4 text-2xl font-semibold tracking-tight">{account.verificationStatus === "approved" ? "Verification Complete" : account.verificationStatus === "more_info" ? "Additional Information Required" : account.verificationStatus === "expired" ? "Verification Expired" : "Under Review"}</p>
-              <p className="mt-3 text-sm text-muted">{account.verificationStatus === "approved" && !needsFile ? "Your documents are saved on your profile." : "Open verification to see what SettlingIN still needs."}</p>
-              <Link href={account.verificationStatus === "approved" && !needsFile ? "/dashboard/profile" : "/dashboard/verification"} className="mt-4 inline-flex text-sm font-semibold text-primary">{account.verificationStatus === "approved" && !needsFile ? "View profile" : "Open verification"}</Link>
+              <p className="mt-4 text-2xl font-semibold tracking-tight">{status === "approved" ? "Verification Complete" : status === "more_info" ? "Additional Information Required" : status === "expired" ? "Verification Expired" : "Under Review"}</p>
+              <p className="mt-3 text-sm text-muted">{status === "approved" && !needsFile ? "Your documents are saved on your profile." : "Open verification to see what SettlingIN still needs."}</p>
+              <Link href={status === "approved" && !needsFile ? "/dashboard/profile" : "/dashboard/verification"} className="mt-4 inline-flex text-sm font-semibold text-primary">{status === "approved" && !needsFile ? "View profile" : "Open verification"}</Link>
             </>
           ) : (
             <>
