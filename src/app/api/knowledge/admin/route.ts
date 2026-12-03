@@ -1,0 +1,51 @@
+import { audiences, categoryIds } from "@/lib/knowledge/types";
+import { eventSummary, listGuides, saveGuide } from "@/lib/knowledge/repository";
+import type { Guide } from "@/lib/knowledge/types";
+import { isAdmin } from "@/lib/pickup/admin-auth";
+import { z } from "zod";
+
+const guideSchema = z.object({
+  slug: z.string().trim().regex(/^[a-z0-9-]{3,80}$/),
+  title: z.string().trim().min(4).max(140),
+  excerpt: z.string().trim().min(8).max(280),
+  category: z.enum(categoryIds),
+  audiences: z.array(z.enum(audiences)).min(1).max(5),
+  minutes: z.number().int().min(1).max(40),
+  updated: z.string().trim().max(20),
+  author: z.string().trim().min(2).max(80),
+  featured: z.boolean(),
+  popular: z.boolean(),
+  published: z.boolean(),
+  keywords: z.array(z.string().trim().min(1).max(40)).max(20),
+  imageUrl: z.string().max(300_000),
+  sections: z.array(z.object({
+    id: z.string().trim().min(1).max(80),
+    title: z.string().trim().min(2).max(140),
+    paragraphs: z.array(z.string().trim().min(1).max(1200)).min(1).max(6),
+    tip: z.string().trim().max(400).optional(),
+    warning: z.string().trim().max(400).optional(),
+    checklist: z.array(z.string().trim().min(1).max(200)).max(8).optional(),
+  })).min(1).max(10),
+  faqs: z.array(z.object({ question: z.string().trim().min(4).max(180), answer: z.string().trim().min(4).max(600) })).max(8),
+  services: z.array(z.object({ href: z.string().trim().min(1).max(200), title: z.string().trim().min(2).max(80), body: z.string().trim().min(2).max(180) })).max(4),
+});
+
+export async function GET() {
+  if (!(await isAdmin())) return Response.json({ message: "The knowledge desk is locked." }, { status: 401 });
+  const [guides, analytics] = await Promise.all([listGuides(true), eventSummary()]);
+  return Response.json({ guides, analytics });
+}
+
+export async function PUT(request: Request) {
+  if (!(await isAdmin())) return Response.json({ message: "The knowledge desk is locked." }, { status: 401 });
+  const parsed = guideSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return Response.json({ message: "Check the title, the category, and that each section has a paragraph." }, { status: 400 });
+  const guide = { ...parsed.data, updated: parsed.data.updated || new Date().toISOString().slice(0, 10) } as Guide;
+  try {
+    const saved = await saveGuide(guide);
+    return Response.json({ guide: saved });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The guide could not be saved.";
+    return Response.json({ message }, { status: 400 });
+  }
+}

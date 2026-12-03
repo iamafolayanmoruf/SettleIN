@@ -38,6 +38,7 @@ yarn-error.log*
 
 # pickup bookings and pricing edits
 /data
+/.data
 
 # typescript
 *.tsbuildinfo

@@ -24,6 +24,7 @@ const columns = [
       ["/services", "Services"],
       ["/#journey", "Journey timeline"],
       ["/resources", "Resources"],
+      ["/knowledge", "Knowledge Centre"],
       ["/help", "Help centre"],
     ],
   },

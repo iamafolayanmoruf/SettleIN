@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 const more = [
   { href: "/services", label: "Services" },
   { href: "/about", label: "About" },
+  { href: "/knowledge", label: "Knowledge" },
   { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
 ];
