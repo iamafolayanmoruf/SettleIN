@@ -83,7 +83,7 @@ create or replace function public.save_partner_bank(bank_name text, holder text,
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   uid uuid := auth.uid();
@@ -104,7 +104,7 @@ begin
     'sortCode', sort_code
   )::text;
   insert into public.partner_applications (user_id, bank_cipher)
-  values (uid, encode(pgp_sym_encrypt(plain, secret, 'compress-algo=1, cipher-algo=aes256'), 'base64'))
+  values (uid, encode(extensions.pgp_sym_encrypt(plain, secret, 'compress-algo=1, cipher-algo=aes256'::text), 'base64'))
   on conflict (user_id) do update
   set bank_cipher = excluded.bank_cipher, updated_at = now();
 end;
@@ -114,7 +114,7 @@ create or replace function public.read_partner_bank(account uuid)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   uid uuid := auth.uid();
@@ -132,7 +132,7 @@ begin
     return null;
   end if;
   select partner_crypto.secret into secret from public.partner_crypto where id = 1;
-  return pgp_sym_decrypt(decode(cipher, 'base64'), secret)::jsonb;
+  return extensions.pgp_sym_decrypt(decode(cipher, 'base64'), secret)::jsonb;
 end;
 $$;
 

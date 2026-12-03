@@ -105,7 +105,7 @@ export function emptyApplication(account: AccountProfile): PartnerApplication {
       postcode: account.postcode,
       country: "United Kingdom",
     },
-    category: "",
+    category: categoryFromRole(account.partnerRole),
     identity: { documentType: "passport", document: null, selfie: null },
     rightToWork: { evidenceType: "share_code", shareCode: "", document: null, declaration: false },
     bank: { bankName: "", accountHolder: "", accountNumber: "", sortCode: "" },
@@ -153,6 +153,7 @@ export function mergeApplication(account: AccountProfile, payload: unknown): Par
   return {
     ...base,
     ...(payload as Partial<PartnerApplication>),
+    category: categoryFromRole(String((payload as PartnerApplication).category || "")) || base.category,
     personal: { ...base.personal, ...((payload as PartnerApplication).personal ?? {}), email: account.email },
     identity: { ...base.identity, ...((payload as PartnerApplication).identity ?? {}) },
     rightToWork: { ...base.rightToWork, ...((payload as PartnerApplication).rightToWork ?? {}) },
@@ -173,10 +174,25 @@ export function categoryLabel(id: string) {
   return partnerCategories.find((item) => item.id === id)?.label ?? "Partner";
 }
 
+const legacyCategories: Record<string, PartnerCategory> = {
+  Driver: "airport_driver",
+  "Personal Assistant": "personal_assistant",
+  Tutor: "driving_instructor",
+  Recruiter: "recruitment",
+  Lawyer: "legal",
+  Cleaner: "cleaning",
+  Translator: "translator",
+  "Estate Agent": "accommodation",
+};
+
+export function categoryFromRole(role: string) {
+  if (partnerCategories.some((item) => item.id === role)) return role;
+  return legacyCategories[role] ?? "";
+}
+
 export function stepsFor(category: string) {
   const steps = [
     { id: "personal", title: "Personal information" },
-    { id: "category", title: "Partner category" },
     { id: "identity", title: "Identity" },
     { id: "work", title: "Right to work" },
     { id: "bank", title: "Banking" },
@@ -206,6 +222,9 @@ export function validateStep(id: string, form: PartnerApplication) {
     if (!adult(form.personal.dateOfBirth)) return "Enter your date of birth. You need to be 18 or over.";
     if (!form.personal.gender) return "Choose a gender.";
     if (!form.personal.nationality.trim()) return "Enter your nationality.";
+    if (!form.personal.ethnicity.trim()) return "Enter your ethnicity.";
+    if (!form.personal.languages.trim()) return "Enter the languages you speak.";
+    if (!form.personal.houseNumber.trim()) return "Enter your house number.";
     if (!form.personal.street.trim() || !form.personal.city.trim()) return "Enter your street and city.";
     if (!postcodePattern.test(form.personal.postcode.trim())) return "Enter a UK postcode, such as SW1A 1AA.";
     return "";

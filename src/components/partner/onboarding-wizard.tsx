@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { currentAccount } from "@/lib/auth/client";
 import { loadPartnerApplication, savePartnerApplication, submitPartnerApplication, uploadPartnerFile } from "@/lib/partner/client";
-import { categoryLabel, partnerCategories, stepsFor, validateStep, type PartnerApplication, type PartnerFile } from "@/lib/partner/model";
+import { categoryLabel, stepsFor, validateStep, type PartnerApplication, type PartnerFile } from "@/lib/partner/model";
 
 const field = "min-h-12 rounded-2xl border border-border bg-background px-4";
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -140,7 +140,6 @@ export function PartnerOnboarding() {
       {message ? <p role="status" className="text-sm font-semibold">{message}</p> : null}
       <form onSubmit={(event) => { event.preventDefault(); void (current.id === "review" ? submit() : go(step + 1)); }} className="grid gap-4 rounded-[1.75rem] border border-border bg-surface p-5 sm:p-6">
         {current.id === "personal" ? <Personal form={form} onChange={patch} /> : null}
-        {current.id === "category" ? <Category form={form} onChange={patch} /> : null}
         {current.id === "identity" ? <Identity form={form} previews={previews} onChange={patch} onFile={choose} /> : null}
         {current.id === "work" ? <RightToWork form={form} previews={previews} onChange={patch} onFile={choose} /> : null}
         {current.id === "bank" ? <Bank form={form} onChange={patch} /> : null}
@@ -195,28 +194,15 @@ function Personal({ form, onChange }: { form: PartnerApplication; onChange: (for
       <label className="grid gap-1 text-sm font-medium">Date of birth<input type="date" className={field} value={form.personal.dateOfBirth} onChange={(event) => set("dateOfBirth", event.target.value)} /></label>
       <Select label="Gender" value={form.personal.gender} options={["Female", "Male", "Non-binary", "Prefer not to say"]} onChange={(value) => set("gender", value)} />
       <Text label="Nationality" value={form.personal.nationality} onChange={(value) => set("nationality", value)} />
-      <Text label="Ethnicity (optional)" value={form.personal.ethnicity} onChange={(value) => set("ethnicity", value)} />
+      <Text label="Ethnicity" value={form.personal.ethnicity} onChange={(value) => set("ethnicity", value)} />
       <Select label="Marital status (optional)" value={form.personal.maritalStatus} options={["", "Single", "Married", "Civil partnership", "Divorced", "Widowed", "Prefer not to say"]} onChange={(value) => set("maritalStatus", value)} />
-      <Text label="Languages spoken (optional)" value={form.personal.languages} onChange={(value) => set("languages", value)} />
-      <Text label="House number (optional)" value={form.personal.houseNumber} onChange={(value) => set("houseNumber", value)} />
+      <Text label="Languages spoken" value={form.personal.languages} onChange={(value) => set("languages", value)} />
+      <Text label="House number" value={form.personal.houseNumber} onChange={(value) => set("houseNumber", value)} />
       <Text label="Street address" value={form.personal.street} onChange={(value) => set("street", value)} />
       <Text label="City" value={form.personal.city} onChange={(value) => set("city", value)} />
       <Text label="County (optional)" value={form.personal.county} onChange={(value) => set("county", value)} />
       <Text label="Postcode" value={form.personal.postcode} onChange={(value) => set("postcode", value.toUpperCase())} />
       <Text label="Country" value={form.personal.country} onChange={(value) => set("country", value)} />
-    </div>
-  );
-}
-
-function Category({ form, onChange }: { form: PartnerApplication; onChange: (form: PartnerApplication) => void }) {
-  return (
-    <div className="grid gap-2">
-      {partnerCategories.map((item) => (
-        <label key={item.id} className="flex min-h-12 items-center gap-3 rounded-2xl border border-border px-4 text-sm font-semibold">
-          <input type="radio" name="category" checked={form.category === item.id} onChange={() => onChange({ ...form, category: item.id })} />
-          {item.label}
-        </label>
-      ))}
     </div>
   );
 }
@@ -356,7 +342,7 @@ function Recruitment({ form, onChange }: { form: PartnerApplication; onChange: (
 function Review({ form, onEdit }: { form: PartnerApplication; onEdit: (id: string) => void }) {
   const rows = [
     ["Personal", `${form.personal.firstName} ${form.personal.lastName}, ${form.personal.city} ${form.personal.postcode}`, "personal"],
-    ["Category", categoryLabel(form.category), "category"],
+    ["Category", categoryLabel(form.category), ""],
     ["Identity", form.identity.document?.fileName || "Missing", "identity"],
     ["Right to work", form.rightToWork.document?.fileName || form.rightToWork.shareCode || "Missing", "work"],
     ["Bank", form.bank.bankName ? `${form.bank.bankName}, account ending ${form.bank.accountNumber.slice(-4)}` : "Missing", "bank"],
@@ -369,7 +355,7 @@ function Review({ form, onEdit }: { form: PartnerApplication; onEdit: (id: strin
       {rows.map(([label, value, id]) => (
         <div key={label} className="flex items-start justify-between gap-3 rounded-2xl border border-border px-4 py-3">
           <div><p className="text-sm font-semibold">{label}</p><p className="text-sm text-muted">{value}</p></div>
-          <button type="button" onClick={() => onEdit(id)} className="text-sm font-semibold text-primary">Edit</button>
+          {id ? <button type="button" onClick={() => onEdit(id)} className="text-sm font-semibold text-primary">Edit</button> : null}
         </div>
       ))}
     </div>

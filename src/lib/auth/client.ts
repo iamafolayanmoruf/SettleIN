@@ -107,7 +107,7 @@ export async function createAccount(
   const supabase = getSupabase();
   if (!supabase || !isSupabaseConfigured()) return { ok: false, message: missing, code: "invalid" };
   const accountType = extras?.accountType === "partner" ? "partner" : "individual";
-  const partnerRole = accountType === "partner" ? extras?.partnerRole || "Driver" : "";
+  const partnerRole = accountType === "partner" ? extras?.partnerRole || "airport_driver" : "";
   const country = findCountry(input.countryIso);
   const phone = `${country.dial} ${input.phone.replace(/\D/g, "")}`;
   const email = input.email.trim().toLowerCase();

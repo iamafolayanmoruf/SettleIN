@@ -9,10 +9,9 @@ import { createAccount, currentAccount, rememberReturnPath } from "@/lib/auth/cl
 import { safeReturnPath } from "@/lib/auth/return-path";
 import { detectCountryIso } from "@/lib/auth/countries";
 import { fieldErrors, registerSchema, type RegisterInput } from "@/lib/auth/schema";
+import { partnerCategories } from "@/lib/partner/model";
 import { FieldLabel, FieldMessage, PasswordField, PhoneField, textFieldClass } from "./fields";
 import { SocialSignIn } from "./social";
-
-const partnerRoles = ["Driver", "Personal Assistant", "Tutor", "Recruiter", "Lawyer", "Cleaner", "Translator", "Estate Agent"];
 
 const empty: RegisterInput = {
   firstName: "",
@@ -32,7 +31,7 @@ export function RegisterForm() {
   const search = useSearchParams();
   const returnTo = safeReturnPath(search.get("next"));
   const [accountType, setAccountType] = useState<"individual" | "partner">(search.get("type") === "partner" ? "partner" : "individual");
-  const [partnerRole, setPartnerRole] = useState("Driver");
+  const [partnerRole, setPartnerRole] = useState("airport_driver");
   const [values, setValues] = useState<RegisterInput>(empty);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -62,6 +61,10 @@ export function RegisterForm() {
     setSubmitted(true);
     const result = registerSchema.safeParse(values);
     if (!result.success) return;
+    if (accountType === "partner" && !partnerRole) {
+      setFormError("Choose the service you want to provide.");
+      return;
+    }
     setPending(true);
     const created = await createAccount(result.data, { accountType, partnerRole, returnTo });
     setPending(false);
@@ -83,7 +86,7 @@ export function RegisterForm() {
       <p className="text-sm font-semibold text-primary lg:hidden">Create account</p>
       <h2 className="font-heading text-3xl font-semibold tracking-[-0.04em]">Create your account</h2>
       <p className="mt-2 text-sm leading-6 text-muted">
-        It takes less than a minute. Your dashboard opens straight away, and we email you a link to verify your address.
+        It takes less than a minute. We email you a link to verify your address. Partners choose a service now, then complete verification before the dashboard opens.
       </p>
       <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-card p-1" role="radiogroup" aria-label="Account type">
         {(
@@ -106,10 +109,10 @@ export function RegisterForm() {
       </div>
       {accountType === "partner" ? (
         <label className="mt-4 grid gap-2 text-sm font-medium">
-          Your role
-          <select className="min-h-12 rounded-2xl border border-border bg-background px-4" value={partnerRole} onChange={(event) => setPartnerRole(event.target.value)}>
-            {partnerRoles.map((role) => (
-              <option key={role}>{role}</option>
+          Which service will you provide?
+          <select className="min-h-12 rounded-2xl border border-border bg-background px-4" value={partnerRole} onChange={(event) => setPartnerRole(event.target.value)} required>
+            {partnerCategories.map((role) => (
+              <option key={role.id} value={role.id}>{role.label}</option>
             ))}
           </select>
         </label>
