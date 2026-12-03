@@ -130,6 +130,10 @@ function titled(value: unknown) {
   if (typeof value !== "string") return "";
   const text = value.trim();
   if (!text) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    const date = new Date(`${text}T00:00:00`);
+    if (!Number.isNaN(date.getTime())) return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  }
   return choiceLabels[text] ?? text.replaceAll("_", " ");
 }
 
@@ -155,8 +159,11 @@ function ApplicationText({ detail }: { detail: Detail }) {
   const accommodation = record(payload.accommodation);
   const recruitment = record(payload.recruitment);
   const bank = detail.bank ?? {};
+  const name = [personal.firstName, personal.otherName, personal.lastName].map((part) => titled(part)).filter(Boolean).join(" ");
+  const address = [personal.houseNumber, personal.street, personal.city, personal.county, personal.postcode, personal.country].map((part) => titled(part)).filter(Boolean).join(", ");
   const sections = [
     section("Personal information", [
+      ["Name", name],
       ["First name", titled(personal.firstName)],
       ["Other name", titled(personal.otherName)],
       ["Last name", titled(personal.lastName)],
@@ -168,12 +175,7 @@ function ApplicationText({ detail }: { detail: Detail }) {
       ["Ethnicity", titled(personal.ethnicity)],
       ["Marital status", titled(personal.maritalStatus)],
       ["Languages spoken", titled(personal.languages)],
-      ["House number", titled(personal.houseNumber)],
-      ["Street address", titled(personal.street)],
-      ["City", titled(personal.city)],
-      ["County", titled(personal.county)],
-      ["Postcode", titled(personal.postcode)],
-      ["Country", titled(personal.country)],
+      ["Address", address],
     ]),
     section("Identity", [
       ["Document type", titled(identity.documentType)],
@@ -252,11 +254,11 @@ function ApplicationText({ detail }: { detail: Detail }) {
       {sections.map((group) => (
         <section key={group.title} className="grid gap-3">
           <h3 className="text-sm font-semibold">{group.title}</h3>
-          <dl className="grid gap-3 sm:grid-cols-2">
+          <dl className="overflow-hidden rounded-2xl border border-border">
             {group.rows.map(([title, value]) => (
-              <div key={title} className="rounded-2xl bg-background px-4 py-3">
-                <dt className="text-xs font-semibold text-muted">{title}</dt>
-                <dd className="mt-1 text-sm font-medium">{value}</dd>
+              <div key={title} className="grid gap-1 border-t border-border bg-background px-4 py-3 first:border-t-0 sm:grid-cols-[220px_1fr] sm:items-baseline">
+                <dt className="text-sm text-muted">{title}</dt>
+                <dd className="text-sm font-medium text-foreground">{value}</dd>
               </div>
             ))}
           </dl>
