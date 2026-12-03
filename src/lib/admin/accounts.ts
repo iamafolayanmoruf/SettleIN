@@ -1,0 +1,501 @@
+import { listAccommodationRequests } from "@/lib/accommodation/service";
+import { listAllAssistanceRequests } from "@/lib/assistance/store";
+import { listBookings } from "@/lib/pickup/store";
+import { createServiceClient } from "@/lib/supabase/server";
+import type { User } from "@supabase/supabase-js";
+
+export type AccountStatus = "active" | "suspended" | "banned";
+export type AccountKind = "individual" | "partner";
+
+export type AccountSummary = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  area: string;
+  postcode: string;
+  nationality: string;
+  registeredAt: string;
+  lastLogin: string;
+  emailVerified: boolean;
+  status: AccountStatus;
+  requests: number;
+  completed: number;
+  aiUses: number;
+  tickets: number;
+  referral: string;
+  accountType: AccountKind;
+  avatarUrl: string;
+  logoUrl: string;
+  businessName: string;
+  partnerRole: string;
+  verification: string;
+  featured: boolean;
+  hidden: boolean;
+  earningsPence: number;
+};
+
+export type AccountRequest = {
+  id: string;
+  service: string;
+  status: string;
+  partner: string;
+  createdAt: string;
+  completedAt: string;
+  customerNotes: string;
+  partnerNotes: string;
+};
+
+export type AccountMessage = {
+  id: string;
+  at: string;
+  question: string;
+  answer: string;
+  rating: string;
+};
+
+export type AccountPayment = {
+  id: string;
+  label: string;
+  status: string;
+  amountPence: number;
+  paidAt: string;
+  createdAt: string;
+};
+
+export type AccountNote = {
+  id: string;
+  author: string;
+  body: string;
+  tags: string;
+  followUp: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AccountDocument = {
+  id: string;
+  kind: string;
+  fileName: string;
+  fileUrl: string;
+  status: string;
+  reviewNote: string;
+  createdAt: string;
+};
+
+export type AccountNotice = {
+  id: string;
+  channel: string;
+  subject: string;
+  body: string;
+  createdAt: string;
+};
+
+export type AccountAudit = {
+  id: string;
+  at: string;
+  admin: string;
+  action: string;
+  previous: string;
+  next: string;
+  ip: string;
+  device: string;
+  status: string;
+};
+
+export type AccountTimeline = {
+  at: string;
+  label: string;
+};
+
+export type AccountDossier = {
+  summary: AccountSummary;
+  userCode: string;
+  firstName: string;
+  otherName: string;
+  lastName: string;
+  dateOfBirth: string;
+  address: string;
+  occupation: string;
+  phoneVerified: boolean;
+  emailConfirmedAt: string;
+  profileCompletion: number;
+  aiDisabled: boolean;
+  suspicious: boolean;
+  assignedAgent: string;
+  accountManager: string;
+  businessName: string;
+  tradingName: string;
+  companyNumber: string;
+  vatNumber: string;
+  website: string;
+  description: string;
+  socialLinks: string;
+  servicesOffered: string;
+  pricingNotes: string;
+  availability: string;
+  workingHours: string;
+  citiesCovered: string;
+  areasCovered: string;
+  postcodesCovered: string;
+  emergencyContact: string;
+  commissionPercent: string;
+  disabledServices: string;
+  requests: AccountRequest[];
+  messages: AccountMessage[];
+  payments: AccountPayment[];
+  notes: AccountNote[];
+  documents: AccountDocument[];
+  notices: AccountNotice[];
+  audit: AccountAudit[];
+  timeline: AccountTimeline[];
+};
+
+type ProfileRow = Record<string, unknown>;
+
+const done = new Set(["completed", "picked_up"]);
+
+export async function loadAccountSummaries(): Promise<{ connected: boolean; accounts: AccountSummary[] }> {
+  const admin = createServiceClient();
+  if (!admin) return { connected: false, accounts: [] };
+  const [profilesResult, authUsers, accommodation, threads, careers, assistance, bookings] = await Promise.all([
+    admin.from("profiles").select("*"),
+    listAuthUsers(admin),
+    admin.from("accommodation_requests").select("user_id, status, email"),
+    admin.from("assistant_threads").select("user_id, messages"),
+    admin.from("career_activity").select("user_id, searches"),
+    listAllAssistanceRequests().catch(() => []),
+    listBookings().catch(() => []),
+  ]);
+  const auth = new Map(authUsers.map((user) => [user.id, user]));
+  const requests = new Map<string, { total: number; completed: number }>();
+  const add = (id: string, status: string) => {
+    if (!id) return;
+    const current = requests.get(id) ?? { total: 0, completed: 0 };
+    current.total += 1;
+    if (done.has(status)) current.completed += 1;
+    requests.set(id, current);
+  };
+  for (const row of accommodation.data ?? []) add(String(row.user_id ?? ""), String(row.status ?? ""));
+  for (const row of careers.data ?? []) {
+    const searches = Array.isArray(row.searches) ? row.searches.length : 0;
+    const current = requests.get(String(row.user_id)) ?? { total: 0, completed: 0 };
+    current.total += searches;
+    requests.set(String(row.user_id), current);
+  }
+  for (const item of assistance) add(item.userId, "submitted");
+  const earnings = new Map<string, number>();
+  for (const booking of bookings) {
+    const email = booking.passenger.email.trim().toLowerCase();
+    add(email, booking.status);
+    if (booking.paidAt) earnings.set(email, (earnings.get(email) ?? 0) + booking.totalPence);
+  }
+  const ai = new Map<string, number>();
+  for (const thread of threads.data ?? []) {
+    const messages = Array.isArray(thread.messages) ? thread.messages : [];
+    const questions = messages.filter((message) => message && typeof message === "object" && (message as { role?: string }).role === "user").length;
+    const id = String(thread.user_id ?? "");
+    ai.set(id, (ai.get(id) ?? 0) + questions);
+  }
+  const accounts = (profilesResult.data ?? []).map((row) => {
+    const user = auth.get(String(row.id));
+    const email = (user?.email ?? "").trim().toLowerCase();
+    const byId = requests.get(String(row.id)) ?? { total: 0, completed: 0 };
+    const byEmail = requests.get(email) ?? { total: 0, completed: 0 };
+    return toSummary(row, user, {
+      requests: byId.total + byEmail.total,
+      completed: byId.completed + byEmail.completed,
+      aiUses: ai.get(String(row.id)) ?? 0,
+      earningsPence: earnings.get(email) ?? 0,
+    });
+  });
+  return { connected: true, accounts };
+}
+
+export async function loadAccountDossier(id: string): Promise<AccountDossier | null> {
+  const admin = createServiceClient();
+  if (!admin) return null;
+  const [profileResult, userResult, accommodation, threads, feedback, careers, notes, audit, documents, notices, assistance, bookings] = await Promise.all([
+    admin.from("profiles").select("*").eq("id", id).maybeSingle(),
+    admin.auth.admin.getUserById(id),
+    listAccommodationRequests().catch(() => []),
+    admin.from("assistant_threads").select("id, title, messages, updated_at").eq("user_id", id),
+    admin.from("assistant_feedback").select("message_id, rating").eq("user_id", id),
+    admin.from("career_activity").select("searches, updated_at").eq("user_id", id).maybeSingle(),
+    admin.from("admin_notes").select("*").eq("account_id", id).order("created_at", { ascending: false }),
+    admin.from("admin_audit").select("*").eq("account_id", id).order("at", { ascending: false }).limit(200),
+    admin.from("account_documents").select("*").eq("account_id", id).order("created_at", { ascending: false }),
+    admin.from("account_notices").select("*").eq("account_id", id).order("created_at", { ascending: false }),
+    listAllAssistanceRequests().catch(() => []),
+    listBookings().catch(() => []),
+  ]);
+  const row = profileResult.data;
+  if (!row) return null;
+  const user = userResult.data.user;
+  const email = (user?.email ?? "").trim().toLowerCase();
+  const ratings = new Map((feedback.data ?? []).map((item) => [String(item.message_id), String(item.rating)]));
+  const requests: AccountRequest[] = [];
+  for (const item of accommodation) {
+    if (item.userId !== id && item.email.trim().toLowerCase() !== email) continue;
+    requests.push({
+      id: item.id,
+      service: "Accommodation",
+      status: item.status,
+      partner: item.partnerName || "Unassigned",
+      createdAt: item.createdAt,
+      completedAt: item.status === "completed" ? item.createdAt : "",
+      customerNotes: item.notes,
+      partnerNotes: item.internalNotes,
+    });
+  }
+  const searches = Array.isArray(careers.data?.searches) ? careers.data.searches : [];
+  for (const search of searches) {
+    if (!search || typeof search !== "object") continue;
+    const item = search as Record<string, unknown>;
+    requests.push({
+      id: String(item.id ?? ""),
+      service: "Job support",
+      status: "submitted",
+      partner: "Unassigned",
+      createdAt: String(item.createdAt ?? careers.data?.updated_at ?? ""),
+      completedAt: "",
+      customerNotes: [item.city, item.area, item.postcode].filter(Boolean).join(", "),
+      partnerNotes: "",
+    });
+  }
+  for (const item of assistance) {
+    if (item.userId !== id && item.email.trim().toLowerCase() !== email) continue;
+    requests.push({
+      id: item.id,
+      service: "Personal assistance",
+      status: "submitted",
+      partner: "Unassigned",
+      createdAt: item.createdAt,
+      completedAt: "",
+      customerNotes: [item.task, item.notes].filter(Boolean).join(" — "),
+      partnerNotes: "",
+    });
+  }
+  const payments: AccountPayment[] = [];
+  for (const booking of bookings) {
+    if (booking.passenger.email.trim().toLowerCase() !== email) continue;
+    requests.push({
+      id: booking.reference || booking.id,
+      service: "Airport pickup",
+      status: booking.status,
+      partner: booking.driver?.name || "Unassigned",
+      createdAt: booking.createdAt,
+      completedAt: booking.status === "completed" ? booking.paidAt || booking.createdAt : "",
+      customerNotes: booking.flight.notes,
+      partnerNotes: "",
+    });
+    payments.push({
+      id: booking.reference || booking.id,
+      label: `${booking.flight.airportLabel} to ${booking.destination.label || booking.destination.city}`,
+      status: booking.paidAt ? "paid" : booking.status,
+      amountPence: booking.totalPence,
+      paidAt: booking.paidAt ?? "",
+      createdAt: booking.createdAt,
+    });
+  }
+  const messages: AccountMessage[] = [];
+  for (const thread of threads.data ?? []) {
+    const stored = Array.isArray(thread.messages) ? thread.messages : [];
+    for (let index = 0; index < stored.length; index += 1) {
+      const message = stored[index] as { id?: string; role?: string; content?: string; createdAt?: string; feedback?: string };
+      if (message.role !== "user") continue;
+      const answer = stored.slice(index + 1).find((item) => (item as { role?: string }).role === "assistant") as { content?: string } | undefined;
+      messages.push({
+        id: String(message.id ?? `${thread.id}-${index}`),
+        at: String(message.createdAt ?? thread.updated_at ?? ""),
+        question: String(message.content ?? ""),
+        answer: String(answer?.content ?? ""),
+        rating: ratings.get(String(message.id ?? "")) || message.feedback || "",
+      });
+    }
+  }
+  const summary = toSummary(row, user ?? undefined, {
+    requests: requests.length,
+    completed: requests.filter((item) => done.has(item.status)).length,
+    aiUses: messages.length,
+    earningsPence: payments.reduce((sum, item) => sum + (item.paidAt ? item.amountPence : 0), 0),
+  });
+  const notesOut = (notes.data ?? []).map(noteFrom);
+  const auditOut = (audit.data ?? []).map(auditFrom);
+  const documentsOut = (documents.data ?? []).map(documentFrom);
+  const noticesOut = (notices.data ?? []).map(noticeFrom);
+  return {
+    summary,
+    userCode: String(row.id),
+    firstName: text(row, "first_name"),
+    otherName: text(row, "other_name"),
+    lastName: text(row, "last_name"),
+    dateOfBirth: text(row, "date_of_birth"),
+    address: text(row, "address_line"),
+    occupation: text(row, "occupation"),
+    phoneVerified: row.phone_verified === true,
+    emailConfirmedAt: user?.email_confirmed_at ?? "",
+    profileCompletion: completion(row, Boolean(user?.email_confirmed_at)),
+    aiDisabled: row.ai_disabled === true,
+    suspicious: row.suspicious === true,
+    assignedAgent: text(row, "assigned_agent"),
+    accountManager: text(row, "account_manager"),
+    businessName: text(row, "business_name"),
+    tradingName: text(row, "trading_name"),
+    companyNumber: text(row, "company_number"),
+    vatNumber: text(row, "vat_number"),
+    website: text(row, "website"),
+    description: text(row, "description"),
+    socialLinks: text(row, "social_links"),
+    servicesOffered: text(row, "services_offered"),
+    pricingNotes: text(row, "pricing_notes"),
+    availability: text(row, "availability"),
+    workingHours: text(row, "working_hours"),
+    citiesCovered: text(row, "cities_covered"),
+    areasCovered: text(row, "areas_covered"),
+    postcodesCovered: text(row, "postcodes_covered"),
+    emergencyContact: text(row, "emergency_contact"),
+    commissionPercent: row.commission_percent == null ? "" : String(row.commission_percent),
+    disabledServices: text(row, "disabled_services"),
+    requests: requests.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    messages,
+    payments,
+    notes: notesOut,
+    documents: documentsOut,
+    notices: noticesOut,
+    audit: auditOut,
+    timeline: timeline(summary, requests, payments, noticesOut, auditOut, documentsOut),
+  };
+}
+
+function toSummary(row: ProfileRow, user: User | undefined, counts: { requests: number; completed: number; aiUses: number; earningsPence: number }): AccountSummary {
+  const name = [text(row, "first_name"), text(row, "other_name"), text(row, "last_name")].filter(Boolean).join(" ") || user?.email || "Member";
+  const status = text(row, "account_status");
+  return {
+    id: String(row.id),
+    name,
+    email: user?.email ?? "",
+    phone: text(row, "phone"),
+    city: text(row, "city"),
+    area: text(row, "area"),
+    postcode: text(row, "postcode"),
+    nationality: text(row, "nationality"),
+    registeredAt: text(row, "created_at") || user?.created_at || "",
+    lastLogin: user?.last_sign_in_at ?? "",
+    emailVerified: Boolean(user?.email_confirmed_at),
+    status: status === "suspended" || status === "banned" ? status : "active",
+    requests: counts.requests,
+    completed: counts.completed,
+    aiUses: counts.aiUses,
+    tickets: 0,
+    referral: text(row, "referral_source"),
+    accountType: text(row, "account_type") === "partner" ? "partner" : "individual",
+    avatarUrl: text(row, "avatar_url"),
+    logoUrl: text(row, "logo_url"),
+    businessName: text(row, "business_name"),
+    partnerRole: text(row, "partner_role"),
+    verification: text(row, "verification_status") || "not_submitted",
+    featured: row.featured === true,
+    hidden: row.hidden_from_search === true,
+    earningsPence: counts.earningsPence,
+  };
+}
+
+function timeline(summary: AccountSummary, requests: AccountRequest[], payments: AccountPayment[], notices: AccountNotice[], audit: AccountAudit[], documents: AccountDocument[]): AccountTimeline[] {
+  const events: AccountTimeline[] = [];
+  if (summary.registeredAt) events.push({ at: summary.registeredAt, label: "Account created" });
+  if (summary.emailVerified) events.push({ at: summary.registeredAt, label: "Email verified" });
+  for (const request of requests) events.push({ at: request.createdAt, label: `${request.service} request ${request.status.replaceAll("_", " ")}` });
+  for (const payment of payments.filter((item) => item.paidAt)) events.push({ at: payment.paidAt, label: `Payment received · ${payment.label}` });
+  for (const notice of notices) events.push({ at: notice.createdAt, label: `In-app notice · ${notice.subject || "Message"}` });
+  for (const document of documents) events.push({ at: document.createdAt, label: `${document.kind} document ${document.status}` });
+  for (const entry of audit) events.push({ at: entry.at, label: `Admin · ${entry.action.replaceAll("-", " ")}` });
+  return events.filter((event) => event.at).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 80);
+}
+
+function completion(row: ProfileRow, emailVerified: boolean) {
+  const values = [
+    text(row, "first_name"),
+    text(row, "last_name"),
+    text(row, "phone"),
+    text(row, "city"),
+    text(row, "area"),
+    text(row, "postcode"),
+    text(row, "address_line"),
+    text(row, "nationality"),
+    text(row, "occupation"),
+    text(row, "date_of_birth"),
+    emailVerified ? "yes" : "",
+    row.phone_verified === true ? "yes" : "",
+  ];
+  if (text(row, "account_type") === "partner") {
+    values.push(text(row, "business_name"), text(row, "services_offered"), text(row, "cities_covered"), text(row, "partner_role"));
+  }
+  const filled = values.filter(Boolean).length;
+  return Math.round((filled / values.length) * 100);
+}
+
+function text(row: ProfileRow, key: string) {
+  const value = row[key];
+  return typeof value === "string" ? value : value == null ? "" : String(value);
+}
+
+function noteFrom(row: ProfileRow): AccountNote {
+  return {
+    id: text(row, "id"),
+    author: text(row, "author"),
+    body: text(row, "body"),
+    tags: text(row, "tags"),
+    followUp: text(row, "follow_up"),
+    createdAt: text(row, "created_at"),
+    updatedAt: text(row, "updated_at"),
+  };
+}
+
+function auditFrom(row: ProfileRow): AccountAudit {
+  return {
+    id: text(row, "id"),
+    at: text(row, "at"),
+    admin: text(row, "admin_name"),
+    action: text(row, "action"),
+    previous: text(row, "previous_value"),
+    next: text(row, "next_value"),
+    ip: text(row, "ip"),
+    device: text(row, "device"),
+    status: text(row, "status"),
+  };
+}
+
+function documentFrom(row: ProfileRow): AccountDocument {
+  return {
+    id: text(row, "id"),
+    kind: text(row, "kind"),
+    fileName: text(row, "file_name"),
+    fileUrl: text(row, "file_url"),
+    status: text(row, "status"),
+    reviewNote: text(row, "review_note"),
+    createdAt: text(row, "created_at"),
+  };
+}
+
+function noticeFrom(row: ProfileRow): AccountNotice {
+  return {
+    id: text(row, "id"),
+    channel: text(row, "channel"),
+    subject: text(row, "subject"),
+    body: text(row, "body"),
+    createdAt: text(row, "created_at"),
+  };
+}
+
+async function listAuthUsers(admin: NonNullable<ReturnType<typeof createServiceClient>>) {
+  const users: User[] = [];
+  for (let page = 1; page <= 25; page += 1) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+    if (error || !data.users.length) break;
+    users.push(...data.users);
+    if (data.users.length < 200) break;
+  }
+  return users;
+}

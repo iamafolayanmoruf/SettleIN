@@ -1,0 +1,19 @@
+import { partners } from "@/lib/accommodation/partners";
+import { AccountTable } from "@/components/admin/account-table";
+import { DataTable, Panel } from "@/components/admin/ui";
+import { loadAccountSummaries } from "@/lib/admin/accounts";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminPartnersPage() {
+  const { connected, accounts } = await loadAccountSummaries();
+  return (
+    <div className="grid gap-4">
+      <AccountTable kind="partner" connected={connected} accounts={accounts.filter((account) => account.accountType === "partner")} />
+      <Panel title="Directory records">
+        <p className="mb-3 text-sm leading-6 text-muted">These names are the matching directory used for accommodation requests. They are not partner accounts, they are not verified, and they have no earnings on file.</p>
+        <DataTable columns={["Name", "Category", "Cities"]} rows={partners.map((partner) => [partner.name, partner.kind, partner.cities.join(", ") || "Any city"])} />
+      </Panel>
+    </div>
+  );
+}

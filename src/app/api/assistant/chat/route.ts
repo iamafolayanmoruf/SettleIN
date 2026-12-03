@@ -41,8 +41,9 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ message: "Send a shorter question and try again." }, { status: 400 });
 
-  const { data: row } = await supabase.from("profiles").select("first_name, account_type").eq("id", user.id).maybeSingle();
+  const { data: row } = await supabase.from("profiles").select("first_name, account_type, ai_disabled").eq("id", user.id).maybeSingle();
   if (row?.account_type === "partner") return Response.json({ message: "SettlingAI is the newcomer assistant." }, { status: 403 });
+  if (row?.ai_disabled === true) return Response.json({ message: "SettlingAI is turned off for this account." }, { status: 403 });
 
   const profile: AssistantProfile = {
     firstName: row?.first_name || "",

@@ -144,7 +144,7 @@ async function loadRemote(): Promise<{ connected: boolean; users: AdminUser[]; j
       registeredAt: row.created_at ?? auth?.created_at ?? "",
       lastLogin: auth?.last_sign_in_at ?? "",
       verified: Boolean(auth?.email_confirmed_at),
-      status: row.account_status === "suspended" ? "suspended" : "active",
+      status: row.account_status === "suspended" || row.account_status === "banned" ? "suspended" : "active",
       accountType: row.account_type === "partner" ? "partner" : "individual",
       partnerRole: row.partner_role ?? "",
       verification: row.verification_status ?? "not_submitted",

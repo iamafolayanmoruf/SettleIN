@@ -1,0 +1,247 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import type { AccountSummary } from "@/lib/admin/accounts";
+import { adminWhen, initials, pounds } from "@/lib/admin/format";
+
+type Kind = "user" | "partner";
+
+const pageSize = 20;
+
+export function AccountTable({ kind, connected, accounts }: { kind: Kind; connected: boolean; accounts: AccountSummary[] }) {
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("all");
+  const [verified, setVerified] = useState("all");
+  const [verification, setVerification] = useState("all");
+  const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" }>({ key: "registeredAt", dir: "desc" });
+  const [page, setPage] = useState(0);
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const rows = accounts.filter((account) => {
+      if (status !== "all" && account.status !== status) return false;
+      if (verified === "verified" && !account.emailVerified) return false;
+      if (verified === "unverified" && account.emailVerified) return false;
+      if (kind === "partner" && verification !== "all" && account.verification !== verification) return false;
+      if (!needle) return true;
+      const haystack = [account.name, account.email, account.phone, account.city, account.area, account.postcode, account.nationality, account.businessName, account.partnerRole, account.referral].join(" ").toLowerCase();
+      return haystack.includes(needle);
+    });
+    const dir = sort.dir === "asc" ? 1 : -1;
+    rows.sort((a, b) => dir * compare(valueOf(a, sort.key), valueOf(b, sort.key)));
+    return rows;
+  }, [accounts, kind, query, sort, status, verification, verified]);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, pages - 1);
+  const visible = filtered.slice(safePage * pageSize, safePage * pageSize + pageSize);
+  const columns = kind === "user" ? userColumns : partnerColumns;
+
+  function toggle(key: string) {
+    setPage(0);
+    setSort((current) => current.key === key ? { key, dir: current.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" });
+  }
+
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-[-0.04em]">{kind === "user" ? "Users" : "Partners"}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+            {connected ? `${accounts.length} ${kind === "user" ? "member" : "partner"} accounts on the platform.` : "Connect the Supabase service role to load accounts. This desk does not invent people."}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="min-h-10 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => downloadCsv(kind, filtered)}>CSV</button>
+          <button type="button" className="min-h-10 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => downloadExcel(kind, filtered)}>Excel</button>
+          <button type="button" className="min-h-10 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => window.print()}>PDF</button>
+        </div>
+      </div>
+      <div className="grid gap-3 rounded-2xl border border-border bg-surface p-4 md:grid-cols-[1.4fr_repeat(3,minmax(0,0.7fr))]">
+        <label className="grid gap-1 text-sm font-semibold">
+          Search
+          <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} placeholder="Name, email, phone, city, postcode" className="min-h-11 rounded-2xl border border-border bg-background px-3 font-normal" />
+        </label>
+        <label className="grid gap-1 text-sm font-semibold">
+          Status
+          <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }} className="min-h-11 rounded-2xl border border-border bg-background px-3 font-normal">
+            <option value="all">All</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+            <option value="banned">Banned</option>
+          </select>
+        </label>
+        <label className="grid gap-1 text-sm font-semibold">
+          Email
+          <select value={verified} onChange={(event) => { setVerified(event.target.value); setPage(0); }} className="min-h-11 rounded-2xl border border-border bg-background px-3 font-normal">
+            <option value="all">All</option>
+            <option value="verified">Verified</option>
+            <option value="unverified">Unverified</option>
+          </select>
+        </label>
+        {kind === "partner" ? (
+          <label className="grid gap-1 text-sm font-semibold">
+            Verification
+            <select value={verification} onChange={(event) => { setVerification(event.target.value); setPage(0); }} className="min-h-11 rounded-2xl border border-border bg-background px-3 font-normal">
+              <option value="all">All</option>
+              <option value="not_submitted">Not submitted</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+              <option value="more_info">More information</option>
+            </select>
+          </label>
+        ) : <div />}
+      </div>
+      <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+        {visible.length === 0 ? <p className="p-4 text-sm leading-6 text-muted">No accounts match these filters.</p> : (
+          <table className="w-full min-w-[1100px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-border text-xs tracking-wide text-muted uppercase">
+                {columns.map((column) => (
+                  <th key={column.key} className="px-3 py-3 font-semibold">
+                    <button type="button" className="inline-flex items-center gap-1" onClick={() => toggle(column.key)}>
+                      {column.label}
+                      {sort.key === column.key ? <span aria-hidden="true">{sort.dir === "asc" ? "↑" : "↓"}</span> : null}
+                    </button>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((account) => (
+                <tr key={account.id} className="border-b border-border/70 last:border-0">
+                  {columns.map((column) => (
+                    <td key={column.key} className="px-3 py-3 align-middle">{cell(kind, account, column.key)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <p className="text-muted">{filtered.length} shown · page {safePage + 1} of {pages}</p>
+        <div className="flex gap-2">
+          <button type="button" className="min-h-10 rounded-full border border-border px-4 font-semibold" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>Previous</button>
+          <button type="button" className="min-h-10 rounded-full border border-border px-4 font-semibold" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)}>Next</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const userColumns = [
+  { key: "name", label: "Name" },
+  { key: "email", label: "Email" },
+  { key: "phone", label: "Phone" },
+  { key: "city", label: "City" },
+  { key: "area", label: "Area" },
+  { key: "postcode", label: "Postcode" },
+  { key: "nationality", label: "Nationality" },
+  { key: "registeredAt", label: "Registered" },
+  { key: "lastLogin", label: "Last login" },
+  { key: "emailVerified", label: "Email" },
+  { key: "status", label: "Status" },
+  { key: "requests", label: "Requests" },
+  { key: "completed", label: "Completed" },
+  { key: "aiUses", label: "AI" },
+  { key: "tickets", label: "Tickets" },
+  { key: "referral", label: "Referral" },
+];
+
+const partnerColumns = [
+  { key: "businessName", label: "Business" },
+  { key: "name", label: "Partner" },
+  { key: "partnerRole", label: "Category" },
+  { key: "email", label: "Email" },
+  { key: "phone", label: "Phone" },
+  { key: "city", label: "City" },
+  { key: "area", label: "Areas" },
+  { key: "postcode", label: "Postcodes" },
+  { key: "completed", label: "Jobs" },
+  { key: "reviews", label: "Reviews" },
+  { key: "earningsPence", label: "Earnings" },
+  { key: "registeredAt", label: "Registered" },
+  { key: "verification", label: "Verification" },
+  { key: "hidden", label: "Listing" },
+  { key: "status", label: "Status" },
+];
+
+function cell(kind: Kind, account: AccountSummary, key: string) {
+  if (key === "name" || key === "businessName") {
+    const href = kind === "user" ? `/admin/users/${account.id}` : `/admin/partners/${account.id}`;
+    const label = key === "businessName" ? account.businessName || "No business name" : account.name;
+    return (
+      <Link href={href} className="inline-flex items-center gap-2 font-semibold text-primary">
+        <Portrait name={key === "businessName" ? account.businessName || account.name : account.name} src={key === "businessName" ? account.logoUrl : account.avatarUrl} />
+        {label}
+      </Link>
+    );
+  }
+  if (key === "emailVerified") return account.emailVerified ? "Verified" : "Unverified";
+  if (key === "registeredAt" || key === "lastLogin") return adminWhen(String(account[key as keyof AccountSummary] ?? ""));
+  if (key === "earningsPence") return pounds(account.earningsPence);
+  if (key === "hidden") return account.hidden ? "Hidden" : account.featured ? "Featured" : "Listed";
+  if (key === "tickets" || key === "reviews") return "—";
+  const value = account[key as keyof AccountSummary];
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (value === "" || value == null) return "—";
+  return String(value);
+}
+
+function Portrait({ name, src }: { name: string; src: string }) {
+  if (src.startsWith("https://")) return <img src={src} alt="" className="h-8 w-8 rounded-full object-cover" />;
+  return <span className="grid h-8 w-8 place-items-center rounded-full bg-lavender text-xs font-semibold text-primary">{initials(name)}</span>;
+}
+
+function valueOf(account: AccountSummary, key: string) {
+  if (!(key in account)) return "";
+  const value = account[key as keyof AccountSummary];
+  if (typeof value === "number") return value;
+  if (typeof value === "boolean") return value ? 1 : 0;
+  return String(value ?? "").toLowerCase();
+}
+
+function compare(a: string | number, b: string | number) {
+  if (typeof a === "number" && typeof b === "number") return a - b;
+  return String(a).localeCompare(String(b));
+}
+
+function downloadCsv(kind: Kind, rows: AccountSummary[]) {
+  const columns = kind === "user" ? userColumns : partnerColumns;
+  const lines = [columns.map((column) => column.label).join(",")];
+  for (const row of rows) lines.push(columns.map((column) => csv(plain(row, column.key))).join(","));
+  download(`settlingin-${kind}s.csv`, lines.join("\n"), "text/csv");
+}
+
+function downloadExcel(kind: Kind, rows: AccountSummary[]) {
+  const columns = kind === "user" ? userColumns : partnerColumns;
+  const head = columns.map((column) => `<th>${column.label}</th>`).join("");
+  const body = rows.map((row) => `<tr>${columns.map((column) => `<td>${plain(row, column.key)}</td>`).join("")}</tr>`).join("");
+  download(`settlingin-${kind}s.xls`, `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`, "application/vnd.ms-excel");
+}
+
+function plain(account: AccountSummary, key: string) {
+  if (key === "emailVerified") return account.emailVerified ? "Verified" : "Unverified";
+  if (key === "registeredAt" || key === "lastLogin") return adminWhen(String(account[key as keyof AccountSummary] ?? ""));
+  if (key === "earningsPence") return pounds(account.earningsPence);
+  if (key === "hidden") return account.hidden ? "Hidden" : account.featured ? "Featured" : "Listed";
+  if (key === "reviews" || key === "tickets") return "";
+  const value = account[key as keyof AccountSummary];
+  return value == null || value === "" ? "" : String(value);
+}
+
+function csv(value: string) {
+  return `"${value.replaceAll("\"", "\"\"")}"`;
+}
+
+function download(name: string, contents: string, type: string) {
+  const url = URL.createObjectURL(new Blob([contents], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
