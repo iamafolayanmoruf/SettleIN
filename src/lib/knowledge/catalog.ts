@@ -1,5 +1,6 @@
 import { bankAccountGuide, moneyTransferGuide } from "./banking";
 import { essentialDocumentsGuide } from "./essentials";
+import { drivingGuide } from "./driving";
 import { publicTransportGuide } from "./transport";
 import type { Guide } from "./types";
 
@@ -356,38 +357,7 @@ export const guides: Guide[] = [
       { href: "/contact", title: "Contact Support", body: "If you want the links gathered in one place." },
     ],
   },
-  {
-    slug: "driving-in-the-uk",
-    title: "Driving in the UK on a foreign licence",
-    excerpt: "The rules depend on the country that issued the licence. Read that page before you book lessons.",
-    category: "driving",
-    audiences: ["everyone", "worker", "family"],
-    minutes: 4,
-    updated: "2026-09-01",
-    author: team,
-    featured: false,
-    popular: false,
-    published: true,
-    keywords: ["driving", "licence", "lessons", "car"],
-    imageUrl: "",
-    sections: [
-      {
-        id: "licence",
-        title: "Before the first lesson",
-        paragraphs: ["You may be able to drive for a period on a foreign licence, or you may need to exchange it. The rule is the country that issued it, not a friend's experience. Read the GOV.UK page for that country."],
-        warning: "Do not pay a social-media instructor who will not show a registration. Lessons on SettlingIN show the price before you confirm.",
-        checklist: ["The GOV.UK page for your licence country.", "Insurance before you drive a car.", "A lesson booked only after you know you are allowed to drive."],
-      },
-    ],
-    faqs: [
-      { question: "Can SettlingIN tell me if my licence is valid?", answer: "No. That answer is on GOV.UK for the country that issued it." },
-    ],
-    services: [
-      { href: "/services#driving", title: "Find Driving Instructors", body: "A lesson with the price shown first." },
-      { href: "/services#assistants", title: "Personal Assistance", body: "Help with the errands around the theory test." },
-      { href: "/dashboard/assistant", title: "Ask SettlingAI", body: "Where the official licence page lives." },
-    ],
-  },
+  drivingGuide,
   {
     slug: "groceries",
     title: "A first grocery shop you can actually reach",
