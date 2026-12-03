@@ -1,6 +1,7 @@
 import { bankAccountGuide, moneyTransferGuide } from "./banking";
 import { essentialDocumentsGuide } from "./essentials";
 import { drivingGuide } from "./driving";
+import { taxGuide } from "./tax";
 import { publicTransportGuide } from "./transport";
 import type { Guide } from "./types";
 
@@ -285,38 +286,7 @@ export const guides: Guide[] = [
       { href: "/dashboard/assistant", title: "Ask SettlingAI", body: "A plain explanation, not a decision on your case." },
     ],
   },
-  {
-    slug: "tax-code",
-    title: "The tax code on your first payslip",
-    excerpt: "1257L is common. Yours can differ. HMRC can see the record. A forum cannot.",
-    category: "government",
-    audiences: ["worker"],
-    minutes: 5,
-    updated: "2026-08-11",
-    author: team,
-    featured: false,
-    popular: true,
-    published: true,
-    keywords: ["tax", "paye", "1257l", "hmrc", "payslip"],
-    imageUrl: "",
-    sections: [
-      {
-        id: "paye",
-        title: "PAYE in one page",
-        paragraphs: ["If you are an employee, tax and National Insurance are usually deducted through PAYE. They are different charges. The tax code tells your employer how much tax-free allowance to apply. 1257L is common because it tracks the standard allowance."],
-        tip: "An emergency code is not an accusation. It often means HMRC does not have your details yet. Check your Personal Tax Account.",
-        warning: "This is not tax advice. A figure on your own record belongs with HMRC or an accountant.",
-      },
-    ],
-    faqs: [
-      { question: "Is National Insurance the same as income tax?", answer: "No. Both can leave a payslip. They are different charges." },
-    ],
-    services: [
-      { href: "https://www.gov.uk/personal-tax-account", title: "Personal Tax Account", body: "The official place to see your code." },
-      { href: "/knowledge/finding-work", title: "Finding work", body: "Right to work, before the first payslip." },
-      { href: "/contact", title: "Contact Support", body: "If you want a person to point you at the official page." },
-    ],
-  },
+  taxGuide,
   publicTransportGuide,
   {
     slug: "register-with-a-gp",
