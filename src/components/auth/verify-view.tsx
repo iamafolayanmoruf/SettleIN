@@ -6,6 +6,7 @@ import { Logo } from "@/components/marketing/logo";
 import { ThemeToggle } from "@/components/marketing/theme";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { changePendingEmail, currentAccount, pathAfterConfirmation, pendingEmail, resendVerification } from "@/lib/auth/client";
+import { safeReturnPath } from "@/lib/auth/return-path";
 import { useSearchParams } from "next/navigation";
 import { changeEmailSchema } from "@/lib/auth/schema";
 import { EmailArtwork } from "./artwork";
@@ -28,7 +29,7 @@ export function VerifyEmailView() {
     async function look() {
       const account = await currentAccount();
       if (stopped || !account?.emailVerified) return;
-      setConfirmedNext(pathAfterConfirmation(account));
+      setConfirmedNext(safeReturnPath(search.get("next")) ?? pathAfterConfirmation(account));
     }
     void look();
     const timer = window.setInterval(() => void look(), 2000);
@@ -38,7 +39,7 @@ export function VerifyEmailView() {
       window.clearInterval(timer);
       window.removeEventListener("focus", look);
     };
-  }, []);
+  }, [search]);
 
   useEffect(() => {
     const current = pendingEmail();

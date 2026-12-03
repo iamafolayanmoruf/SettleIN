@@ -1,6 +1,6 @@
 import type { AccountType } from "./types";
 
-const individualPrefixes = ["/accommodation", "/recruitment", "/airport-pickup", "/services", "/download", "/get-started", "/features"];
+const individualPrefixes = ["/accommodation", "/recruitment", "/airport-pickup", "/assistance", "/services", "/download", "/get-started", "/features"];
 
 const individualDashboard = new Set(["bookings", "accommodation", "career", "checklist", "services", "assistant"]);
 const partnerDashboard = new Set(["requests", "earnings", "calendar", "reviews", "verification", "payouts"]);

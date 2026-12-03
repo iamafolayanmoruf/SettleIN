@@ -222,7 +222,7 @@ export function GuideReader({ guide, related }: { guide: Guide; related: Guide[]
           {(guide.closing?.actions ?? [
             { href: "/contact", label: "Contact SettlingIN Support" },
             { href: "/dashboard/assistant", label: "Chat with SettlingAI" },
-            { href: "/services#assistants", label: "Book a Personal Assistant" },
+            { href: "/assistance", label: "Book a Personal Assistant" },
             { href: "/contact", label: "Request a Callback" },
           ]).map((action, index) => (
             <Link key={action.label} href={action.href} className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${index === 0 ? "bg-primary text-primary-foreground" : "border border-border"}`}>{action.label}</Link>

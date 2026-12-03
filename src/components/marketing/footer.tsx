@@ -12,7 +12,7 @@ const columns = [
       ["/airport-pickup", "Airport Pickup"],
       ["/accommodation", "Accommodation"],
       ["/recruitment", "Job Support"],
-      ["/services#assistants", "Personal Assistance"],
+      ["/assistance", "Personal Assistance"],
     ],
   },
   {

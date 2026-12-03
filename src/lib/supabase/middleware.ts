@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { audienceRedirect } from "@/lib/auth/audience";
+import { safeReturnPath } from "@/lib/auth/return-path";
 import type { AccountType } from "@/lib/auth/types";
 
 export async function updateSession(request: NextRequest) {
@@ -27,7 +28,7 @@ export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const verified = Boolean(user?.email_confirmed_at);
   const accountType = user ? await accountKind(supabase, user) : null;
-  const isProtected = path.startsWith("/dashboard") || path.startsWith("/accommodation") || path.startsWith("/recruitment");
+  const isProtected = path.startsWith("/dashboard") || path.startsWith("/accommodation") || path.startsWith("/recruitment") || path.startsWith("/airport-pickup") || path.startsWith("/assistance");
   const isAuthPage = path === "/login" || path === "/create-account";
 
   if (isProtected && !user) {
@@ -41,12 +42,15 @@ export async function updateSession(request: NextRequest) {
     const next = request.nextUrl.clone();
     next.pathname = "/verify-email";
     next.search = "";
+    next.searchParams.set("next", path);
     return NextResponse.redirect(next);
   }
   if (isAuthPage && user) {
+    const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
     const next = request.nextUrl.clone();
-    next.pathname = verified ? "/dashboard" : "/verify-email";
+    next.pathname = verified ? (requested ?? "/dashboard") : "/verify-email";
     next.search = "";
+    if (!verified && requested) next.searchParams.set("next", requested);
     return NextResponse.redirect(next);
   }
   if (verified && accountType) {

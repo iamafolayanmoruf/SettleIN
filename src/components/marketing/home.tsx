@@ -21,7 +21,7 @@ const help = [
   { href: "/recruitment", icon: Briefcase, title: "Job Support", body: "Discover trusted recruitment agencies." },
   { href: "/knowledge/opening-a-bank-account", icon: Landmark, title: "Banking Guide", body: "Learn how to open a UK bank account." },
   { href: "/dashboard/assistant", icon: Bot, title: "SettlingAI", body: "Get instant answers about life in the UK." },
-  { href: "/services#assistants", icon: UserRound, title: "Personal Assistance", body: "Book a local assistant to help you settle in." },
+  { href: "/assistance", icon: UserRound, title: "Personal Assistance", body: "Book a local assistant to help you settle in." },
 ];
 
 const journey = [

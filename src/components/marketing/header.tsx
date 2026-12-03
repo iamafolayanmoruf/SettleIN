@@ -22,9 +22,8 @@ const serviceLinks = [
   ["/airport-pickup", "Airport Pickup"],
   ["/accommodation", "Accommodation"],
   ["/recruitment", "Job Support"],
-  ["/knowledge/opening-a-bank-account", "Banking Guide"],
   ["/dashboard/assistant", "SettlingAI"],
-  ["/services#assistants", "Personal Assistance"],
+  ["/assistance", "Personal Assistance"],
 ] as const;
 
 export function SiteHeader() {

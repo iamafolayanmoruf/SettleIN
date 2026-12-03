@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { safeReturnPath } from "@/lib/auth/return-path";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 const otpTypes: EmailOtpType[] = ["signup", "invite", "magiclink", "recovery", "email_change", "email"];
@@ -50,6 +51,7 @@ export async function finishAuthCallback(request: Request) {
   const { data: profile } = await supabase.from("profiles").select("account_type, onboarding_complete").eq("id", user.id).maybeSingle();
   const accountType = profile?.account_type === "partner" || metadata.account_type === "partner" ? "partner" : "individual";
   const ready = accountType === "partner" || profile?.onboarding_complete === true;
-  const next = ready ? "/dashboard" : "/get-started";
+  const requested = accountType === "individual" ? safeReturnPath(text("return_to")) : null;
+  const next = requested ?? (ready ? "/dashboard" : "/get-started");
   return NextResponse.redirect(`${origin}/email-confirmed?next=${encodeURIComponent(next)}`);
 }

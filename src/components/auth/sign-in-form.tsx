@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { currentAccount, signIn } from "@/lib/auth/client";
+import { currentAccount, rememberReturnPath, signIn } from "@/lib/auth/client";
+import { safeReturnPath } from "@/lib/auth/return-path";
 import { fieldErrors, signInSchema } from "@/lib/auth/schema";
 import { FieldLabel, FieldMessage, PasswordField, textFieldClass } from "./fields";
 import { SocialSignIn } from "./social";
@@ -13,7 +14,7 @@ import { SocialSignIn } from "./social";
 export function SignInForm() {
   const router = useRouter();
   const search = useSearchParams();
-  const next = search.get("next") || "/dashboard";
+  const next = safeReturnPath(search.get("next")) || "/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -22,10 +23,11 @@ export function SignInForm() {
   const [formError, setFormError] = useState("");
 
   useEffect(() => {
+    rememberReturnPath(search.get("next"));
     void currentAccount().then((account) => {
-      if (account) router.replace("/dashboard");
+      if (account?.emailVerified) router.replace(next);
     });
-  }, [router]);
+  }, [next, router, search]);
 
   const parsed = signInSchema.safeParse({ email, password });
   const errors = parsed.success ? {} : fieldErrors(parsed.error);
@@ -40,14 +42,14 @@ export function SignInForm() {
     setPending(false);
     if (!result.ok) {
       if (result.code === "unverified") {
-        router.push("/verify-email");
+        router.push(next === "/dashboard" ? "/verify-email" : `/verify-email?next=${encodeURIComponent(next)}`);
         return;
       }
       setFormError(result.message);
       return;
     }
-    const destination = next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
-    router.push(destination);
+    rememberReturnPath(null);
+    router.push(next);
   }
 
   return (
@@ -102,7 +104,7 @@ export function SignInForm() {
       <SocialSignIn />
       <p className="mt-6 text-center text-sm text-muted">
         New to SettlingIN?{" "}
-        <Link href="/create-account" className="font-semibold text-primary">
+        <Link href={next === "/dashboard" ? "/create-account" : `/create-account?next=${encodeURIComponent(next)}`} className="font-semibold text-primary">
           Create an account
         </Link>
       </p>

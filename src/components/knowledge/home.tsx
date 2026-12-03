@@ -83,7 +83,7 @@ export function KnowledgeHome({ guides, initialQuery = "", initialCategory = "",
         <div className="flex flex-wrap gap-2">
           <Quick href="/dashboard/assistant" icon={Sparkles} label="Ask SettlingAI" />
           <Quick href="/contact" icon={LifeBuoy} label="Contact Support" />
-          <Quick href="/services#assistants" icon={UserRound} label="Book Personal Assistance" />
+          <Quick href="/assistance" icon={UserRound} label="Book Personal Assistance" />
         </div>
       </header>
 

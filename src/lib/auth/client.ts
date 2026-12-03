@@ -1,9 +1,23 @@
 import { findCountry } from "./countries";
+import { safeReturnPath } from "./return-path";
 import type { RegisterInput } from "./schema";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { AccountProfile, AccountType, AuthResult, SocialProvider } from "./types";
 
 const PENDING_KEY = "settlingin.pendingEmail";
+const RETURN_KEY = "settlingin.returnTo";
+
+export function rememberReturnPath(value: string | null | undefined) {
+  if (typeof window === "undefined") return;
+  const path = safeReturnPath(value);
+  if (path) window.sessionStorage.setItem(RETURN_KEY, path);
+  else window.sessionStorage.removeItem(RETURN_KEY);
+}
+
+export function storedReturnPath() {
+  if (typeof window === "undefined") return null;
+  return safeReturnPath(window.sessionStorage.getItem(RETURN_KEY));
+}
 
 type ProfileRow = {
   id: string;
@@ -73,7 +87,7 @@ export async function currentAccount(): Promise<AccountProfile | null> {
 
 export async function createAccount(
   input: RegisterInput,
-  extras?: { accountType?: "individual" | "partner"; partnerRole?: string },
+  extras?: { accountType?: "individual" | "partner"; partnerRole?: string; returnTo?: string | null },
 ): Promise<AuthResult & { verified?: boolean }> {
   const supabase = getSupabase();
   if (!supabase || !isSupabaseConfigured()) return { ok: false, message: missing, code: "invalid" };
@@ -96,6 +110,7 @@ export async function createAccount(
         marketing: input.marketing,
         account_type: accountType,
         partner_role: partnerRole,
+        return_to: accountType === "individual" ? safeReturnPath(extras?.returnTo) ?? "" : "",
       },
     },
   });

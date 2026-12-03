@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { createAccount, currentAccount } from "@/lib/auth/client";
+import { createAccount, currentAccount, rememberReturnPath } from "@/lib/auth/client";
+import { safeReturnPath } from "@/lib/auth/return-path";
 import { detectCountryIso } from "@/lib/auth/countries";
 import { fieldErrors, registerSchema, type RegisterInput } from "@/lib/auth/schema";
 import { FieldLabel, FieldMessage, PasswordField, PhoneField, textFieldClass } from "./fields";
@@ -29,6 +30,7 @@ const empty: RegisterInput = {
 export function RegisterForm() {
   const router = useRouter();
   const search = useSearchParams();
+  const returnTo = safeReturnPath(search.get("next"));
   const [accountType, setAccountType] = useState<"individual" | "partner">(search.get("type") === "partner" ? "partner" : "individual");
   const [partnerRole, setPartnerRole] = useState("Driver");
   const [values, setValues] = useState<RegisterInput>(empty);
@@ -38,11 +40,12 @@ export function RegisterForm() {
   const [formError, setFormError] = useState("");
 
   useEffect(() => {
+    rememberReturnPath(returnTo);
     setValues((current) => ({ ...current, countryIso: detectCountryIso() }));
     void currentAccount().then((account) => {
-      if (account) router.replace("/dashboard");
+      if (account?.emailVerified) router.replace(returnTo ?? "/dashboard");
     });
-  }, [router]);
+  }, [returnTo, router]);
 
   const parsed = registerSchema.safeParse(values);
   const errors = parsed.success ? {} : fieldErrors(parsed.error);
@@ -60,13 +63,19 @@ export function RegisterForm() {
     const result = registerSchema.safeParse(values);
     if (!result.success) return;
     setPending(true);
-    const created = await createAccount(result.data, { accountType, partnerRole });
+    const created = await createAccount(result.data, { accountType, partnerRole, returnTo });
     setPending(false);
     if (!created.ok) {
       setFormError(created.message);
       return;
     }
-    router.push(created.verified ? (accountType === "partner" ? "/dashboard" : "/get-started") : "/verify-email");
+    const afterVerify = returnTo ? `/verify-email?next=${encodeURIComponent(returnTo)}` : "/verify-email";
+    if (!created.verified) {
+      router.push(afterVerify);
+      return;
+    }
+    rememberReturnPath(null);
+    router.push(accountType === "partner" ? "/dashboard" : (returnTo ?? "/get-started"));
   }
 
   return (
@@ -237,7 +246,7 @@ export function RegisterForm() {
       <SocialSignIn />
       <p className="mt-6 text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-primary">
+        <Link href={returnTo ? `/login?next=${encodeURIComponent(returnTo)}` : "/login"} className="font-semibold text-primary">
           Sign in
         </Link>
       </p>
