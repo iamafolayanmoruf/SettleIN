@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type Row = { userId: string; name: string; category: string; status: string; submittedAt: string; reviewNote: string };
@@ -72,7 +73,7 @@ export function VerificationDesk() {
               <tr key={row.userId} className="border-t border-border">
                 <td className="px-4 py-3 font-semibold">{row.name}</td>
                 <td>{row.category}</td>
-                <td>{row.status.replaceAll("_", " ")}</td>
+                <td>{statusWord(row.status)}</td>
                 <td>{row.submittedAt ? row.submittedAt.slice(0, 16).replace("T", " ") : "—"}</td>
                 <td className="px-4"><button type="button" className="font-semibold text-primary" onClick={() => void open(row.userId)}>Review</button></td>
               </tr>
@@ -82,8 +83,10 @@ export function VerificationDesk() {
       </div>
       {detail ? (
         <section className="grid gap-4 rounded-[1.5rem] border border-border bg-surface p-5">
-          <h2 className="text-xl font-semibold">{detail.category} · {detail.status.replaceAll("_", " ")}</h2>
+          <h2 className="text-xl font-semibold">{detail.category} · {statusWord(detail.status)}</h2>
+          {detail.status === "approved" ? <p className="rounded-2xl bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground">Approved. The submitted documents are saved on this partner profile.</p> : null}
           <ApplicationText detail={detail} />
+          <PartnerActions userId={detail.userId} status={detail.status} />
           <div className="grid gap-3 sm:grid-cols-2">
             {detail.documents.map((document) => (
               <article key={`${document.path}-${document.fileName}`} className="rounded-2xl border border-border p-3">
@@ -105,6 +108,45 @@ export function VerificationDesk() {
         </section>
       ) : null}
       {zoom ? <button type="button" className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-6" onClick={() => setZoom("")}><img src={zoom} alt="" className="max-h-[90vh] max-w-[90vw] object-contain" /></button> : null}
+    </div>
+  );
+}
+
+function statusWord(status: string) {
+  if (status === "approved") return "Approved";
+  if (status === "pending") return "Pending";
+  if (status === "rejected") return "Rejected";
+  if (status === "more_info") return "More information requested";
+  if (status === "not_submitted") return "Not submitted";
+  return "Draft";
+}
+
+function PartnerActions({ userId, status }: { userId: string; status: string }) {
+  const [message, setMessage] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function run(action: "suspend" | "ban" | "activate") {
+    const label = action === "ban" ? "Ban this partner?" : action === "suspend" ? "Suspend this partner?" : "Reactivate this partner?";
+    if (!window.confirm(label)) return;
+    setPending(true);
+    const response = await fetch("/api/admin/accounts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, userId }),
+    });
+    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    setPending(false);
+    setMessage(body?.message || (response.ok ? "Updated." : "That action failed."));
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Link href={`/admin/partners/${userId}`} className="inline-flex min-h-11 items-center rounded-full bg-card px-4 text-sm font-semibold">Open profile</Link>
+      {status === "approved" ? <span className="inline-flex min-h-11 items-center rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground">Approved</span> : null}
+      <button type="button" disabled={pending} onClick={() => void run("suspend")} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold">Suspend</button>
+      <button type="button" disabled={pending} onClick={() => void run("ban")} className="min-h-11 rounded-full bg-danger px-4 text-sm font-semibold text-white">Ban</button>
+      <button type="button" disabled={pending} onClick={() => void run("activate")} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold">Reactivate</button>
+      {message ? <p className="text-sm font-semibold">{message}</p> : null}
     </div>
   );
 }

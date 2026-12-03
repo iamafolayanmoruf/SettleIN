@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { AccountSummary } from "@/lib/admin/accounts";
 import { adminWhen, initials, pounds } from "@/lib/admin/format";
+import { partnerCategories } from "@/lib/partner/model";
 
 type Kind = "user" | "partner";
 
@@ -167,6 +168,7 @@ const partnerColumns = [
   { key: "verification", label: "Verification" },
   { key: "hidden", label: "Listing" },
   { key: "status", label: "Status" },
+  { key: "actions", label: "Actions" },
 ];
 
 function cell(kind: Kind, account: AccountSummary, key: string) {
@@ -180,6 +182,10 @@ function cell(kind: Kind, account: AccountSummary, key: string) {
       </Link>
     );
   }
+  if (key === "actions" && kind === "partner") return <PartnerActions account={account} />;
+  if (key === "partnerRole") return roleLabel(account.partnerRole);
+  if (key === "verification") return verificationWord(account.verification);
+  if (key === "status") return statusWord(account.status);
   if (key === "emailVerified") return account.emailVerified ? "Verified" : "Unverified";
   if (key === "registeredAt" || key === "lastLogin") return adminWhen(String(account[key as keyof AccountSummary] ?? ""));
   if (key === "earningsPence") return pounds(account.earningsPence);
@@ -189,6 +195,54 @@ function cell(kind: Kind, account: AccountSummary, key: string) {
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (value === "" || value == null) return "—";
   return String(value);
+}
+
+function verificationWord(value: string) {
+  if (value === "approved") return "Approved";
+  if (value === "pending") return "Pending";
+  if (value === "rejected") return "Rejected";
+  if (value === "more_info") return "More information";
+  return "Not submitted";
+}
+
+function statusWord(value: string) {
+  if (value === "suspended") return "Suspended";
+  if (value === "banned") return "Banned";
+  return "Active";
+}
+
+function roleLabel(role: string) {
+  return partnerCategories.find((item) => item.id === role)?.label || role || "—";
+}
+
+function PartnerActions({ account }: { account: AccountSummary }) {
+  const [message, setMessage] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function run(action: "suspend" | "ban" | "activate") {
+    const label = action === "ban" ? `Ban ${account.name}?` : action === "suspend" ? `Suspend ${account.name}?` : `Reactivate ${account.name}?`;
+    if (!window.confirm(label)) return;
+    setPending(true);
+    const response = await fetch("/api/admin/accounts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, userId: account.id, email: account.email }),
+    });
+    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    setPending(false);
+    setMessage(body?.message || (response.ok ? "Updated." : "That action failed."));
+  }
+
+  return (
+    <div className="grid min-w-44 gap-1">
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/admin/partners/${account.id}`} className="font-semibold text-primary">Open</Link>
+        {account.status === "active" ? <button type="button" className="font-semibold text-primary" disabled={pending} onClick={() => void run("suspend")}>Suspend</button> : <button type="button" className="font-semibold text-primary" disabled={pending} onClick={() => void run("activate")}>Reactivate</button>}
+        {account.status !== "banned" ? <button type="button" className="font-semibold text-danger" disabled={pending} onClick={() => void run("ban")}>Ban</button> : null}
+      </div>
+      {message ? <p className="max-w-48 text-xs leading-5 text-muted">{message}</p> : null}
+    </div>
+  );
 }
 
 function Portrait({ name, src }: { name: string; src: string }) {
@@ -228,7 +282,10 @@ function plain(account: AccountSummary, key: string) {
   if (key === "registeredAt" || key === "lastLogin") return adminWhen(String(account[key as keyof AccountSummary] ?? ""));
   if (key === "earningsPence") return pounds(account.earningsPence);
   if (key === "hidden") return account.hidden ? "Hidden" : account.featured ? "Featured" : "Listed";
-  if (key === "reviews" || key === "tickets") return "";
+  if (key === "reviews" || key === "tickets" || key === "actions") return "";
+  if (key === "verification") return verificationWord(account.verification);
+  if (key === "status") return statusWord(account.status);
+  if (key === "partnerRole") return roleLabel(account.partnerRole);
   const value = account[key as keyof AccountSummary];
   return value == null || value === "" ? "" : String(value);
 }

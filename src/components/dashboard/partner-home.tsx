@@ -96,14 +96,22 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
         </div>
         <div className="rounded-[1.75rem] border border-border bg-surface p-6">
           <h2 className="text-xl font-semibold">Verification</h2>
-          <p className="mt-4 text-4xl font-semibold tracking-tight">{progress}%</p>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-card">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
-          </div>
-          <p className="mt-3 text-sm text-muted">Licence, DBS, vehicle picture, National Insurance, and the areas you cover.</p>
-          <Link href="/dashboard/verification" className="mt-4 inline-flex text-sm font-semibold text-primary">
-            Continue verification
-          </Link>
+          {account.verificationStatus === "approved" ? (
+            <>
+              <p className="mt-4 text-4xl font-semibold tracking-tight">Approved</p>
+              <p className="mt-3 text-sm text-muted">Your documents are saved on your profile.</p>
+              <Link href="/dashboard/profile" className="mt-4 inline-flex text-sm font-semibold text-primary">View profile</Link>
+            </>
+          ) : (
+            <>
+              <p className="mt-4 text-4xl font-semibold tracking-tight">{progress}%</p>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-card">
+                <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
+              </div>
+              <p className="mt-3 text-sm text-muted">Licence, DBS, vehicle picture, National Insurance, and the areas you cover.</p>
+              <Link href="/dashboard/verification" className="mt-4 inline-flex text-sm font-semibold text-primary">Continue verification</Link>
+            </>
+          )}
         </div>
       </section>
 

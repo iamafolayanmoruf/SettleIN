@@ -100,6 +100,7 @@ export async function POST(request: Request) {
   }
   const reviewed = await supabase.rpc("review_partner_application", { account: userId, decision, note: body?.note ?? "" });
   if (reviewed.error) return Response.json({ message: reviewed.error.message }, { status: 500 });
+  if (decision === "approved") await saveApprovedPhoto(supabase, userId);
   const email = typeof reviewed.data === "string" ? reviewed.data : "";
   const subject = decision === "approved" ? "Your SettlingIN partner application is approved" : decision === "rejected" ? "Your SettlingIN partner application was not approved" : decision === "more_info" ? "SettlingIN needs more information" : "";
   const message = decision === "approved"
@@ -110,5 +111,25 @@ export async function POST(request: Request) {
         ? `We need more information before a decision. ${body?.note ?? ""}`
         : "";
   if (email && subject) await sendPartnerMail(email, subject, message);
-  return Response.json({ ok: true, message: decision === "note" ? "Internal note saved." : "The partner has been updated and notified." });
+  const saved = decision === "approved"
+    ? "Approved. The documents are saved on the partner profile."
+    : decision === "note"
+      ? "Internal note saved."
+      : "The partner has been updated and notified.";
+  return Response.json({ ok: true, message: saved });
+}
+
+async function saveApprovedPhoto(supabase: NonNullable<Awaited<ReturnType<typeof adminClient>>>, userId: string) {
+  const { data } = await supabase.from("partner_applications").select("payload").eq("user_id", userId).maybeSingle();
+  const payload = data?.payload as { identity?: { selfie?: { path?: string } } } | null;
+  const path = payload?.identity?.selfie?.path ?? "";
+  if (!/\.(jpe?g|png|webp)$/i.test(path)) return;
+  const downloaded = await supabase.storage.from("driver-documents").download(path);
+  if (downloaded.error || !downloaded.data) return;
+  const ext = path.split(".").pop()?.toLowerCase() || "jpg";
+  const dest = `${userId}/avatar.${ext}`;
+  const uploaded = await supabase.storage.from("profile-photos").upload(dest, downloaded.data, { upsert: true, contentType: downloaded.data.type || "image/jpeg" });
+  if (uploaded.error) return;
+  const { data: pub } = supabase.storage.from("profile-photos").getPublicUrl(dest);
+  await supabase.from("profiles").update({ avatar_url: `${pub.publicUrl}?v=${Date.now()}` }).eq("id", userId);
 }

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/marketing/theme";
 import type { AccountProfile } from "@/lib/auth/types";
 import { changePassword, deleteAccount, signOut, updateAccount } from "@/lib/auth/client";
-import { uploadProfilePhoto } from "@/lib/auth/driver-files";
+import { loadDriverDocuments, uploadProfilePhoto } from "@/lib/auth/driver-files";
 import { useRouter } from "next/navigation";
 import { SettlingAssistant } from "@/components/assistant/chat";
 import { DriverVerification } from "@/components/dashboard/driver-verification";
@@ -402,7 +402,8 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
             <label className="grid gap-1 text-sm font-medium">Areas you cover<input className="min-h-12 rounded-2xl border border-border bg-background px-4" value={areas} onChange={(event) => setAreas(event.target.value)} placeholder="Stratford, Canary Wharf" /></label>
           </>
         ) : null}
-        <p className="text-sm text-muted">Email {account.email} · {account.emailVerified ? "Verified" : "Not verified yet"}</p>
+        <p className="text-sm text-muted">Email {account.email} · {account.emailVerified ? "Verified" : "Not verified yet"}{account.accountType === "partner" && account.verificationStatus === "approved" ? " · Approved" : ""}</p>
+        {account.accountType === "partner" ? <SavedDocuments userId={account.id} /> : null}
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={marketing} onChange={(event) => setMarketing(event.target.checked)} />Email me relocation updates</label>
         <button type="submit" disabled={pending === "profile"} className="min-h-12 w-fit rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{pending === "profile" ? "Saving…" : "Save profile"}</button>
       </form>
@@ -422,6 +423,28 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={confirmDelete} onChange={(event) => setConfirmDelete(event.target.checked)} />I want this account deleted</label>
         <button type="submit" disabled={pending === "delete"} className="min-h-12 w-fit rounded-full bg-danger px-5 text-sm font-semibold text-white">{pending === "delete" ? "Deleting…" : "Delete account"}</button>
       </form>
+    </div>
+  );
+}
+
+function SavedDocuments({ userId }: { userId: string }) {
+  const [rows, setRows] = useState<{ kind: string; fileName: string; previewUrl: string; status: string }[]>([]);
+  useEffect(() => {
+    void loadDriverDocuments(userId).then(setRows);
+  }, [userId]);
+  if (rows.length === 0) return null;
+  return (
+    <div className="grid gap-3">
+      <h3 className="text-base font-semibold">Documents</h3>
+      <ul className="grid gap-3">
+        {rows.map((row) => (
+          <li key={`${row.kind}-${row.fileName}`} className="rounded-2xl border border-border bg-background px-4 py-3">
+            <p className="text-sm font-semibold">{row.kind}</p>
+            <p className="text-sm text-muted">{row.fileName} · {row.status}</p>
+            {row.previewUrl && !row.fileName.toLowerCase().endsWith(".pdf") ? <img src={row.previewUrl} alt="" className="mt-2 h-28 w-full rounded-xl object-cover" /> : null}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -229,7 +229,7 @@ function Files({ account }: { account: AccountDossier }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-semibold">{document.kind}</p>
-                    <p className="text-sm text-muted">{document.fileName} · {document.status} · {adminWhen(document.createdAt)}</p>
+                    <p className="text-sm text-muted">{document.fileName} · {document.status === "approved" ? "Approved" : document.status === "rejected" ? "Rejected" : "Pending"} · {adminWhen(document.createdAt)}</p>
                   </div>
                   {document.fileUrl.startsWith("https://") ? <a href={document.fileUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary">Open</a> : null}
                 </div>

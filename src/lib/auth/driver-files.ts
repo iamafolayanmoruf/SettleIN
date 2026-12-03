@@ -65,12 +65,13 @@ export async function uploadDriverDocument(userId: string, kind: string, file: F
 
 export async function loadDriverDocuments(userId: string) {
   const supabase = getSupabase();
-  if (!supabase) return [] as { kind: string; fileName: string; previewUrl: string }[];
-  const { data } = await supabase.from("account_documents").select("kind, file_name, file_url").eq("account_id", userId);
+  if (!supabase) return [] as { kind: string; fileName: string; previewUrl: string; status: string }[];
+  const { data } = await supabase.from("account_documents").select("kind, file_name, file_url, status").eq("account_id", userId);
   const rows = data ?? [];
   return Promise.all(rows.map(async (row) => {
     const path = String(row.file_url ?? "");
-    const signed = path ? await supabase.storage.from("driver-documents").createSignedUrl(path, 60 * 30) : null;
-    return { kind: String(row.kind), fileName: String(row.file_name ?? ""), previewUrl: signed?.data?.signedUrl ?? "" };
+    const signed = path.startsWith("http") ? { data: { signedUrl: path } } : path ? await supabase.storage.from("driver-documents").createSignedUrl(path, 60 * 30) : null;
+    const status = String(row.status ?? "pending");
+    return { kind: String(row.kind), fileName: String(row.file_name ?? ""), previewUrl: signed?.data?.signedUrl ?? "", status: status === "approved" ? "Approved" : status === "rejected" ? "Rejected" : "Pending" };
   }));
 }
