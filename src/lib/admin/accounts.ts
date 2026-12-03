@@ -154,6 +154,15 @@ export type AccountDossier = {
 
 type ProfileRow = Record<string, unknown>;
 
+function directoryRows(data: unknown): ProfileRow[] {
+  try {
+    const parsed = typeof data === "string" ? JSON.parse(data) as unknown : data;
+    return Array.isArray(parsed) ? parsed as ProfileRow[] : [];
+  } catch {
+    return [];
+  }
+}
+
 const done = new Set(["completed", "picked_up"]);
 
 export async function loadAccountSummaries(): Promise<{ connected: boolean; accounts: AccountSummary[] }> {
@@ -216,8 +225,6 @@ export async function loadAccountSummaries(): Promise<{ connected: boolean; acco
 async function sessionSummaries(): Promise<{ connected: boolean; accounts: AccountSummary[] }> {
   const supabase = await createSupabaseServer();
   if (!supabase) return { connected: false, accounts: [] };
-  const allowed = await supabase.rpc("is_dashboard_admin");
-  if (allowed.data !== true) return { connected: false, accounts: [] };
   const [directory, accommodation, threads, careers, assistance, bookings] = await Promise.all([
     supabase.rpc("admin_account_directory"),
     supabase.from("accommodation_requests").select("user_id, status, email"),
@@ -226,7 +233,11 @@ async function sessionSummaries(): Promise<{ connected: boolean; accounts: Accou
     listAllAssistanceRequests().catch(() => []),
     listBookings().catch(() => []),
   ]);
-  const rows = Array.isArray(directory.data) ? directory.data as ProfileRow[] : [];
+  const rows = directoryRows(directory.data);
+  if (directory.error || rows.length === 0) {
+    const allowed = await supabase.rpc("is_dashboard_admin");
+    if (allowed.data !== true) return { connected: false, accounts: [] };
+  }
   const requests = new Map<string, { total: number; completed: number }>();
   const add = (id: string, status: string) => {
     if (!id) return;

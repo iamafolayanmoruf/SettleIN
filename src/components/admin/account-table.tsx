@@ -9,7 +9,7 @@ type Kind = "user" | "partner";
 
 const pageSize = 20;
 
-export function AccountTable({ kind, connected, accounts }: { kind: Kind; connected: boolean; accounts: AccountSummary[] }) {
+export function AccountTable({ kind, connected, accounts, statusLabel }: { kind: Kind; connected: boolean; accounts: AccountSummary[]; statusLabel?: string }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [verified, setVerified] = useState("all");
@@ -49,7 +49,7 @@ export function AccountTable({ kind, connected, accounts }: { kind: Kind; connec
         <div>
           <h1 className="text-3xl font-semibold tracking-[-0.04em]">{kind === "user" ? "Users" : "Partners"}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-            {connected ? `${accounts.length} ${kind === "user" ? "member" : "partner"} accounts on the platform.` : "Connect the Supabase service role to load accounts. This desk does not invent people."}
+            {statusLabel ?? (connected ? `${accounts.length} ${kind === "user" ? "member" : "partner"} accounts on the platform.` : "Loading accounts…")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
