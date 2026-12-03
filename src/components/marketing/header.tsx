@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 const links = [
   { href: "/", label: "Home" },
   { href: "/services", label: "Services", menu: true },
-  { href: "/knowledge", label: "Knowledge Centre" },
   { href: "/partner", label: "Partners", partners: true },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
@@ -98,7 +97,7 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <button type="button" aria-label="Search the Knowledge Centre" className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface/80" onClick={() => setSearchOpen(true)}>
+          <button type="button" aria-label="Search guides" className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface/80" onClick={() => setSearchOpen(true)}>
             <Search className="h-4 w-4" />
           </button>
           {account === null ? (

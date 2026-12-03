@@ -6,7 +6,7 @@ import { pageMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Knowledge Centre",
+  title: "Guides",
   description: "Search practical guides for settling in the UK: arrival, housing, work, banking, healthcare, transport, and the official pages behind them.",
   path: "/knowledge",
 });

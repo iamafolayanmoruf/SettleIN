@@ -12,7 +12,6 @@ const columns = [
       ["/airport-pickup", "Airport Pickup"],
       ["/accommodation", "Accommodation"],
       ["/recruitment", "Job Support"],
-      ["/knowledge", "Knowledge Centre"],
       ["/services#assistants", "Personal Assistance"],
     ],
   },

@@ -67,12 +67,11 @@ export function KnowledgeHome({ guides, initialQuery = "", initialCategory = "",
       <header className="grid gap-6">
         {embedded ? null : (
           <>
-            <p className="text-sm font-semibold text-primary">Knowledge Centre</p>
             <h1 className="max-w-3xl text-4xl font-semibold tracking-[-0.045em] text-balance sm:text-5xl">Everything you need to settle in the UK, in one place.</h1>
           </>
         )}
         <label className="relative block">
-          <span className="sr-only">Search the Knowledge Centre</span>
+          <span className="sr-only">Search guides</span>
           <Search className="pointer-events-none absolute top-1/2 left-5 h-5 w-5 -translate-y-1/2 text-muted" aria-hidden="true" />
           <input
             value={query}
@@ -91,7 +90,7 @@ export function KnowledgeHome({ guides, initialQuery = "", initialCategory = "",
       {filtering ? (
         <section aria-live="polite">
           <h2 className="text-2xl font-semibold tracking-[-0.03em]">{results.length} {results.length === 1 ? "guide" : "guides"}{category ? ` in ${categoryTitle(category as Guide["category"])}` : ""}</h2>
-          <GuideGrid guides={results} empty="Nothing in the centre matches that yet. Try a city task, such as GP, bank, or deposit." />
+          <GuideGrid guides={results} empty="Nothing matches that yet. Try a city task, such as GP, bank, or deposit." />
         </section>
       ) : null}
 
