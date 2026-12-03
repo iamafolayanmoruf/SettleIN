@@ -23,6 +23,7 @@ type Row = {
   university: string;
   pets: "yes" | "no";
   parking: "yes" | "no";
+  roommate: "yes" | "no";
   notes: string;
   status: RequestStatus;
   partner_id: string;
@@ -52,6 +53,7 @@ function fromRow(row: Row): AccommodationRequest {
     university: row.university,
     pets: row.pets,
     parking: row.parking,
+    roommate: row.roommate === "yes" ? "yes" : "no",
     notes: row.notes,
     status: row.status,
     partnerId: row.partner_id,
@@ -82,6 +84,7 @@ function toRow(request: AccommodationRequest): Row {
     university: request.university,
     pets: request.pets,
     parking: request.parking,
+    roommate: request.roommate,
     notes: request.notes,
     status: request.status,
     partner_id: request.partnerId,

@@ -38,6 +38,7 @@ export const accommodationSchema = z
     university: z.string().trim().max(120),
     pets: z.enum(["yes", "no"], { error: "Say whether you need a pet-friendly home." }),
     parking: z.enum(["yes", "no"], { error: "Say whether you need parking." }),
+    roommate: z.enum(["yes", "no"], { error: "Say whether you want a roommate." }),
     notes: z.string().trim().max(1000),
   })
   .superRefine((value, context) => {

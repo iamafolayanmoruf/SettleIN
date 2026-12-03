@@ -22,6 +22,7 @@ export type AccommodationRequest = {
   university: string;
   pets: "yes" | "no";
   parking: "yes" | "no";
+  roommate: "yes" | "no";
   notes: string;
   status: RequestStatus;
   partnerId: string;

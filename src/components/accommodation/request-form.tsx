@@ -32,6 +32,7 @@ type Draft = {
   university: string;
   pets: Choice;
   parking: Choice;
+  roommate: Choice;
   notes: string;
 };
 
@@ -53,6 +54,7 @@ const empty: Draft = {
   university: "",
   pets: "",
   parking: "",
+  roommate: "",
   notes: "",
 };
 
@@ -94,6 +96,7 @@ export function AccommodationRequestForm() {
       student: draft.student === "yes" ? true : draft.student === "no" ? false : undefined,
       pets: draft.pets || undefined,
       parking: draft.parking || undefined,
+      roommate: draft.roommate || undefined,
     };
     const parsed = accommodationSchema.safeParse(payload);
     if (!parsed.success) {
@@ -163,6 +166,7 @@ export function AccommodationRequestForm() {
         {draft.student === "yes" ? <Field name="university" label="University name" value={draft.university} error={fieldError.university} onChange={(value) => set("university", value)} placeholder="University of Manchester" /> : null}
         <RadioField label="Pet friendly?" name="pets" value={draft.pets} options={[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]} error={fieldError.pets} onChange={(value) => set("pets", value as Choice)} />
         <RadioField label="Parking required?" name="parking" value={draft.parking} options={[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]} error={fieldError.parking} onChange={(value) => set("parking", value as Choice)} />
+        <RadioField label="Do you want a roommate?" name="roommate" value={draft.roommate} options={[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]} error={fieldError.roommate} onChange={(value) => set("roommate", value as Choice)} />
         <div>
           <FieldLabel htmlFor="notes" optional>Additional requirements</FieldLabel>
           <textarea id="notes" value={draft.notes} onChange={(event) => set("notes", event.target.value)} rows={5} placeholder="I would like accommodation close to public transport." className={textFieldClass("idle")} />
