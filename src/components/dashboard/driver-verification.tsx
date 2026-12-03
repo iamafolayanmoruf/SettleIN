@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { updateAccount } from "@/lib/auth/client";
-import { driverDocumentKinds, loadDriverDocuments, uploadDriverDocument, uploadProfilePhoto } from "@/lib/auth/driver-files";
+import { driverDocumentKinds, loadDriverDocuments, uploadDriverDocument, uploadFollowUp, uploadProfilePhoto, type StoredDocument } from "@/lib/auth/driver-files";
 import type { AccountProfile } from "@/lib/auth/types";
 
 const niPattern = /^[A-CEGHJ-PR-TW-Z]{2}\d{6}[A-D]$/;
@@ -57,6 +57,10 @@ export function DriverVerification({ account }: { account: AccountProfile }) {
     areasCovered: areas,
     avatarUrl: avatarPreview,
   };
+  if (account.verificationStatus === "approved") {
+    return <ApprovedVerification userId={account.id} />;
+  }
+
   const progress = verificationProgress(draft, {
     ...docs,
     ...(files[driverDocumentKinds.licence] ? { [driverDocumentKinds.licence]: { fileName: files[driverDocumentKinds.licence]!.file.name, previewUrl: files[driverDocumentKinds.licence]!.preview } } : {}),
@@ -180,6 +184,64 @@ export function DriverVerification({ account }: { account: AccountProfile }) {
       </section>
       <button type="submit" disabled={pending} className="min-h-12 w-fit rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{pending ? "Saving…" : "Save verification"}</button>
     </form>
+  );
+}
+
+function ApprovedVerification({ userId }: { userId: string }) {
+  const [rows, setRows] = useState<StoredDocument[]>([]);
+  const [message, setMessage] = useState("");
+  const [pending, setPending] = useState("");
+
+  useEffect(() => {
+    void loadDriverDocuments(userId).then(setRows);
+  }, [userId]);
+
+  const open = rows.filter((row) => row.status === "Requested" || row.status === "Rejected" || row.status === "Pending");
+
+  async function send(row: StoredDocument, file: File | undefined) {
+    if (!file) return;
+    setPending(row.id);
+    setMessage("");
+    const uploaded = await uploadFollowUp(userId, row.id, file);
+    setPending("");
+    if (!uploaded.ok) {
+      setMessage(uploaded.message);
+      return;
+    }
+    setMessage(`${row.kind} submitted. SettlingIN will review it.`);
+    setRows(await loadDriverDocuments(userId));
+  }
+
+  return (
+    <div className="grid gap-6">
+      <section className="rounded-[1.75rem] border border-border bg-surface p-6">
+        <h2 className="text-2xl font-semibold tracking-[-0.03em]">All verification done</h2>
+        <p className="mt-2 text-sm leading-6 text-muted">Your verification is approved. The documents you submitted are saved on your profile.</p>
+      </section>
+      {message ? <p role="status" className="text-sm font-semibold">{message}</p> : null}
+      {open.length > 0 ? (
+        <section className="grid gap-4">
+          <h2 className="text-lg font-semibold">Documents SettlingIN asked for</h2>
+          {open.map((row) => (
+            <article key={row.id} className="grid gap-3 rounded-[1.75rem] border border-border bg-surface p-5">
+              <div>
+                <p className="font-semibold">{row.kind}</p>
+                <p className="text-sm text-muted">{row.status === "Pending" ? "Submitted. Waiting for review." : row.status === "Rejected" ? "Not accepted. Upload a new file." : "Please upload this document."}</p>
+              </div>
+              {row.reviewNote ? <p className="text-sm leading-6">{row.reviewNote}</p> : null}
+              {row.fileName ? <p className="text-sm text-muted">{row.fileName}</p> : null}
+              {row.status === "Pending" ? null : (
+                <label className="grid gap-2 text-sm font-medium">
+                  Upload
+                  <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={pending === row.id} onChange={(event) => void send(row, event.target.files?.[0])} />
+                  <span className="font-normal text-muted">JPG, PNG, WebP, or PDF.</span>
+                </label>
+              )}
+            </article>
+          ))}
+        </section>
+      ) : null}
+    </div>
   );
 }
 

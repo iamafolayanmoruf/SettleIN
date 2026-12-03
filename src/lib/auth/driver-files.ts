@@ -63,15 +63,47 @@ export async function uploadDriverDocument(userId: string, kind: string, file: F
   return { ok: true as const, path, fileName: file.name, previewUrl: signed.data?.signedUrl ?? "" };
 }
 
+export type StoredDocument = { id: string; kind: string; fileName: string; previewUrl: string; status: string; reviewNote: string };
+
 export async function loadDriverDocuments(userId: string) {
   const supabase = getSupabase();
-  if (!supabase) return [] as { kind: string; fileName: string; previewUrl: string; status: string }[];
-  const { data } = await supabase.from("account_documents").select("kind, file_name, file_url, status").eq("account_id", userId);
+  if (!supabase) return [] as StoredDocument[];
+  const { data } = await supabase.from("account_documents").select("id, kind, file_name, file_url, status, review_note").eq("account_id", userId);
   const rows = data ?? [];
   return Promise.all(rows.map(async (row) => {
     const path = String(row.file_url ?? "");
     const signed = path.startsWith("http") ? { data: { signedUrl: path } } : path ? await supabase.storage.from("driver-documents").createSignedUrl(path, 60 * 30) : null;
     const status = String(row.status ?? "pending");
-    return { kind: String(row.kind), fileName: String(row.file_name ?? ""), previewUrl: signed?.data?.signedUrl ?? "", status: status === "approved" ? "Approved" : status === "rejected" ? "Rejected" : "Pending" };
+    return {
+      id: String(row.id),
+      kind: String(row.kind),
+      fileName: String(row.file_name ?? ""),
+      previewUrl: signed?.data?.signedUrl ?? "",
+      reviewNote: String(row.review_note ?? ""),
+      status: status === "approved" ? "Approved" : status === "rejected" ? "Rejected" : status === "requested" ? "Requested" : "Pending",
+    };
   }));
+}
+
+export async function uploadFollowUp(userId: string, documentId: string, file: File) {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false as const, message: "Sign in again to upload this file." };
+  const problem = checkDocument(file, "This document");
+  if (problem) return { ok: false as const, message: problem };
+  const current = await supabase.from("account_documents").select("id, status").eq("id", documentId).eq("account_id", userId).maybeSingle();
+  if (!current.data || !["requested", "rejected", "pending"].includes(String(current.data.status))) {
+    return { ok: false as const, message: "This document is not waiting for a file." };
+  }
+  const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "file";
+  const path = `${userId}/follow-up-${Date.now()}.${ext}`;
+  const uploaded = await supabase.storage.from("driver-documents").upload(path, file, { contentType: file.type });
+  if (uploaded.error) return { ok: false as const, message: uploaded.error.message };
+  const saved = await supabase.from("account_documents").update({
+    file_name: file.name,
+    file_url: path,
+    status: "pending",
+    updated_at: new Date().toISOString(),
+  }).eq("id", documentId).eq("account_id", userId);
+  if (saved.error) return { ok: false as const, message: saved.error.message };
+  return { ok: true as const, fileName: file.name };
 }

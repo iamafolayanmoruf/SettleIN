@@ -89,17 +89,32 @@ export function DocumentForm({ accountId }: { accountId: string }) {
   );
 }
 
-export function DocumentReview({ accountId, document }: { accountId: string; document: { id: string; status: string; reviewNote: string; fileUrl: string } }) {
+export function RequestDocument({ accountId }: { accountId: string }) {
+  const [kind, setKind] = useState("");
+  const [reviewNote, setReviewNote] = useState("");
+  return (
+    <ActionForm title="Request an additional document" action="request-document" userId={accountId} payload={{ document: { kind, reviewNote } }} confirm="Ask the partner to upload this document?" button="Request document" onDone={() => { setKind(""); setReviewNote(""); }}>
+      <p className="text-sm leading-6 text-muted">The partner stays approved. The request appears on their verification page until they upload it.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <input value={kind} onChange={(event) => setKind(event.target.value)} placeholder="Document name, such as Insurance certificate" className={inputClass} />
+        <input value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} placeholder="What the partner should know" className={inputClass} />
+      </div>
+    </ActionForm>
+  );
+}
+
+export function DocumentReview({ accountId, document }: { accountId: string; document: { id: string; kind: string; status: string; reviewNote: string; fileUrl: string } }) {
   const [status, setStatus] = useState(document.status);
   const [reviewNote, setReviewNote] = useState(document.reviewNote);
   const [fileUrl, setFileUrl] = useState(document.fileUrl);
   return (
-    <ActionForm action="review-document" userId={accountId} payload={{ document: { id: document.id, status, reviewNote, fileUrl } }} confirm="Save this document decision?" button="Save decision">
+    <ActionForm action="review-document" userId={accountId} payload={{ document: { id: document.id, kind: document.kind, status, reviewNote, fileUrl } }} confirm="Save this document decision?" button="Save decision">
       <div className="grid gap-3 sm:grid-cols-3">
         <select value={status} onChange={(event) => setStatus(event.target.value)} className={inputClass}>
           <option value="pending">Pending</option>
           <option value="approved">Approved</option>
-          <option value="rejected">Rejected</option>
+          <option value="rejected">Deny</option>
+          <option value="requested">Request a new file</option>
         </select>
         <input value={fileUrl} onChange={(event) => setFileUrl(event.target.value)} placeholder="Replacement https link" className={inputClass} />
         <input value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} placeholder="Review note" className={inputClass} />

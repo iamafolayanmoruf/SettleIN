@@ -3,7 +3,7 @@ import type { AccountDossier } from "@/lib/admin/accounts";
 import { adminDay, adminWhen, initials, pounds } from "@/lib/admin/format";
 import { monthSeries } from "@/lib/admin/snapshot";
 import { Bars, DataTable, Empty, Panel, Stat } from "./ui";
-import { AccountControls, DocumentForm, DocumentReview, ExportAccount, MessageList, NoteEditor, NoteForm } from "./account-controls";
+import { AccountControls, DocumentForm, DocumentReview, ExportAccount, MessageList, NoteEditor, NoteForm, RequestDocument } from "./account-controls";
 
 const userTabs = ["overview", "activity", "requests", "ai", "payments", "support", "files", "notes", "timeline", "actions"];
 const partnerTabs = ["overview", "business", "verification", "services", "bookings", "earnings", "reviews", "messages", "performance", "activity", "files", "notes", "timeline", "actions"];
@@ -220,6 +220,7 @@ function Support({ account }: { account: AccountDossier }) {
 function Files({ account }: { account: AccountDossier }) {
   return (
     <div className="grid gap-4">
+      <RequestDocument accountId={account.summary.id} />
       <DocumentForm accountId={account.summary.id} />
       <Panel title="Documents">
         {account.documents.length === 0 ? <Empty>No passport, visa, CV, licence, or vehicle documents are on file.</Empty> : (
@@ -229,7 +230,7 @@ function Files({ account }: { account: AccountDossier }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-semibold">{document.kind}</p>
-                    <p className="text-sm text-muted">{document.fileName} · {document.status === "approved" ? "Approved" : document.status === "rejected" ? "Rejected" : "Pending"} · {adminWhen(document.createdAt)}</p>
+                    <p className="text-sm text-muted">{document.fileName || "No file yet"} · {document.status === "approved" ? "Approved" : document.status === "rejected" ? "Denied" : document.status === "requested" ? "Requested" : "Submitted"} · {adminWhen(document.createdAt)}</p>
                   </div>
                   {document.fileUrl.startsWith("https://") ? <a href={document.fileUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary">Open</a> : null}
                 </div>

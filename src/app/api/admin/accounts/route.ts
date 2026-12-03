@@ -202,7 +202,7 @@ export async function POST(request: Request) {
   if (action === "review-document") {
     const id = body?.document?.id ?? "";
     const status = body?.document?.status ?? "";
-    if (!id || !["pending", "approved", "rejected"].includes(status)) return NextResponse.json({ message: "Choose a document decision." }, { status: 400 });
+    if (!id || !["pending", "approved", "rejected", "requested"].includes(status)) return NextResponse.json({ message: "Choose a document decision." }, { status: 400 });
     const { error } = await db.from("account_documents").update({
       status,
       review_note: body?.document?.reviewNote?.trim().slice(0, 500) ?? "",
@@ -210,7 +210,25 @@ export async function POST(request: Request) {
     }).eq("id", id).eq("account_id", userId);
     await audit("review-document", id, status, error ? "blocked" : "ok");
     if (error) return NextResponse.json({ message: "The document could not be updated." }, { status: 500 });
-    return NextResponse.json({ message: status === "approved" ? "Document approved." : status === "rejected" ? "Document rejected." : "Document updated." });
+    if (status === "requested" || status === "rejected" || status === "approved") {
+      const kind = body?.document?.kind?.trim() || "Document";
+      const note = body?.document?.reviewNote?.trim() ?? "";
+      const subject = status === "approved" ? `${kind} is approved` : status === "rejected" ? `${kind} was not accepted` : `Please upload a new ${kind}`;
+      const text = status === "approved" ? `${kind} is approved and saved on your profile.` : status === "rejected" ? `${kind} was not accepted. ${note} Upload a new file from Verification.` : `Please upload a new ${kind}. ${note} Open Verification.`;
+      await db.from("account_notices").insert({ account_id: userId, channel: "in_app", subject, body: text.trim() });
+    }
+    return NextResponse.json({ message: status === "approved" ? "Document approved." : status === "rejected" ? "Document denied." : status === "requested" ? "A new file was requested." : "Document updated." });
+  }
+
+  if (action === "request-document") {
+    const kind = body?.document?.kind?.trim().slice(0, 80) ?? "";
+    const note = body?.document?.reviewNote?.trim().slice(0, 500) ?? "";
+    if (!kind) return NextResponse.json({ message: "Name the document you need." }, { status: 400 });
+    const { error } = await db.from("account_documents").insert({ account_id: userId, kind, file_name: "", file_url: "", status: "requested", review_note: note });
+    await audit("request-document", "", kind, error ? "blocked" : "ok");
+    if (error) return NextResponse.json({ message: "The request could not be saved." }, { status: 500 });
+    await db.from("account_notices").insert({ account_id: userId, channel: "in_app", subject: "SettlingIN needs another document", body: `${kind}. ${note} Open Verification and upload it.`.trim() });
+    return NextResponse.json({ message: "Requested. It now shows on the partner verification page." });
   }
 
   await audit(action, "", "unknown action", "blocked");

@@ -5,12 +5,15 @@ import { useEffect, useState } from "react";
 
 type Row = { userId: string; name: string; category: string; status: string; submittedAt: string; reviewNote: string };
 type Document = { label: string; path: string; fileName: string; url: string };
-type Detail = { userId: string; category: string; status: string; payload: Record<string, unknown>; reviewNote: string; internalNote: string; reviewedBy: string; reviewedAt: string; bank: { bankName?: string; accountHolder?: string; accountNumber?: string; sortCode?: string } | null; documents: Document[] };
+type FollowUp = { id: string; kind: string; fileName: string; status: string; reviewNote: string; url: string };
+type Detail = { userId: string; category: string; status: string; payload: Record<string, unknown>; reviewNote: string; internalNote: string; reviewedBy: string; reviewedAt: string; bank: { bankName?: string; accountHolder?: string; accountNumber?: string; sortCode?: string } | null; documents: Document[]; followUps?: FollowUp[] };
 
 export function VerificationDesk() {
   const [rows, setRows] = useState<Row[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [note, setNote] = useState("");
+  const [extraTitle, setExtraTitle] = useState("");
+  const [extraNote, setExtraNote] = useState("");
   const [zoom, setZoom] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -39,6 +42,38 @@ export function VerificationDesk() {
     setDetail(body.application);
     setNote(body.application.reviewNote || "");
     setZoom("");
+  }
+
+  async function requestExtra() {
+    if (!detail) return;
+    setPending(true);
+    const response = await fetch("/api/admin/verification", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: detail.userId, decision: "request_document", documentTitle: extraTitle, note: extraNote }),
+    });
+    const body = (await response.json()) as { message?: string };
+    setPending(false);
+    setMessage(body.message || (response.ok ? "Requested." : "The request could not be saved."));
+    if (response.ok) {
+      setExtraTitle("");
+      setExtraNote("");
+      await open(detail.userId);
+    }
+  }
+
+  async function reviewExtra(documentId: string, documentStatus: "approved" | "rejected" | "requested") {
+    if (!detail) return;
+    setPending(true);
+    const response = await fetch("/api/admin/verification", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: detail.userId, decision: "review_document", documentId, documentStatus, note }),
+    });
+    const body = (await response.json()) as { message?: string };
+    setPending(false);
+    setMessage(body.message || (response.ok ? "Updated." : "That document could not be updated."));
+    if (response.ok) await open(detail.userId);
   }
 
   async function decide(decision: "approved" | "rejected" | "more_info" | "note") {
@@ -105,6 +140,25 @@ export function VerificationDesk() {
             <button type="button" disabled={pending} onClick={() => void decide("note")} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold">Save internal note</button>
           </div>
           {detail.reviewedBy ? <p className="text-sm text-muted">Last review by {detail.reviewedBy} {detail.reviewedAt ? `on ${detail.reviewedAt.slice(0, 16).replace("T", " ")}` : ""}.</p> : null}
+          <section className="grid gap-3 rounded-2xl border border-border p-4">
+            <h3 className="text-sm font-semibold">Additional documents</h3>
+            <p className="text-sm leading-6 text-muted">Ask for another document without changing the approval. The partner sees it on Verification, uploads it, and you can approve, deny, or ask again.</p>
+            {(detail.followUps ?? []).length === 0 ? <p className="text-sm text-muted">No extra documents are waiting.</p> : (detail.followUps ?? []).map((item) => (
+              <article key={item.id} className="grid gap-2 rounded-2xl bg-background p-3">
+                <p className="text-sm font-semibold">{item.kind} · {item.status === "approved" ? "Approved" : item.status === "rejected" ? "Denied" : item.status === "requested" ? "Requested" : "Submitted"}</p>
+                <p className="text-sm text-muted">{item.fileName || "No file yet"}{item.reviewNote ? ` · ${item.reviewNote}` : ""}</p>
+                {item.url ? <a className="text-sm font-semibold text-primary" href={item.url} target="_blank" rel="noreferrer">Open file</a> : null}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={pending || !item.fileName} onClick={() => void reviewExtra(item.id, "approved")} className="min-h-10 rounded-full bg-primary px-3 text-sm font-semibold text-primary-foreground">Approve</button>
+                  <button type="button" disabled={pending || !item.fileName} onClick={() => void reviewExtra(item.id, "rejected")} className="min-h-10 rounded-full bg-danger px-3 text-sm font-semibold text-white">Deny</button>
+                  <button type="button" disabled={pending} onClick={() => void reviewExtra(item.id, "requested")} className="min-h-10 rounded-full bg-card px-3 text-sm font-semibold">Request a new file</button>
+                </div>
+              </article>
+            ))}
+            <label className="grid gap-1 text-sm font-medium">Document name<input className="min-h-11 rounded-2xl border border-border bg-background px-4" value={extraTitle} onChange={(event) => setExtraTitle(event.target.value)} placeholder="Insurance certificate" /></label>
+            <label className="grid gap-1 text-sm font-medium">Message to the partner<textarea className="min-h-20 rounded-2xl border border-border bg-background px-4 py-3" value={extraNote} onChange={(event) => setExtraNote(event.target.value)} placeholder="What they should upload" /></label>
+            <button type="button" disabled={pending} onClick={() => void requestExtra()} className="min-h-11 w-fit rounded-full bg-card px-4 text-sm font-semibold">Request this document</button>
+          </section>
         </section>
       ) : null}
       {zoom ? <button type="button" className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-6" onClick={() => setZoom("")}><img src={zoom} alt="" className="max-h-[90vh] max-w-[90vw] object-contain" /></button> : null}

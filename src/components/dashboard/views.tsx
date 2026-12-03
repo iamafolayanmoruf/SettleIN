@@ -273,8 +273,9 @@ export function ReviewsView() {
 }
 
 export function VerificationView({ account }: { account: AccountProfile }) {
+  const approved = account.verificationStatus === "approved";
   return (
-    <PageTitle title="Verification" lead="Upload your driving licence, DBS certificate, and a picture of the vehicle. Add your National Insurance number, date of birth, postcode, profile photo, and the cities and areas you cover. SettlingIN still reviews them.">
+    <PageTitle title="Verification" lead={approved ? "Your verification is complete. Any extra document SettlingIN asks for appears here." : "Upload your driving licence, DBS certificate, and a picture of the vehicle. Add your National Insurance number, date of birth, postcode, profile photo, and the cities and areas you cover. SettlingIN still reviews them."}>
       <DriverVerification account={account} />
     </PageTitle>
   );

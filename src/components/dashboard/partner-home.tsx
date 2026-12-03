@@ -19,12 +19,14 @@ const money = [
 export function PartnerHome({ account }: { account: AccountProfile }) {
   const [online, setOnline] = useState(false);
   const [progress, setProgress] = useState(verificationProgress(account, {}));
+  const [needsFile, setNeedsFile] = useState(false);
 
   useEffect(() => {
     setOnline(loadFlag(account.email, "online"));
     void Promise.all([currentAccount(), loadDriverDocuments(account.id)]).then(([profile, rows]) => {
       const docs: Record<string, { fileName: string; previewUrl: string }> = {};
       for (const row of rows) docs[row.kind] = { fileName: row.fileName, previewUrl: row.previewUrl };
+      setNeedsFile(rows.some((row) => row.status === "Requested" || row.status === "Rejected"));
       setProgress(verificationProgress(profile ?? account, docs));
     });
   }, [account]);
@@ -99,8 +101,8 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
           {account.verificationStatus === "approved" ? (
             <>
               <p className="mt-4 text-4xl font-semibold tracking-tight">Approved</p>
-              <p className="mt-3 text-sm text-muted">Your documents are saved on your profile.</p>
-              <Link href="/dashboard/profile" className="mt-4 inline-flex text-sm font-semibold text-primary">View profile</Link>
+              <p className="mt-3 text-sm text-muted">{needsFile ? "SettlingIN has asked for another document. Open verification to upload it." : "Your documents are saved on your profile."}</p>
+              <Link href={needsFile ? "/dashboard/verification" : "/dashboard/profile"} className="mt-4 inline-flex text-sm font-semibold text-primary">{needsFile ? "Upload the document" : "View profile"}</Link>
             </>
           ) : (
             <>

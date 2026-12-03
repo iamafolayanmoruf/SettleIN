@@ -72,6 +72,19 @@ export async function GET(request: Request) {
     const signed = await supabase.storage.from("driver-documents").createSignedUrl(file.path, 60 * 20);
     return { ...file, url: signed.data?.signedUrl ?? "" };
   }));
+  const extras = await supabase.from("account_documents").select("id, kind, file_name, file_url, status, review_note").eq("account_id", userId).in("status", ["requested", "pending", "rejected"]).order("created_at", { ascending: false });
+  const followUps = await Promise.all((extras.data ?? []).map(async (row) => {
+    const path = String(row.file_url ?? "");
+    const signed = path && !path.startsWith("http") ? await supabase.storage.from("driver-documents").createSignedUrl(path, 60 * 20) : null;
+    return {
+      id: row.id,
+      kind: row.kind,
+      fileName: row.file_name,
+      status: row.status,
+      reviewNote: row.review_note,
+      url: path.startsWith("http") ? path : signed?.data?.signedUrl ?? "",
+    };
+  }));
   return Response.json({
     application: {
       userId,
@@ -85,6 +98,7 @@ export async function GET(request: Request) {
       submittedAt: data.submitted_at,
       bank: bank.data ?? null,
       documents,
+      followUps,
     },
   });
 }
@@ -92,11 +106,15 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = await adminClient();
   if (!supabase) return Response.json({ message: "Sign in as an admin to review applications." }, { status: 401 });
-  const body = (await request.json().catch(() => null)) as { userId?: string; decision?: string; note?: string } | null;
+  const body = (await request.json().catch(() => null)) as { userId?: string; decision?: string; note?: string; documentTitle?: string; documentId?: string; documentStatus?: string } | null;
   const userId = body?.userId ?? "";
   const decision = body?.decision ?? "";
-  if (!userId || !["approved", "rejected", "more_info", "note"].includes(decision)) {
+  if (!userId || !["approved", "rejected", "more_info", "note", "request_document", "review_document"].includes(decision)) {
     return Response.json({ message: "Choose an application and a decision." }, { status: 400 });
+  }
+  if (decision === "request_document" || decision === "review_document") {
+    const result = await reviewExtraDocument(supabase, userId, decision, body);
+    return Response.json(result.body, { status: result.status });
   }
   const reviewed = await supabase.rpc("review_partner_application", { account: userId, decision, note: body?.note ?? "" });
   if (reviewed.error) return Response.json({ message: reviewed.error.message }, { status: 500 });
@@ -117,6 +135,31 @@ export async function POST(request: Request) {
       ? "Internal note saved."
       : "The partner has been updated and notified.";
   return Response.json({ ok: true, message: saved });
+}
+
+async function reviewExtraDocument(supabase: NonNullable<Awaited<ReturnType<typeof adminClient>>>, userId: string, decision: string, body: { note?: string; documentTitle?: string; documentId?: string; documentStatus?: string } | null) {
+  const note = body?.note?.trim().slice(0, 500) ?? "";
+  if (decision === "request_document") {
+    const title = body?.documentTitle?.trim().slice(0, 80) ?? "";
+    if (!title) return { status: 400, body: { message: "Name the document you need." } };
+    const inserted = await supabase.from("account_documents").insert({ account_id: userId, kind: title, file_name: "", file_url: "", status: "requested", review_note: note });
+    if (inserted.error) return { status: 500, body: { message: inserted.error.message } };
+    await supabase.from("account_notices").insert({ account_id: userId, channel: "in_app", subject: "SettlingIN needs another document", body: `${title}. ${note} Open Verification and upload it.`.trim() });
+    return { status: 200, body: { ok: true, message: "Requested. It now shows on the partner verification page." } };
+  }
+  const documentId = body?.documentId ?? "";
+  const documentStatus = body?.documentStatus ?? "";
+  if (!documentId || !["approved", "rejected", "requested"].includes(documentStatus)) {
+    return { status: 400, body: { message: "Choose approve, deny, or request a new file." } };
+  }
+  const updated = await supabase.from("account_documents").update({ status: documentStatus, review_note: note, updated_at: new Date().toISOString() }).eq("id", documentId).eq("account_id", userId).select("kind").maybeSingle();
+  if (updated.error || !updated.data) return { status: 500, body: { message: updated.error?.message || "That document could not be updated." } };
+  const kind = String(updated.data.kind);
+  const subject = documentStatus === "approved" ? `${kind} is approved` : documentStatus === "rejected" ? `${kind} was not accepted` : `Please upload a new ${kind}`;
+  const text = documentStatus === "approved" ? `${kind} is approved and saved on your profile.` : documentStatus === "rejected" ? `${kind} was not accepted. ${note} Upload a new file from Verification.` : `Please upload a new ${kind}. ${note} Open Verification.`;
+  await supabase.from("account_notices").insert({ account_id: userId, channel: "in_app", subject, body: text.trim() });
+  const message = documentStatus === "approved" ? "Document approved." : documentStatus === "rejected" ? "Document denied. The partner can upload another." : "A new file was requested.";
+  return { status: 200, body: { ok: true, message } };
 }
 
 async function saveApprovedPhoto(supabase: NonNullable<Awaited<ReturnType<typeof adminClient>>>, userId: string) {
