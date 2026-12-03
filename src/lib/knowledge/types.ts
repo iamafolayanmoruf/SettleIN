@@ -46,6 +46,7 @@ export type GuideSection = {
   checklist?: string[];
   offers?: GuideOffer[];
   cards?: GuideCard[];
+  links?: { label: string; href: string }[];
 };
 
 export type GuideClosing = {

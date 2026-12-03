@@ -121,6 +121,13 @@ export function GuideReader({ guide, related }: { guide: Guide; related: Guide[]
               ) : null}
               {section.tip ? <p className="mt-4 max-w-2xl rounded-2xl bg-lavender px-4 py-3 text-sm leading-6"><span className="font-semibold">Tip. </span>{section.tip}</p> : null}
               {section.warning ? <p className="mt-4 max-w-2xl rounded-2xl border border-danger/30 bg-surface px-4 py-3 text-sm leading-6"><span className="font-semibold">Before you act. </span>{section.warning}</p> : null}
+              {section.links?.length ? (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {section.links.map((item) => (
+                    <Link key={item.href} href={item.href} className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">{item.label}</Link>
+                  ))}
+                </div>
+              ) : null}
               {section.checklist?.length ? (
                 <ul className="mt-4 grid max-w-2xl gap-2">
                   {section.checklist.map((item) => (

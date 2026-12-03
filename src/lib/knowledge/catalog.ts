@@ -1,9 +1,11 @@
 import { bankAccountGuide, moneyTransferGuide } from "./banking";
+import { essentialDocumentsGuide } from "./essentials";
 import type { Guide } from "./types";
 
 const team = "SettlingIN Team";
 
 export const guides: Guide[] = [
+  essentialDocumentsGuide,
   {
     slug: "first-fortnight",
     title: "Your first fortnight in the UK",

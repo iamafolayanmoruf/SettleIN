@@ -39,6 +39,7 @@ const guideSchema = z.object({
       points: z.array(z.string().trim().min(2).max(160)).max(6),
       href: z.string().trim().url().max(300),
     })).max(16).optional(),
+    links: z.array(z.object({ label: z.string().trim().min(2).max(80), href: z.string().trim().min(1).max(200) })).max(4).optional(),
   })).min(1).max(10),
   faqs: z.array(z.object({ question: z.string().trim().min(4).max(180), answer: z.string().trim().min(4).max(600) })).max(8),
   services: z.array(z.object({ href: z.string().trim().min(1).max(300), title: z.string().trim().min(2).max(80), body: z.string().trim().min(2).max(180) })).max(4),
