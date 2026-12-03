@@ -1,0 +1,92 @@
+import { sendPartnerMail } from "@/lib/partner/mail";
+import { categoryLabel } from "@/lib/partner/model";
+import { isAdmin } from "@/lib/pickup/admin-auth";
+import { createSupabaseServer } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+async function adminClient() {
+  if (!(await isAdmin())) return null;
+  return createSupabaseServer();
+}
+
+function filesIn(value: unknown, label: string, found: { label: string; path: string; fileName: string }[]) {
+  if (!value || typeof value !== "object") return;
+  if ("path" in value && "fileName" in value && typeof (value as { path: unknown }).path === "string") {
+    found.push({ label, path: String((value as { path: string }).path), fileName: String((value as { fileName: string }).fileName) });
+    return;
+  }
+  for (const [key, child] of Object.entries(value)) filesIn(child, label ? `${label} · ${key}` : key, found);
+}
+
+export async function GET(request: Request) {
+  const supabase = await adminClient();
+  if (!supabase) return Response.json({ message: "Sign in as an admin to review applications." }, { status: 401 });
+  const userId = new URL(request.url).searchParams.get("userId");
+  if (!userId) {
+    const { data, error } = await supabase.from("partner_applications").select("user_id, category, status, submitted_at, reviewed_at, review_note").order("submitted_at", { ascending: false });
+    if (error) return Response.json({ message: error.message }, { status: 500 });
+    const ids = (data ?? []).map((row) => row.user_id);
+    const profiles = ids.length ? await supabase.from("profiles").select("id, first_name, last_name").in("id", ids) : { data: [] };
+    const names = new Map((profiles.data ?? []).map((row) => [row.id, `${row.first_name} ${row.last_name}`.trim()]));
+    return Response.json({
+      applications: (data ?? []).map((row) => ({
+        userId: row.user_id,
+        name: names.get(row.user_id) || "Partner",
+        category: categoryLabel(row.category),
+        status: row.status,
+        submittedAt: row.submitted_at,
+        reviewedAt: row.reviewed_at,
+        reviewNote: row.review_note,
+      })),
+    });
+  }
+  const { data } = await supabase.from("partner_applications").select("*").eq("user_id", userId).maybeSingle();
+  if (!data) return Response.json({ message: "That application was not found." }, { status: 404 });
+  const bank = await supabase.rpc("read_partner_bank", { account: userId });
+  const found: { label: string; path: string; fileName: string; url: string }[] = [];
+  filesIn(data.payload, "", found);
+  const documents = await Promise.all(found.map(async (file) => {
+    const signed = await supabase.storage.from("driver-documents").createSignedUrl(file.path, 60 * 20);
+    return { ...file, url: signed.data?.signedUrl ?? "" };
+  }));
+  return Response.json({
+    application: {
+      userId,
+      category: categoryLabel(String(data.category)),
+      status: data.status,
+      payload: data.payload,
+      reviewNote: data.review_note,
+      internalNote: data.internal_note,
+      reviewedBy: data.reviewed_by,
+      reviewedAt: data.reviewed_at,
+      submittedAt: data.submitted_at,
+      bank: bank.data ?? null,
+      documents,
+    },
+  });
+}
+
+export async function POST(request: Request) {
+  const supabase = await adminClient();
+  if (!supabase) return Response.json({ message: "Sign in as an admin to review applications." }, { status: 401 });
+  const body = (await request.json().catch(() => null)) as { userId?: string; decision?: string; note?: string } | null;
+  const userId = body?.userId ?? "";
+  const decision = body?.decision ?? "";
+  if (!userId || !["approved", "rejected", "more_info", "note"].includes(decision)) {
+    return Response.json({ message: "Choose an application and a decision." }, { status: 400 });
+  }
+  const reviewed = await supabase.rpc("review_partner_application", { account: userId, decision, note: body?.note ?? "" });
+  if (reviewed.error) return Response.json({ message: reviewed.error.message }, { status: 500 });
+  const email = typeof reviewed.data === "string" ? reviewed.data : "";
+  const subject = decision === "approved" ? "Your SettlingIN partner application is approved" : decision === "rejected" ? "Your SettlingIN partner application was not approved" : decision === "more_info" ? "SettlingIN needs more information" : "";
+  const message = decision === "approved"
+    ? "Your application is approved. Sign in and the partner dashboard is open."
+    : decision === "rejected"
+      ? `Your application was not approved. ${body?.note ?? ""} You can update your documents and submit again.`
+      : decision === "more_info"
+        ? `We need more information before a decision. ${body?.note ?? ""}`
+        : "";
+  if (email && subject) await sendPartnerMail(email, subject, message);
+  return Response.json({ ok: true, message: decision === "note" ? "Internal note saved." : "The partner has been updated and notified." });
+}

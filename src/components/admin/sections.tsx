@@ -7,6 +7,7 @@ import { Bars, DataTable, Empty, Panel, Stat } from "./ui";
 import { AdminDesk } from "./desk";
 import { SettingsForm } from "./settings-form";
 import { UserActions } from "./user-actions";
+import { VerificationDesk } from "./verification-desk";
 
 export function AdminSection({
   section,
@@ -26,7 +27,7 @@ export function AdminSection({
   const q = query.trim().toLowerCase();
   if (section === "users") return <Users snapshot={snapshot} />;
   if (section === "partners") return <Partners snapshot={snapshot} />;
-  if (section === "verification") return <Verification snapshot={snapshot} />;
+  if (section === "verification") return <VerificationDesk />;
   if (section === "bookings") return <Bookings snapshot={snapshot} />;
   if (section === "jobs") return <Jobs snapshot={snapshot} />;
   if (section === "driving") return <Page title="Driving lessons" body="No driving lesson requests have been submitted. When a member books a lesson, it will appear here for assignment." />;
@@ -101,13 +102,6 @@ function Partners({ snapshot }: { snapshot: AdminSnapshot }) {
         <DataTable columns={["Name", "Category", "Cities"]} rows={snapshot.directoryPartners.map((partner) => [partner.name, partner.kind, partner.cities.join(", ") || "Any city"])} />
       </Panel>
     </div>
-  );
-}
-
-function Verification({ snapshot }: { snapshot: AdminSnapshot }) {
-  const pending = snapshot.users.filter((user) => user.accountType === "partner" && user.verification === "pending");
-  return (
-    <Page title="Partner verification" body={pending.length ? `${pending.length} applications are waiting.` : "No partner has uploaded identity, licence, vehicle, DBS, insurance, or right-to-work documents. Approve and reject stay disabled until an application arrives, and every decision is written to the audit log."} />
   );
 }
 

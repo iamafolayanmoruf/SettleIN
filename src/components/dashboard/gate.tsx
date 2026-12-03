@@ -21,6 +21,10 @@ export function DashboardGate({ children }: { children: (account: AccountProfile
         window.location.assign("/admin");
         return;
       }
+      if (profile.accountType === "partner" && profile.verificationStatus !== "approved") {
+        router.replace("/partner/onboarding");
+        return;
+      }
       setAccount(profile);
     });
   }, [router]);

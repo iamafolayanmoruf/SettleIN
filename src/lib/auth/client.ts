@@ -37,6 +37,7 @@ type ProfileRow = {
   cities_covered?: string;
   areas_covered?: string;
   national_insurance?: string;
+  verification_status?: string;
 };
 
 const missing = "Supabase is not connected yet. Add the project URL and anon key, then restart the site.";
@@ -80,6 +81,7 @@ function profileFrom(user: { id: string; email?: string; email_confirmed_at?: st
     citiesCovered: row?.cities_covered || "",
     areasCovered: row?.areas_covered || "",
     nationalInsurance: row?.national_insurance || "",
+    verificationStatus: row?.verification_status || "not_submitted",
   };
 }
 

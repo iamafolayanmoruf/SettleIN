@@ -41,25 +41,29 @@ export async function updateSession(request: NextRequest) {
     return redirect;
   };
 
-  if (isProtected && !user) {
+  if ((isProtected || path.startsWith("/partner/onboarding")) && !user) {
     const redirect = redirectTo("/login", `?next=${encodeURIComponent(path)}`);
     return redirect;
   }
-  if (isProtected && user && !verified) {
+  if ((isProtected || path.startsWith("/partner/onboarding")) && user && !verified) {
     return redirectTo("/verify-email", `?next=${encodeURIComponent(path)}`);
   }
+  const profile = user && verified ? (await supabase.from("profiles").select("account_status, verification_status").eq("id", user.id).maybeSingle()).data : null;
   if (user && verified && (isProtected || path.startsWith("/admin"))) {
-    const { data: profile } = await supabase.from("profiles").select("account_status").eq("id", user.id).maybeSingle();
     const status = profile?.account_status;
     if (status === "suspended" || status === "banned") return redirectTo("/login", "?suspended=1");
   }
+  const partnerLocked = accountType === "partner" && profile?.verification_status !== "approved";
+  if (verified && partnerLocked && path.startsWith("/dashboard")) return redirectTo("/partner/onboarding");
+  if (verified && accountType === "partner" && !partnerLocked && path.startsWith("/partner/onboarding")) return redirectTo("/dashboard");
   if (isAuthPage && user) {
-    if (path === "/login" && request.nextUrl.searchParams.get("confirmed") === "1") return response;
+    if (path === "/login" && (request.nextUrl.searchParams.get("confirmed") === "1" || request.nextUrl.searchParams.get("deleted") === "1")) return response;
     if (!verified) {
       const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
       return redirectTo("/verify-email", requested ? `?next=${encodeURIComponent(requested)}` : "");
     }
     if (isPlatformAdminEmail(user.email)) return redirectTo("/admin");
+    if (partnerLocked) return redirectTo("/partner/onboarding");
     const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
     return redirectTo(requested ?? "/dashboard");
   }
