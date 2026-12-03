@@ -29,7 +29,7 @@ function readAudience(): Audience {
   return "everyone";
 }
 
-export function KnowledgeHome({ guides, initialQuery = "", initialCategory = "" }: { guides: Guide[]; initialQuery?: string; initialCategory?: string }) {
+export function KnowledgeHome({ guides, initialQuery = "", initialCategory = "", embedded = false }: { guides: Guide[]; initialQuery?: string; initialCategory?: string; embedded?: boolean }) {
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
   const [audience, setAudience] = useState<Audience>("everyone");
@@ -63,10 +63,14 @@ export function KnowledgeHome({ guides, initialQuery = "", initialCategory = "" 
   const filtering = Boolean(query.trim() || category);
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-12 px-5 py-12 md:px-8">
+    <div className={embedded ? "grid gap-12" : "mx-auto grid max-w-6xl gap-12 px-5 py-12 md:px-8"}>
       <header className="grid gap-6">
-        <p className="text-sm font-semibold text-primary">Knowledge Centre</p>
-        <h1 className="max-w-3xl text-4xl font-semibold tracking-[-0.045em] text-balance sm:text-5xl">Everything you need to settle in the UK, in one place.</h1>
+        {embedded ? null : (
+          <>
+            <p className="text-sm font-semibold text-primary">Knowledge Centre</p>
+            <h1 className="max-w-3xl text-4xl font-semibold tracking-[-0.045em] text-balance sm:text-5xl">Everything you need to settle in the UK, in one place.</h1>
+          </>
+        )}
         <label className="relative block">
           <span className="sr-only">Search the Knowledge Centre</span>
           <Search className="pointer-events-none absolute top-1/2 left-5 h-5 w-5 -translate-y-1/2 text-muted" aria-hidden="true" />

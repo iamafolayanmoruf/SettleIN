@@ -1,16 +1,8 @@
 import Link from "next/link";
-import { articles, faqs, services, spotlight, stats, steps, stories, trust } from "@/content/site";
+import { KnowledgeHome } from "@/components/knowledge/home";
+import type { Guide } from "@/lib/knowledge/types";
+import { faqs, stats, steps, stories, trust } from "@/content/site";
 import { FaqAccordion } from "./faq-accordion";
-import { ServiceIcon } from "./service-icon";
-
-const labels: Record<string, string> = {
-  banking: "UK Banking Guide",
-  "ni-number": "National Insurance",
-  tax: "Tax Guidance",
-  healthcare: "Healthcare",
-  transport: "Public Transport",
-  groceries: "Grocery Guide",
-};
 
 const pillars = [
   {
@@ -30,11 +22,7 @@ const pillars = [
   },
 ];
 
-export function HomePage() {
-  const cards = spotlight
-    .map((slug) => services.find((service) => service.slug === slug))
-    .filter((service) => service !== undefined);
-
+export function HomePage({ guides }: { guides: Guide[] }) {
   return (
     <>
       <section className="bg-background px-5 pt-16 pb-24 text-center md:pt-28 md:pb-36">
@@ -80,26 +68,14 @@ export function HomePage() {
         </div>
       </section>
 
-      <section id="services" className="bg-card px-5 py-20 md:px-8 md:py-24">
+      <section id="knowledge" className="bg-card px-5 py-20 md:px-8 md:py-24">
         <div className="mx-auto max-w-6xl">
-          <h2 className="max-w-xl text-4xl font-bold tracking-[-0.04em] md:text-5xl">One place for the practical things.</h2>
-          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {cards.map((service) => (
-              <li key={service.slug}>
-                <Link
-                  href={service.slug === "airport-pickup" ? "/airport-pickup" : `/services#${service.slug}`}
-                  className="flex h-full flex-col rounded-[1.75rem] bg-background p-6 transition duration-200 hover:-translate-y-1"
-                >
-                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-lavender text-primary">
-                    <ServiceIcon slug={service.slug} className="h-5 w-5" />
-                  </span>
-                  <h3 className="mt-6 text-xl font-bold tracking-tight">{labels[service.slug] ?? service.title}</h3>
-                  <p className="mt-2 flex-1 text-sm leading-6 text-muted">{service.description}</p>
-                  <span className="mt-6 text-sm font-semibold text-primary">Learn more</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <p className="text-sm font-semibold text-primary">Knowledge Centre</p>
+          <h2 className="mt-3 max-w-xl text-4xl font-bold tracking-[-0.04em] md:text-5xl">One place for the practical things.</h2>
+          <p className="mt-4 max-w-2xl text-lg leading-8 text-muted">Search a guide, then go straight to the SettlingIN service that does the next step.</p>
+          <div className="mt-10">
+            <KnowledgeHome guides={guides} embedded />
+          </div>
         </div>
       </section>
 
@@ -204,26 +180,6 @@ export function HomePage() {
           <h2 className="text-4xl font-bold tracking-[-0.04em]">Questions, answered plainly.</h2>
           <FaqAccordion items={faqs.slice(0, 5)} />
         </div>
-      </section>
-
-      <section className="bg-background px-5 pb-16 md:px-8">
-        <div className="mx-auto flex max-w-6xl items-end justify-between gap-4">
-          <h2 className="text-4xl font-bold tracking-[-0.04em]">Guides for the move.</h2>
-          <Link href="/blog" className="text-sm font-semibold text-primary">
-            All articles
-          </Link>
-        </div>
-        <ul className="mx-auto mt-8 grid max-w-6xl gap-4 md:grid-cols-3">
-          {articles.slice(0, 3).map((article) => (
-            <li key={article.slug}>
-              <Link href={`/blog/${article.slug}`} className="block h-full rounded-[1.75rem] bg-card p-6">
-                <p className="text-xs font-semibold uppercase tracking-wide text-primary">{article.category}</p>
-                <h3 className="mt-3 text-xl font-bold tracking-tight">{article.title}</h3>
-                <p className="mt-3 text-sm leading-6 text-muted">{article.excerpt}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
       </section>
 
     </>
