@@ -4,7 +4,7 @@ import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { audienceRedirect } from "@/lib/auth/audience";
 import { safeReturnPath } from "@/lib/auth/return-path";
 import type { AccountType } from "@/lib/auth/types";
-import { adminCookie, adminToken, grantAdminSession } from "@/lib/pickup/admin-auth";
+import { grantAdminSession } from "@/lib/pickup/admin-auth";
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -33,37 +33,33 @@ export async function updateSession(request: NextRequest) {
   const isProtected = path.startsWith("/dashboard") || path.startsWith("/accommodation") || path.startsWith("/recruitment") || path.startsWith("/airport-pickup") || path.startsWith("/assistance");
   const isAuthPage = path === "/login" || path === "/create-account";
 
-  if (isProtected && !user) {
+  const redirectTo = (pathname: string, search = "") => {
     const next = request.nextUrl.clone();
-    next.pathname = "/login";
-    next.search = "";
-    next.searchParams.set("next", path);
-    return NextResponse.redirect(next);
+    next.pathname = pathname;
+    next.search = search;
+    const redirect = NextResponse.redirect(next);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  };
+
+  if (isProtected && !user) {
+    const redirect = redirectTo("/login", `?next=${encodeURIComponent(path)}`);
+    return redirect;
   }
   if (isProtected && user && !verified) {
-    const next = request.nextUrl.clone();
-    next.pathname = "/verify-email";
-    next.search = "";
-    next.searchParams.set("next", path);
-    return NextResponse.redirect(next);
+    return redirectTo("/verify-email", `?next=${encodeURIComponent(path)}`);
   }
   if (isAuthPage && user) {
+    if (!verified) {
+      const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
+      return redirectTo("/verify-email", requested ? `?next=${encodeURIComponent(requested)}` : "");
+    }
+    if (isPlatformAdminEmail(user.email)) return grantAdminSession(redirectTo("/admin"));
     const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
-    const next = request.nextUrl.clone();
-    next.pathname = verified ? (isPlatformAdminEmail(user.email) ? "/admin" : (requested ?? "/dashboard")) : "/verify-email";
-    next.search = "";
-    if (!verified && requested) next.searchParams.set("next", requested);
-    const redirect = NextResponse.redirect(next);
-    return verified && isPlatformAdminEmail(user.email) ? grantAdminSession(redirect) : redirect;
+    return redirectTo(requested ?? "/dashboard");
   }
   if (verified && isPlatformAdminEmail(user?.email) && (path === "/dashboard" || path === "/get-started")) {
-    const next = request.nextUrl.clone();
-    next.pathname = "/admin";
-    next.search = "";
-    return grantAdminSession(NextResponse.redirect(next));
-  }
-  if (verified && isPlatformAdminEmail(user?.email) && path.startsWith("/admin") && request.cookies.get(adminCookie)?.value !== adminToken()) {
-    return grantAdminSession(NextResponse.redirect(request.nextUrl));
+    return grantAdminSession(redirectTo("/admin"));
   }
   if (verified && accountType) {
     const destination = audienceRedirect(path, accountType);

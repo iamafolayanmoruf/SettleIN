@@ -29,7 +29,7 @@ export function SignInForm() {
       if (!account?.emailVerified) return;
       if (isPlatformAdminEmail(account.email)) {
         await fetch("/api/admin/claim", { method: "POST" });
-        router.replace("/admin");
+        window.location.assign("/admin");
         return;
       }
       router.replace(next);
@@ -58,7 +58,7 @@ export function SignInForm() {
     rememberReturnPath(null);
     if (isPlatformAdminEmail(email)) {
       await fetch("/api/admin/claim", { method: "POST" });
-      router.push("/admin");
+      window.location.assign("/admin");
       return;
     }
     router.push(next);

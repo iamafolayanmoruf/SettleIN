@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextResponse } from "next/server";
+import { isPlatformAdminEmail } from "@/lib/admin/access";
+import { createSupabaseServer } from "@/lib/supabase/server";
 
 export const adminCookie = "si_pickup_admin";
 
@@ -43,6 +45,9 @@ export function grantAdminSession(response: NextResponse) {
 export async function isAdmin() {
   const token = adminToken();
   const given = (await cookies()).get(adminCookie)?.value ?? "";
-  if (!token || token.length !== given.length) return false;
-  return timingSafeEqual(Buffer.from(token), Buffer.from(given));
+  if (token && token.length === given.length && timingSafeEqual(Buffer.from(token), Buffer.from(given))) return true;
+  const supabase = await createSupabaseServer();
+  if (!supabase) return false;
+  const { data } = await supabase.auth.getUser();
+  return Boolean(data.user?.email_confirmed_at && isPlatformAdminEmail(data.user.email));
 }
