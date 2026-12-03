@@ -17,6 +17,7 @@ export function SignInForm() {
   const search = useSearchParams();
   const next = safeReturnPath(search.get("next")) || "/dashboard";
   const justConfirmed = search.get("confirmed") === "1";
+  const justDeleted = search.get("deleted") === "1";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -26,7 +27,7 @@ export function SignInForm() {
 
   useEffect(() => {
     rememberReturnPath(search.get("next"));
-    if (justConfirmed) {
+    if (justConfirmed || justDeleted) {
       void signOut();
       return;
     }
@@ -39,7 +40,7 @@ export function SignInForm() {
       }
       router.replace(next);
     });
-  }, [justConfirmed, next, router, search]);
+  }, [justConfirmed, justDeleted, next, router, search]);
 
   const parsed = signInSchema.safeParse({ email, password });
   const errors = parsed.success ? {} : fieldErrors(parsed.error);
@@ -74,6 +75,7 @@ export function SignInForm() {
       <h2 className="font-heading text-3xl font-semibold tracking-[-0.04em]">Welcome back</h2>
       <p className="mt-2 text-sm leading-6 text-muted">Sign in to continue your settlement plan.</p>
       {justConfirmed ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Your email has been confirmed. Enter your email and password to sign in.</p> : null}
+      {justDeleted ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Your account has been deleted, along with the profile, documents, and requests stored for it.</p> : null}
       {search.get("suspended") === "1" ? <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm leading-6 text-danger">This account is suspended.</p> : null}
       <form className="mt-8 grid gap-5" onSubmit={onSubmit} noValidate>
         <div>

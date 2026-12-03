@@ -71,6 +71,14 @@ export async function saveBooking(booking: PickupBooking) {
   await admin.from("pickup_bookings").upsert({ id: booking.id, payload: booking, created_at: booking.createdAt });
 }
 
+export async function removeBookingsForEmail(email: string) {
+  const normalised = email.trim().toLowerCase();
+  await queue(async () => {
+    const bookings = (await readBookings()).filter((booking) => booking.passenger.email.trim().toLowerCase() !== normalised);
+    await writeFile(await bookingsPath(), JSON.stringify(bookings, null, 2));
+  });
+}
+
 export async function getBooking(id: string) {
   const stored = await listBookings();
   return stored.find((item) => item.id === id) ?? null;

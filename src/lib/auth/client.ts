@@ -281,9 +281,17 @@ export async function changePassword(current: string, nextPassword: string): Pro
 }
 
 export async function deleteAccount(): Promise<AuthResult> {
+  const supabase = getSupabase();
+  const email = supabase ? (await supabase.auth.getUser()).data.user?.email?.trim().toLowerCase() ?? "" : "";
   const response = await fetch("/api/auth/account", { method: "DELETE" });
   const body = (await response.json().catch(() => null)) as { message?: string } | null;
   if (!response.ok) return { ok: false, message: body?.message || "The account could not be deleted." };
+  if (typeof window !== "undefined" && email) {
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.toLowerCase().includes(email)) window.localStorage.removeItem(key);
+    }
+    if ((window.sessionStorage.getItem(PENDING_KEY) ?? "").toLowerCase() === email) window.sessionStorage.removeItem(PENDING_KEY);
+  }
   await signOut();
   return { ok: true };
 }

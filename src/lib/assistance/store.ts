@@ -57,6 +57,15 @@ export function listAllAssistanceRequests() {
   return queue(readAll);
 }
 
+export function removeAssistanceForAccount(userId: string, email: string) {
+  const normalised = email.trim().toLowerCase();
+  return queue(async () => {
+    const all = await readAll();
+    const next = all.filter((item) => item.userId !== userId && item.email.trim().toLowerCase() !== normalised);
+    await writeFile(await filePath, JSON.stringify(next, null, 2));
+  });
+}
+
 export function saveAssistanceRequest(request: AssistanceRequest) {
   return queue(async () => {
     const all = await readAll();

@@ -300,7 +300,6 @@ export function PayoutsView() {
 }
 
 function ProfileEditor({ account }: { account: AccountProfile }) {
-  const router = useRouter();
   const [firstName, setFirstName] = useState(account.firstName);
   const [lastName, setLastName] = useState(account.lastName);
   const [phone, setPhone] = useState(account.phone);
@@ -354,12 +353,12 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
       return;
     }
     const result = await deleteAccount();
-    setPending("");
     if (!result.ok) {
+      setPending("");
       setMessage(result.message);
       return;
     }
-    router.push("/login");
+    window.location.assign("/login?deleted=1");
   }
 
   return (
@@ -419,7 +418,7 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
       </section>
       <form onSubmit={removeAccount} className="grid gap-3 rounded-[1.75rem] border border-danger/40 bg-surface p-6">
         <h2 className="text-lg font-semibold">Delete account</h2>
-        <p className="text-sm text-muted">This deletes the Supabase account and its profile. This cannot be undone.</p>
+        <p className="text-sm text-muted">This deletes the account and the profile, documents, bookings, requests, and messages stored for it. This cannot be undone.</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={confirmDelete} onChange={(event) => setConfirmDelete(event.target.checked)} />I want this account deleted</label>
         <button type="submit" disabled={pending === "delete"} className="min-h-12 w-fit rounded-full bg-danger px-5 text-sm font-semibold text-white">{pending === "delete" ? "Deleting…" : "Delete account"}</button>
       </form>
