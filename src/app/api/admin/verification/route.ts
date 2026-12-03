@@ -10,13 +10,35 @@ async function adminClient() {
   return createSupabaseServer();
 }
 
-function filesIn(value: unknown, label: string, found: { label: string; path: string; fileName: string }[]) {
+const fileLabels: Record<string, string> = {
+  "identity.document": "Identity document",
+  "identity.selfie": "Profile photo",
+  "rightToWork.document": "Right to work document",
+  "driver.licenceFront": "Driving licence (front)",
+  "driver.licenceBack": "Driving licence (back)",
+  "driver.photos.front": "Vehicle front",
+  "driver.photos.rear": "Vehicle rear",
+  "driver.photos.left": "Vehicle left side",
+  "driver.photos.right": "Vehicle right side",
+  "driver.photos.interior": "Vehicle interior",
+  "driver.photos.boot": "Vehicle boot",
+  "driver.insurance": "Insurance certificate",
+  "driver.mot": "MOT certificate",
+  "driver.v5c": "V5C logbook",
+  "driver.privateHire": "Private hire licence",
+  "assistant.dbs": "DBS certificate",
+  "accommodation.proofOfAddress": "Proof of address",
+  "accommodation.companyRegistration": "Company registration",
+};
+
+function filesIn(value: unknown, trail: string, found: { label: string; path: string; fileName: string }[]) {
   if (!value || typeof value !== "object") return;
-  if ("path" in value && "fileName" in value && typeof (value as { path: unknown }).path === "string") {
-    found.push({ label, path: String((value as { path: string }).path), fileName: String((value as { fileName: string }).fileName) });
+  const file = value as { path?: unknown; fileName?: unknown };
+  if (typeof file.path === "string" && file.path) {
+    found.push({ label: fileLabels[trail] ?? "Document", path: file.path, fileName: String(file.fileName ?? "Document") });
     return;
   }
-  for (const [key, child] of Object.entries(value)) filesIn(child, label ? `${label} · ${key}` : key, found);
+  for (const [key, child] of Object.entries(value)) filesIn(child, trail ? `${trail}.${key}` : key, found);
 }
 
 export async function GET(request: Request) {

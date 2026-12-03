@@ -83,7 +83,7 @@ export function VerificationDesk() {
       {detail ? (
         <section className="grid gap-4 rounded-[1.5rem] border border-border bg-surface p-5">
           <h2 className="text-xl font-semibold">{detail.category} · {detail.status.replaceAll("_", " ")}</h2>
-          <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-2xl bg-background p-4 text-sm leading-6">{summary(detail)}</pre>
+          <ApplicationText detail={detail} />
           <div className="grid gap-3 sm:grid-cols-2">
             {detail.documents.map((document) => (
               <article key={`${document.path}-${document.fileName}`} className="rounded-2xl border border-border p-3">
@@ -109,9 +109,167 @@ export function VerificationDesk() {
   );
 }
 
-function summary(detail: Detail) {
-  const bank = detail.bank ? `${detail.bank.bankName ?? ""} · ${detail.bank.accountHolder ?? ""} · ${detail.bank.sortCode ?? ""} · ${detail.bank.accountNumber ?? ""}` : "No bank details";
-  const payload = { ...(detail.payload ?? {}) } as { bank?: unknown };
-  delete payload.bank;
-  return `Bank (restricted): ${bank}\n\n${JSON.stringify(payload, null, 2)}`;
+const choiceLabels: Record<string, string> = {
+  passport: "Passport",
+  driving_licence: "UK driving licence",
+  biometric_residence_permit: "Biometric residence permit",
+  national_identity_card: "National identity card",
+  share_code: "Share code",
+  visa: "Visa",
+  brp: "Biometric residence permit",
+  british_passport: "British or Irish passport",
+  other: "Other evidence",
+  male: "Male",
+  female: "Female",
+  "prefer-not": "Prefer not to say",
+};
+
+function titled(value: unknown) {
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (Array.isArray(value)) return value.filter(Boolean).join(", ");
+  if (typeof value !== "string") return "";
+  const text = value.trim();
+  if (!text) return "";
+  return choiceLabels[text] ?? text.replaceAll("_", " ");
+}
+
+function sortCode(value: string) {
+  const digits = value.replace(/\D/g, "");
+  return digits.length === 6 ? `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}` : value;
+}
+
+function fileName(value: unknown) {
+  if (!value || typeof value !== "object" || !("fileName" in value)) return "";
+  return String((value as { fileName?: string }).fileName ?? "");
+}
+
+function ApplicationText({ detail }: { detail: Detail }) {
+  const payload = detail.payload ?? {};
+  const personal = record(payload.personal);
+  const identity = record(payload.identity);
+  const work = record(payload.rightToWork);
+  const professional = record(payload.professional);
+  const driver = record(payload.driver);
+  const photos = record(driver.photos);
+  const assistant = record(payload.assistant);
+  const accommodation = record(payload.accommodation);
+  const recruitment = record(payload.recruitment);
+  const bank = detail.bank ?? {};
+  const sections = [
+    section("Personal information", [
+      ["First name", titled(personal.firstName)],
+      ["Other name", titled(personal.otherName)],
+      ["Last name", titled(personal.lastName)],
+      ["Email", titled(personal.email)],
+      ["Phone", titled(personal.phone)],
+      ["Date of birth", titled(personal.dateOfBirth)],
+      ["Gender", titled(personal.gender)],
+      ["Nationality", titled(personal.nationality)],
+      ["Ethnicity", titled(personal.ethnicity)],
+      ["Marital status", titled(personal.maritalStatus)],
+      ["Languages spoken", titled(personal.languages)],
+      ["House number", titled(personal.houseNumber)],
+      ["Street address", titled(personal.street)],
+      ["City", titled(personal.city)],
+      ["County", titled(personal.county)],
+      ["Postcode", titled(personal.postcode)],
+      ["Country", titled(personal.country)],
+    ]),
+    section("Identity", [
+      ["Document type", titled(identity.documentType)],
+      ["Identity document", fileName(identity.document)],
+      ["Profile photo", fileName(identity.selfie)],
+    ]),
+    section("Right to work", [
+      ["Evidence", titled(work.evidenceType)],
+      ["Share code", titled(work.shareCode)],
+      ["Document", fileName(work.document)],
+      ["Declaration accepted", titled(work.declaration)],
+    ]),
+    section("Bank", [
+      ["Bank name", titled(bank.bankName)],
+      ["Account holder", titled(bank.accountHolder)],
+      ["Sort code", sortCode(titled(bank.sortCode))],
+      ["Account number", titled(bank.accountNumber)],
+    ]),
+    section("National Insurance", [["National Insurance number", titled(payload.nationalInsurance)]]),
+    section("Professional information", [
+      ["Years of experience", titled(professional.years)],
+      ["Areas covered", titled(professional.areas)],
+      ["Cities covered", titled(professional.cities)],
+      ["Postcodes covered", titled(professional.postcodes)],
+      ["About", titled(professional.bio)],
+      ["Days available", titled(professional.days)],
+      ["Hours", titled(professional.hours)],
+      ["Emergency contact", titled(professional.emergencyName)],
+      ["Emergency phone", titled(professional.emergencyPhone)],
+      ["Website", titled(professional.website)],
+      ["LinkedIn", titled(professional.linkedin)],
+      ["Company name", titled(professional.companyName)],
+      ["Company number", titled(professional.companyNumber)],
+    ]),
+    section("Vehicle and licence", [
+      ["Driving licence (front)", fileName(driver.licenceFront)],
+      ["Driving licence (back)", fileName(driver.licenceBack)],
+      ["Vehicle make", titled(driver.make)],
+      ["Vehicle model", titled(driver.model)],
+      ["Year", titled(driver.year)],
+      ["Colour", titled(driver.colour)],
+      ["Registration", titled(driver.plate)],
+      ["Seats", titled(driver.seats)],
+      ["Luggage space", titled(driver.luggage)],
+      ["Vehicle front", fileName(photos.front)],
+      ["Vehicle rear", fileName(photos.rear)],
+      ["Vehicle left side", fileName(photos.left)],
+      ["Vehicle right side", fileName(photos.right)],
+      ["Vehicle interior", fileName(photos.interior)],
+      ["Vehicle boot", fileName(photos.boot)],
+      ["Insurance certificate", fileName(driver.insurance)],
+      ["MOT certificate", fileName(driver.mot)],
+      ["V5C logbook", fileName(driver.v5c)],
+      ["Private hire licence", fileName(driver.privateHire)],
+    ]),
+    section("Personal assistant", [
+      ["Skills", titled(assistant.skills)],
+      ["Availability", titled(assistant.availability)],
+      ["DBS certificate", fileName(assistant.dbs)],
+    ]),
+    section("Accommodation", [
+      ["Business name", titled(accommodation.businessName)],
+      ["Proof of address", fileName(accommodation.proofOfAddress)],
+      ["Company registration", fileName(accommodation.companyRegistration)],
+    ]),
+    section("Recruitment agency", [
+      ["Company name", titled(recruitment.companyName)],
+      ["Registration number", titled(recruitment.registrationNumber)],
+      ["Address", titled(recruitment.address)],
+      ["Experience", titled(recruitment.experience)],
+    ]),
+  ].filter((group) => group.rows.length > 0);
+
+  return (
+    <div className="grid gap-5">
+      {sections.map((group) => (
+        <section key={group.title} className="grid gap-3">
+          <h3 className="text-sm font-semibold">{group.title}</h3>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {group.rows.map(([title, value]) => (
+              <div key={title} className="rounded-2xl bg-background px-4 py-3">
+                <dt className="text-xs font-semibold text-muted">{title}</dt>
+                <dd className="mt-1 text-sm font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function record(value: unknown) {
+  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+}
+
+function section(title: string, rows: [string, string][]) {
+  return { title, rows: rows.filter(([, value]) => value.trim()) };
 }
