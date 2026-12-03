@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { continueHref, type ServiceKind, type ServiceRequest } from "@/lib/requests/store";
+import { continueHref, type ServiceKind, type ServiceRequest } from "@/lib/requests/shared";
 
 export function MyServiceRequests({ kind }: { kind?: ServiceKind }) {
   const [requests, setRequests] = useState<ServiceRequest[] | null>(null);

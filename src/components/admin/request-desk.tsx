@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ServiceKind, ServiceRequest } from "@/lib/requests/store";
+import type { ServiceKind, ServiceRequest } from "@/lib/requests/shared";
 
 const labels: Record<string, string> = {
   submitted: "New",

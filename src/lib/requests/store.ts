@@ -1,20 +1,9 @@
 import { notifyAdmins } from "@/lib/admin/notify";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { type ServiceKind, type ServiceRequest } from "./shared";
 
-export type ServiceKind = "accommodation" | "pickup" | "job" | "assistance";
-
-export type ServiceRequest = {
-  id: string;
-  userId: string;
-  email: string;
-  kind: ServiceKind;
-  title: string;
-  summary: string;
-  status: string;
-  adminReply: string;
-  repliedAt: string;
-  createdAt: string;
-};
+export type { ServiceKind, ServiceRequest } from "./shared";
+export { continueHref } from "./shared";
 
 const titles: Record<ServiceKind, string> = {
   accommodation: "Accommodation",
@@ -76,11 +65,4 @@ export async function recordServiceRequest(input: { id: string; userId: string; 
   if (error && !/duplicate|unique/i.test(error.message)) return { ok: false as const, message: error.message };
   if (!error) await notifyAdmins({ kind: input.kind, title: `${title} request from ${input.email}`, body: input.summary, href: desks[input.kind] });
   return { ok: true as const, message: "" };
-}
-
-export function continueHref(kind: ServiceKind) {
-  if (kind === "accommodation") return "/accommodation";
-  if (kind === "pickup") return "/airport-pickup";
-  if (kind === "job") return "/recruitment";
-  return "/assistance";
 }
