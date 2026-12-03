@@ -25,7 +25,7 @@ export function MyCareer({ email }: { email: string }) {
             {activity.searches[0].jobTypes.map((job) => <li key={job} className="rounded-full bg-lavender px-4 py-2 text-sm font-semibold text-primary">{job}</li>)}
           </ul>
         ) : <p className="text-sm text-muted">Your latest search will list the work you are looking for.</p>}
-        <Link href="/recruitment" className="text-sm font-semibold text-primary">Find recruitment agencies</Link>
+        <Link href="/recruitment" className="text-sm font-semibold text-primary">Find Recruitment Agency</Link>
       </section>
       <section className="grid gap-3">
         <h2 className="text-xl font-semibold">Saved recruitment agencies</h2>
@@ -42,8 +42,8 @@ export function MyCareer({ email }: { email: string }) {
         )}
       </section>
       <section className="grid gap-3">
-        <h2 className="text-xl font-semibold">Recent searches</h2>
-        {activity.searches.length === 0 ? <p className="text-sm text-muted">Searches you run while signed in are kept here.</p> : (
+        <h2 className="text-xl font-semibold">Submitted requests</h2>
+        {activity.searches.length === 0 ? <p className="text-sm text-muted">Requests you send while signed in are kept here. We reply within 24 hours.</p> : (
           <ul className="grid gap-3">
             {activity.searches.map((search) => (
               <li key={search.id} className="rounded-[1.35rem] border border-border bg-surface p-4 text-sm leading-6">

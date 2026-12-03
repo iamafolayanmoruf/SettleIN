@@ -1,16 +1,15 @@
 "use client";
 
-import { Briefcase, Loader2, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { Briefcase, Check, Loader2, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { LocationFields } from "@/components/accommodation/location-fields";
 import { FieldMessage } from "@/components/auth/fields";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { currentAccount } from "@/lib/auth/client";
-import { loadCareerActivity, readCareerActivity, writeCareerActivity, type SavedAgency } from "@/lib/recruitment/activity";
-import { matchAgencies, type AgencyMatch } from "@/lib/recruitment/match";
-import { careerResources, guideFor } from "@/lib/recruitment/guidance";
-import { employmentTypes, experienceLevels, jobTypes, rightToWorkOptions, type ExperienceLevel, type RightToWork } from "@/lib/recruitment/options";
+import { readCareerActivity, writeCareerActivity } from "@/lib/recruitment/activity";
+import { careerResources } from "@/lib/recruitment/guidance";
+import { employmentTypes, experienceLevels, jobTypes, rightToWorkOptions, type RightToWork } from "@/lib/recruitment/options";
 import { recruitmentSearchSchema, type RecruitmentSearchInput } from "@/lib/recruitment/schema";
 import { useRouter } from "next/navigation";
 
@@ -36,9 +35,7 @@ export function RecruitmentSearch() {
   const [draft, setDraft] = useState<Draft>(empty);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
-  const [searched, setSearched] = useState<RecruitmentSearchInput | null>(null);
-  const [matches, setMatches] = useState<AgencyMatch[]>([]);
-  const [saved, setSaved] = useState<SavedAgency[]>([]);
+  const [submitted, setSubmitted] = useState<(RecruitmentSearchInput & { id: string }) | null>(null);
 
   useEffect(() => {
     void currentAccount().then(async (account) => {
@@ -51,8 +48,6 @@ export function RecruitmentSearch() {
         return;
       }
       setEmail(account.email);
-      const activity = await loadCareerActivity(account.email);
-      setSaved(activity.saved);
       setReady(true);
     });
   }, [router]);
@@ -79,37 +74,39 @@ export function RecruitmentSearch() {
     }
     setPending(true);
     setErrors({});
-    const pointResponse = await fetch(`/api/locations/point?city=${encodeURIComponent(parsed.data.city)}&area=${encodeURIComponent(parsed.data.area)}&postcode=${encodeURIComponent(parsed.data.postcode)}`).catch(() => null);
-    const pointBody = pointResponse ? ((await pointResponse.json().catch(() => null)) as { point?: { latitude: number; longitude: number } | null } | null) : null;
-    const nextMatches = matchAgencies(parsed.data, pointBody?.point ?? null);
-    setMatches(nextMatches);
-    setSearched(parsed.data);
+    const id = `JOB-${Date.now().toString(36).toUpperCase()}`;
     if (email) {
       const current = readCareerActivity(email);
       writeCareerActivity(email, {
-        searches: [{ ...parsed.data, id: `JOB-${Date.now().toString(36)}`, createdAt: new Date().toISOString() }, ...current.searches.filter((item) => item.city !== parsed.data.city || item.jobTypes.join() !== parsed.data.jobTypes.join())],
+        searches: [{ ...parsed.data, id, createdAt: new Date().toISOString() }, ...current.searches],
         saved: current.saved,
       });
     }
+    setSubmitted({ ...parsed.data, id });
     setPending(false);
-    document.getElementById("recruitment-results")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  }
-
-  function toggleSave(match: AgencyMatch) {
-    if (!email) return;
-    const id = match.office?.id ?? match.agency.id;
-    const current = readCareerActivity(email);
-    const exists = current.saved.some((item) => item.id === id);
-    const nextSaved = exists
-      ? current.saved.filter((item) => item.id !== id)
-      : [{ id, name: match.agency.name, detail: match.office ? `${match.office.address}` : "Use the office finder for a local branch", website: match.agency.website, phone: match.office?.phone ?? "", savedAt: new Date().toISOString() }, ...current.saved];
-    writeCareerActivity(email, { searches: current.searches, saved: nextSaved });
-    setSaved(nextSaved);
+    document.getElementById("recruitment-received")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }
 
   if (!ready) return <p className="px-5 py-16 text-center text-muted">Opening recruitment support…</p>;
 
-  const blocked = searched && searched.rightToWork !== "Yes";
+  if (submitted) {
+    return (
+      <div id="recruitment-received" className="mx-auto flex max-w-xl flex-col items-center px-5 py-16 text-center">
+        <span className="grid h-16 w-16 place-items-center rounded-full bg-accent text-accent-foreground">
+          <Check className="h-8 w-8" aria-hidden="true" />
+        </span>
+        <h2 className="mt-6 text-4xl font-semibold tracking-[-0.04em]">Request submitted</h2>
+        <p className="mt-4 text-lg leading-8 text-muted">Your request has been submitted. We will get back to you within the next 24 hours.</p>
+        <p className="mt-4 text-sm font-semibold">Request {submitted.id}</p>
+        <p className="mt-3 text-sm leading-6 text-muted">{submitted.area}, {submitted.city} · {submitted.jobTypes.join(", ")}</p>
+        {submitted.rightToWork !== "Yes" ? <RightToWorkNotice status={submitted.rightToWork} /> : null}
+        <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
+          <ButtonLink href="/dashboard/career">View My Career</ButtonLink>
+          <Button type="button" variant="secondary" onClick={() => { setSubmitted(null); setDraft(empty); }}>Submit another request</Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto grid max-w-3xl gap-6 px-5 py-10 md:px-8">
@@ -134,66 +131,9 @@ export function RecruitmentSearch() {
         </Section>
         <Button type="submit" className="min-h-14 w-full text-base" disabled={pending}>
           {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Briefcase className="h-4 w-4" aria-hidden="true" />}
-          {pending ? "Looking for agencies" : "Find recruitment agencies"}
+          {pending ? "Submitting your request" : "Find Recruitment Agency"}
         </Button>
       </form>
-
-      <div id="recruitment-results" className="grid gap-4 scroll-mt-24">
-        {pending ? <p className="rounded-[1.5rem] border border-border bg-surface px-5 py-8 text-center text-sm text-muted">Checking agencies that cover this kind of work…</p> : null}
-        {blocked ? <RightToWorkNotice status={searched.rightToWork} /> : null}
-        {searched && !blocked ? (
-          <section className="grid gap-4" aria-live="polite">
-            <h2 className="text-2xl font-semibold tracking-[-0.03em]">Agencies near {searched.area}, {searched.city}</h2>
-            <p className="text-sm leading-6 text-muted">These organisations recruit in the UK. SettlingIN does not interview you or offer you the job. Contact the agency directly, and take your right-to-work documents.</p>
-            {matches.length === 0 ? <p className="rounded-[1.5rem] border border-border bg-surface px-5 py-6 text-sm leading-6">No listed agency covers that mix of work near this place yet. Try a nearby city, or use the career resources below and the official National Careers Service.</p> : null}
-            {matches.map((match) => {
-              const id = match.office?.id ?? match.agency.id;
-              const savedHere = saved.some((item) => item.id === id);
-              const directions = match.office ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(match.office.address)}` : match.agency.finderUrl;
-              return (
-                <article key={id} className="grid gap-3 rounded-[1.75rem] border border-border bg-surface p-5 sm:p-6">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="text-xl font-semibold">{match.agency.name}</h3>
-                    <span className="rounded-full bg-lavender px-3 py-1 text-xs font-semibold text-primary">{match.distanceKm === null ? "UK-wide" : `About ${match.distanceKm} km`}</span>
-                  </div>
-                  <p className="text-sm leading-6 text-muted">{match.agency.summary}</p>
-                  <p className="flex items-start gap-2 text-sm leading-6"><MapPin className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />{match.office ? match.office.address : "Offices across the UK. Use the office finder for the branch address and phone number."}</p>
-                  <p className="text-sm leading-6"><span className="font-semibold">Recruits for: </span>{match.agency.roles.filter((role) => searched.jobTypes.includes(role)).join(", ") || match.agency.roles.slice(0, 4).join(", ")}</p>
-                  {match.office?.phone ? <p className="flex items-center gap-2 text-sm"><Phone className="h-4 w-4" aria-hidden="true" />{match.office.phone}</p> : null}
-                  {match.agency.email ? <p className="text-sm">Email: <a className="font-semibold text-primary" href={`mailto:${match.agency.email}`}>{match.agency.email}</a></p> : null}
-                  <p className="text-sm text-muted">Office hours: {match.agency.hours}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <a className="inline-flex min-h-12 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" href={match.agency.website} target="_blank" rel="noreferrer">Visit website</a>
-                    {match.office?.phone ? <a className="inline-flex min-h-12 items-center rounded-full border border-border px-4 text-sm font-semibold" href={`tel:${match.office.phone.replace(/\s/g, "")}`}>Call agency</a> : null}
-                    <a className="inline-flex min-h-12 items-center rounded-full border border-border px-4 text-sm font-semibold" href={directions} target="_blank" rel="noreferrer">Get directions</a>
-                    <button type="button" className="inline-flex min-h-12 items-center rounded-full border border-border px-4 text-sm font-semibold" aria-pressed={savedHere} onClick={() => toggleSave(match)}>{savedHere ? "Saved" : "Save agency"}</button>
-                  </div>
-                </article>
-              );
-            })}
-          </section>
-        ) : null}
-      </div>
-
-      {searched && !blocked ? (
-        <section className="grid gap-4">
-          <h2 className="text-2xl font-semibold tracking-[-0.03em]">Useful guidance for this work</h2>
-          {searched.jobTypes.map((job) => {
-            const guide = guideFor(job, searched.experience as ExperienceLevel);
-            return (
-              <article key={job} className="grid gap-2 rounded-[1.75rem] border border-border bg-surface p-5">
-                <h3 className="text-lg font-semibold">{job}</h3>
-                <p className="text-sm leading-6"><span className="font-semibold">Pay: </span>{guide.pay}</p>
-                <p className="text-sm leading-6"><span className="font-semibold">Experience: </span>{guide.experience}</p>
-                <p className="text-sm leading-6"><span className="font-semibold">Qualifications: </span>{guide.qualifications}</p>
-                <p className="text-sm leading-6"><span className="font-semibold">Hiring process: </span>{guide.process}</p>
-                <p className="text-sm leading-6"><span className="font-semibold">How long it often takes: </span>{guide.timing}</p>
-                <ul className="grid gap-1 text-sm leading-6">{guide.tips.map((tip) => <li key={tip}>• {tip}</li>)}</ul>
-              </article>
-            );
-          })}
-        </section>
-      ) : null}
 
       <section className="grid gap-3">
         <h2 className="text-2xl font-semibold tracking-[-0.03em]">Career resources</h2>

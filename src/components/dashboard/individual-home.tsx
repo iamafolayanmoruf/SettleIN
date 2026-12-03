@@ -12,7 +12,7 @@ import { currentAccount } from "@/lib/auth/client";
 const actions = [
   { href: "/airport-pickup", title: "Airport Pickup", body: "A named driver at the terminal.", icon: Car },
   { href: "/accommodation", title: "Find Accommodation", body: "A first stay, then a longer home.", icon: Home },
-  { href: "/recruitment", title: "Find agencies", body: "Recruiters near you. We do not employ you.", icon: Briefcase },
+  { href: "/recruitment", title: "Find Recruitment Agency", body: "Tell us the work you want. We reply within 24 hours.", icon: Briefcase },
   { href: "/dashboard/assistant", title: "Ask SettlingAI", body: "Plain answers for the first month.", icon: Bot },
   { href: "/dashboard/checklist", title: "Settlement Checklist", body: "The steps, in an order that holds.", icon: ClipboardList },
   { href: "/services", title: "Book a Service", body: "Help for the parts you want done.", icon: CalendarDays },
