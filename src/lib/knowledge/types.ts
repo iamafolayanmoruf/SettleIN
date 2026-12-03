@@ -21,6 +21,22 @@ export type CategoryId = (typeof categoryIds)[number];
 export const audiences = ["everyone", "student", "worker", "family", "tourist"] as const;
 export type Audience = (typeof audiences)[number];
 
+export type GuideOffer = {
+  name: string;
+  summary: string;
+  points: string[];
+  href: string;
+  label: string;
+  note: string;
+};
+
+export type GuideCard = {
+  name: string;
+  overview: string;
+  points: string[];
+  href: string;
+};
+
 export type GuideSection = {
   id: string;
   title: string;
@@ -28,6 +44,14 @@ export type GuideSection = {
   tip?: string;
   warning?: string;
   checklist?: string[];
+  offers?: GuideOffer[];
+  cards?: GuideCard[];
+};
+
+export type GuideClosing = {
+  title: string;
+  body: string;
+  actions: { href: string; label: string }[];
 };
 
 export type GuideFaq = { question: string; answer: string };
@@ -51,6 +75,7 @@ export type Guide = {
   sections: GuideSection[];
   faqs: GuideFaq[];
   services: GuideService[];
+  closing?: GuideClosing;
 };
 
 export type KnowledgeEvent = "view" | "helpful" | "not_helpful" | "bookmark" | "complete" | "search" | "report";

@@ -25,9 +25,28 @@ const guideSchema = z.object({
     tip: z.string().trim().max(400).optional(),
     warning: z.string().trim().max(400).optional(),
     checklist: z.array(z.string().trim().min(1).max(200)).max(8).optional(),
+    offers: z.array(z.object({
+      name: z.string().trim().min(2).max(80),
+      summary: z.string().trim().min(8).max(500),
+      points: z.array(z.string().trim().min(2).max(160)).max(8),
+      href: z.string().trim().url().max(300),
+      label: z.string().trim().min(2).max(60),
+      note: z.string().trim().min(8).max(300),
+    })).max(4).optional(),
+    cards: z.array(z.object({
+      name: z.string().trim().min(2).max(80),
+      overview: z.string().trim().min(8).max(400),
+      points: z.array(z.string().trim().min(2).max(160)).max(6),
+      href: z.string().trim().url().max(300),
+    })).max(16).optional(),
   })).min(1).max(10),
   faqs: z.array(z.object({ question: z.string().trim().min(4).max(180), answer: z.string().trim().min(4).max(600) })).max(8),
-  services: z.array(z.object({ href: z.string().trim().min(1).max(200), title: z.string().trim().min(2).max(80), body: z.string().trim().min(2).max(180) })).max(4),
+  services: z.array(z.object({ href: z.string().trim().min(1).max(300), title: z.string().trim().min(2).max(80), body: z.string().trim().min(2).max(180) })).max(4),
+  closing: z.object({
+    title: z.string().trim().min(4).max(140),
+    body: z.string().trim().min(8).max(400),
+    actions: z.array(z.object({ href: z.string().trim().min(1).max(200), label: z.string().trim().min(2).max(60) })).min(1).max(4),
+  }).optional(),
 });
 
 export async function GET() {

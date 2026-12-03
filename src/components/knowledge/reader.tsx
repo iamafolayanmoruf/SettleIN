@@ -4,7 +4,7 @@ import { Check, Flag, Printer, Share2, ThumbsDown, ThumbsUp } from "lucide-react
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { categoryTitle } from "@/lib/knowledge/categories";
-import type { Guide } from "@/lib/knowledge/types";
+import type { Guide, GuideCard, GuideOffer } from "@/lib/knowledge/types";
 import { GuideArt } from "./art";
 
 type Saved = { bookmarks: string[]; completed: string[]; feedback: Record<string, "up" | "down"> };
@@ -104,15 +104,25 @@ export function GuideReader({ guide, related }: { guide: Guide; related: Guide[]
             <li><a href="#services" className="text-sm font-semibold hover:text-primary">Related services</a></li>
           </ol>
         </nav>
-        <div className="grid max-w-2xl gap-10">
+        <div className="grid gap-10">
           {guide.sections.map((section) => (
             <section key={section.id} id={section.id} className="scroll-mt-28">
               <h2 className="text-2xl font-semibold tracking-[-0.03em]">{section.title}</h2>
-              {section.paragraphs.map((paragraph) => <p key={paragraph} className="mt-4 text-base leading-8">{paragraph}</p>)}
-              {section.tip ? <p className="mt-4 rounded-2xl bg-lavender px-4 py-3 text-sm leading-6"><span className="font-semibold">Tip. </span>{section.tip}</p> : null}
-              {section.warning ? <p className="mt-4 rounded-2xl border border-danger/30 bg-surface px-4 py-3 text-sm leading-6"><span className="font-semibold">Before you act. </span>{section.warning}</p> : null}
+              {section.paragraphs.map((paragraph) => <p key={paragraph} className="mt-4 max-w-2xl text-base leading-8">{paragraph}</p>)}
+              {section.offers?.length ? (
+                <ul className="mt-5 grid gap-4">
+                  {section.offers.map((offer) => <OfferCard key={offer.name} offer={offer} />)}
+                </ul>
+              ) : null}
+              {section.cards?.length ? (
+                <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {section.cards.map((card) => <InfoCard key={card.name} card={card} />)}
+                </ul>
+              ) : null}
+              {section.tip ? <p className="mt-4 max-w-2xl rounded-2xl bg-lavender px-4 py-3 text-sm leading-6"><span className="font-semibold">Tip. </span>{section.tip}</p> : null}
+              {section.warning ? <p className="mt-4 max-w-2xl rounded-2xl border border-danger/30 bg-surface px-4 py-3 text-sm leading-6"><span className="font-semibold">Before you act. </span>{section.warning}</p> : null}
               {section.checklist?.length ? (
-                <ul className="mt-4 grid gap-2">
+                <ul className="mt-4 grid max-w-2xl gap-2">
                   {section.checklist.map((item) => (
                     <li key={item} className="flex gap-2 text-sm leading-6"><Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{item}</li>
                   ))}
@@ -195,16 +205,50 @@ export function GuideReader({ guide, related }: { guide: Guide; related: Guide[]
       </section>
 
       <section className="no-print mt-14 rounded-[1.75rem] border border-border bg-surface p-6 sm:p-8">
-        <h2 className="text-3xl font-semibold tracking-[-0.04em]">Still need help?</h2>
-        <p className="mt-3 max-w-xl text-sm leading-6 text-muted">If you need personalised assistance, our team is here to help. SettlingIN does not replace a lawyer, a doctor, a bank, or a government decision.</p>
+        <h2 className="text-3xl font-semibold tracking-[-0.04em]">{guide.closing?.title ?? "Still need help?"}</h2>
+        <p className="mt-3 max-w-xl text-sm leading-6 text-muted">{guide.closing?.body ?? "If you need personalised assistance, our team is here to help. SettlingIN does not replace a lawyer, a doctor, a bank, or a government decision."}</p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Link href="/contact" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Contact SettlingIN Support</Link>
-          <Link href="/dashboard/assistant" className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold">Chat with SettlingAI</Link>
-          <Link href="/services#assistants" className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold">Book a Personal Assistant</Link>
-          <Link href="/contact" className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold">Request a Callback</Link>
+          {(guide.closing?.actions ?? [
+            { href: "/contact", label: "Contact SettlingIN Support" },
+            { href: "/dashboard/assistant", label: "Chat with SettlingAI" },
+            { href: "/services#assistants", label: "Book a Personal Assistant" },
+            { href: "/contact", label: "Request a Callback" },
+          ]).map((action, index) => (
+            <Link key={action.label} href={action.href} className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${index === 0 ? "bg-primary text-primary-foreground" : "border border-border"}`}>{action.label}</Link>
+          ))}
         </div>
       </section>
     </article>
+  );
+}
+
+function OfferCard({ offer }: { offer: GuideOffer }) {
+  return (
+    <li className="rounded-[1.5rem] border border-border bg-surface p-5 shadow-[0_16px_40px_-34px_rgba(16,35,58,0.45)] transition duration-200 hover:-translate-y-0.5">
+      <p className="text-xs font-semibold tracking-wide text-primary uppercase">Featured</p>
+      <h3 className="mt-2 text-2xl font-semibold tracking-tight">{offer.name}</h3>
+      <p className="mt-3 text-sm leading-6">{offer.summary}</p>
+      <ul className="mt-4 grid gap-2">
+        {offer.points.map((point) => (
+          <li key={point} className="flex gap-2 text-sm leading-6"><Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{point}</li>
+        ))}
+      </ul>
+      <a href={offer.href} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{offer.label}</a>
+      <p className="mt-3 text-xs leading-5 text-muted">{offer.note}</p>
+    </li>
+  );
+}
+
+function InfoCard({ card }: { card: GuideCard }) {
+  return (
+    <li className="flex h-full flex-col rounded-[1.35rem] border border-border bg-surface p-4 transition duration-200 hover:-translate-y-0.5">
+      <h3 className="text-lg font-semibold">{card.name}</h3>
+      <p className="mt-2 text-sm leading-6 text-muted">{card.overview}</p>
+      <ul className="mt-3 grid flex-1 gap-1">
+        {card.points.map((point) => <li key={point} className="text-sm leading-6">· {point}</li>)}
+      </ul>
+      <a href={card.href} target="_blank" rel="noreferrer" className="mt-4 text-sm font-semibold text-primary">Official website</a>
+    </li>
   );
 }
 

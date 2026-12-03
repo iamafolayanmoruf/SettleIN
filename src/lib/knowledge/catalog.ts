@@ -1,3 +1,4 @@
+import { bankAccountGuide, moneyTransferGuide } from "./banking";
 import type { Guide } from "./types";
 
 const team = "SettlingIN Team";
@@ -210,45 +211,8 @@ export const guides: Guide[] = [
       { href: "/knowledge/career-growth", title: "Career Growth", body: "The step after the first payslip." },
     ],
   },
-  {
-    slug: "opening-a-bank-account",
-    title: "Opening a UK bank account when your address is new",
-    excerpt: "There is no best bank. There is the account your documents can open this week.",
-    category: "banking",
-    audiences: ["everyone", "student", "worker"],
-    minutes: 5,
-    updated: "2026-11-04",
-    author: team,
-    featured: true,
-    popular: true,
-    published: true,
-    keywords: ["bank", "account", "proof of address", "debit card"],
-    imageUrl: "",
-    sections: [
-      {
-        id: "documents",
-        title: "Documents people are usually asked for",
-        paragraphs: ["The delay is rarely the passport. It is proof that you live somewhere. Start from the documents you have this week."],
-        checklist: ["Passport, plus the visa or share-code evidence your status uses.", "A tenancy, university letter, employer letter, or recent official letter.", "A UK phone number, once the SIM is working."],
-        tip: "Compare fees and whether the account needs a UK address on day one. Do not pay an unofficial agent to open it.",
-      },
-      {
-        id: "after-it-opens",
-        title: "After it opens",
-        paragraphs: ["A debit card and a mobile app usually follow. The account stays in your name. SettlingIN does not hold your money and does not open the account for you."],
-        warning: "A message that asks you to move your savings to 'activate' an account is a script, not a bank.",
-      },
-    ],
-    faqs: [
-      { question: "Which bank should I choose?", answer: "None is the right bank for everyone. Apply where the documents you already have fit a starter, student, or basic account." },
-      { question: "Does SettlingIN hold my money?", answer: "No. We are not a bank." },
-    ],
-    services: [
-      { href: "/dashboard/assistant", title: "Ask SettlingAI", body: "What proof of address usually means, in general terms." },
-      { href: "/contact", title: "Contact Support", body: "If you want a person to sit with you for the application." },
-      { href: "/knowledge/bills-and-council-tax", title: "Bills and Council Tax", body: "What starts arriving once you have an address." },
-    ],
-  },
+  bankAccountGuide,
+  moneyTransferGuide,
   {
     slug: "student-bank-account",
     title: "Student accounts and university letters",

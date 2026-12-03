@@ -36,7 +36,7 @@ const journey = [
 ];
 
 const preview = [
-  { slug: "opening-a-bank-account", image: "/marketing/guide-bank.jpg", title: "How to Open a UK Bank Account" },
+  { slug: "opening-a-bank-account", image: "/marketing/guide-bank.jpg", title: "Fast Bank Accounts to Open" },
   { slug: "government-basics", image: "/marketing/guide-letter.jpg", title: "National Insurance Guide" },
   { slug: "buses-and-trains", image: "/marketing/guide-bus.jpg", title: "Public Transport Explained" },
   { slug: "driving-in-the-uk", image: "/marketing/guide-drive.jpg", title: "Driving in the UK" },
