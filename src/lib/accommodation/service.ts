@@ -126,6 +126,11 @@ export async function listMyAccommodationRequests(userId: string, email: string)
 }
 
 export async function listAccommodationRequests() {
+  const session = await createSupabaseServer();
+  if (session) {
+    const { data, error } = await session.from("accommodation_requests").select("*").order("created_at", { ascending: false });
+    if (!error && data) return (data as Row[]).map(fromRow);
+  }
   const admin = createServiceClient();
   if (admin) {
     const { data, error } = await admin.from("accommodation_requests").select("*").order("created_at", { ascending: false });
@@ -141,6 +146,14 @@ export async function updateAccommodationRequest(id: string, patch: { status?: R
   if (patch.partnerId !== undefined) changes.partner_id = patch.partnerId;
   if (patch.partnerName !== undefined) changes.partner_name = patch.partnerName;
   if (patch.internalNotes !== undefined) changes.internal_notes = patch.internalNotes;
+  const session = await createSupabaseServer();
+  if (session) {
+    const { data, error } = await session.from("accommodation_requests").update(changes).eq("id", id).select("*").maybeSingle();
+    if (!error && data) {
+      await writeAudit({ admin: "super-admin", action: "update-accommodation", target: id, ip: "server", status: "ok" });
+      return fromRow(data as Row);
+    }
+  }
   const admin = createServiceClient();
   if (admin) {
     const { data, error } = await admin.from("accommodation_requests").update(changes).eq("id", id).select("*").maybeSingle();

@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import defaults from "@/config/pickup-pricing.json";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import type { PickupBooking, PricingConfig } from "./types";
 
 const dataDirPromise = writableDir();
@@ -66,6 +66,8 @@ export async function saveBooking(booking: PickupBooking) {
     else bookings.push(booking);
     await writeFile(await bookingsPath(), JSON.stringify(bookings, null, 2));
   });
+  const session = await createSupabaseServer();
+  if (session) await session.rpc("save_pickup_booking", { booking_id: booking.id, payload: booking });
   const admin = createServiceClient();
   if (!admin) return;
   await admin.from("pickup_bookings").upsert({ id: booking.id, payload: booking, created_at: booking.createdAt });
@@ -86,9 +88,12 @@ export async function getBooking(id: string) {
 
 export async function listBookings() {
   const local = await readBookings();
-  const admin = createServiceClient();
-  if (!admin) return local;
-  const { data, error } = await admin.from("pickup_bookings").select("payload").order("created_at", { ascending: false });
+  const session = await createSupabaseServer();
+  const sessionRows = session ? await session.from("pickup_bookings").select("payload").order("created_at", { ascending: false }) : null;
+  const admin = sessionRows?.data ? null : createServiceClient();
+  const remoteQuery = sessionRows?.data ? sessionRows : admin ? await admin.from("pickup_bookings").select("payload").order("created_at", { ascending: false }) : null;
+  const data = remoteQuery?.data;
+  const error = remoteQuery?.error;
   if (error || !data) return local;
   const remote = data.map((row) => row.payload as PickupBooking);
   const merged = new Map<string, PickupBooking>();

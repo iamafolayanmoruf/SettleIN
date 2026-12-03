@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { listAssistanceRequests, saveAssistanceRequest } from "@/lib/assistance/store";
+import { recordServiceRequest } from "@/lib/requests/store";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,13 @@ async function signedInUser() {
 export async function GET() {
   const user = await signedInUser();
   if (!user?.email) return Response.json({ message: "Sign in to see your assistance requests." }, { status: 401 });
+  const supabase = await createSupabaseServer();
+  const stored = supabase ? await supabase.from("service_requests").select("id, summary, admin_reply, status, created_at").eq("user_id", user.id).eq("kind", "assistance").order("created_at", { ascending: false }) : { data: [] };
+  const live = (stored.data ?? []).map((row) => {
+    const [task, city, date] = String(row.summary).split(" · ");
+    return { id: row.id, task: task || "Personal assistance", city: city || "", date: date || "", notes: "", createdAt: row.created_at, adminReply: row.admin_reply, status: row.status };
+  });
+  if (live.length) return Response.json({ requests: live });
   return Response.json({ requests: await listAssistanceRequests(user.id) });
 }
 
@@ -43,5 +51,6 @@ export async function POST(request: Request) {
     notes,
     createdAt: new Date().toISOString(),
   });
+  await recordServiceRequest({ id: saved.id, userId: user.id, email: user.email, kind: "assistance", summary: [task, city, date, notes].filter(Boolean).join(" · ") });
   return Response.json({ request: saved });
 }

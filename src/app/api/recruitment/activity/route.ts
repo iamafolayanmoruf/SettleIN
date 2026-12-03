@@ -26,5 +26,23 @@ export async function PUT(request: Request) {
   const saved = Array.isArray(body?.saved) ? body.saved.slice(0, 40) : [];
   const { error } = await session.supabase.from("career_activity").upsert({ user_id: session.userId, searches, saved, updated_at: new Date().toISOString() });
   if (error) return Response.json({ message: "The search could not be saved." }, { status: 500 });
+  const email = (await session.supabase.auth.getUser()).data.user?.email?.toLowerCase() ?? "";
+  let freshJob = false;
+  for (const search of searches) {
+    if (!search || typeof search !== "object") continue;
+    const item = search as { id?: string; city?: string; area?: string; postcode?: string; jobTypes?: string[]; experience?: string };
+    if (!item.id) continue;
+    const inserted = await session.supabase.from("service_requests").insert({
+      id: String(item.id).slice(0, 80),
+      user_id: session.userId,
+      email,
+      kind: "job",
+      title: "Job support",
+      summary: [item.city, item.area, item.postcode, ...(item.jobTypes ?? []), item.experience].filter(Boolean).join(" · ").slice(0, 500),
+      status: "submitted",
+    });
+    if (!inserted.error) freshJob = true;
+  }
+  if (freshJob) await session.supabase.rpc("notify_admins", { kind: "job", title: "Job support request", body: "A member asked for job support.", href: "/admin/jobs" });
   return Response.json({ searches, saved });
 }

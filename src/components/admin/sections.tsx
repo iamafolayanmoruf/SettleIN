@@ -7,6 +7,7 @@ import { Bars, DataTable, Empty, Panel, Stat } from "./ui";
 import { AdminDesk } from "./desk";
 import { SettingsForm } from "./settings-form";
 import { UserActions } from "./user-actions";
+import { RequestDesk } from "./request-desk";
 import { VerificationDesk } from "./verification-desk";
 
 export function AdminSection({
@@ -29,9 +30,9 @@ export function AdminSection({
   if (section === "partners") return <Partners snapshot={snapshot} />;
   if (section === "verification") return <VerificationDesk />;
   if (section === "bookings") return <Bookings snapshot={snapshot} />;
-  if (section === "jobs") return <Jobs snapshot={snapshot} />;
+  if (section === "jobs") return <Jobs />;
   if (section === "driving") return <Page title="Driving lessons" body="No driving lesson requests have been submitted. When a member books a lesson, it will appear here for assignment." />;
-  if (section === "assistance") return <Assistance snapshot={snapshot} />;
+  if (section === "assistance") return <Assistance />;
   if (section === "services") return <Services />;
   if (section === "guides") return <Guides snapshot={snapshot} />;
   if (section === "assistant") return <Assistant snapshot={snapshot} settings={settings} />;
@@ -114,6 +115,7 @@ function Bookings({ snapshot }: { snapshot: AdminSnapshot }) {
   ];
   return (
     <div className="grid gap-4">
+      <RequestDesk title="Customer requests" />
       <h1 className="text-3xl font-semibold tracking-[-0.04em]">Bookings</h1>
       <Panel title="Every request">
         {rows.length === 0 ? <Empty>No bookings yet.</Empty> : <DataTable columns={["Reference", "Customer", "Service", "Date", "Place", "Status", "Price"]} rows={rows} />}
@@ -122,30 +124,12 @@ function Bookings({ snapshot }: { snapshot: AdminSnapshot }) {
   );
 }
 
-function Jobs({ snapshot }: { snapshot: AdminSnapshot }) {
-  return (
-    <div className="grid gap-4">
-      <h1 className="text-3xl font-semibold tracking-[-0.04em]">Job requests</h1>
-      <Panel title="Searches">
-        {snapshot.jobs.length === 0 ? <Empty>No job requests are stored on the server yet.</Empty> : (
-          <DataTable columns={["City", "Area", "Postcode", "Work", "Experience", "Right to work"]} rows={snapshot.jobs.map((job) => [job.city, job.area, job.postcode || "—", job.jobTypes.join(", "), job.experience, job.rightToWork])} />
-        )}
-      </Panel>
-    </div>
-  );
+function Jobs() {
+  return <RequestDesk kind="job" title="Job requests" />;
 }
 
-function Assistance({ snapshot }: { snapshot: AdminSnapshot }) {
-  return (
-    <div className="grid gap-4">
-      <h1 className="text-3xl font-semibold tracking-[-0.04em]">Personal assistance</h1>
-      <Panel title="Requests">
-        {snapshot.assistance.length === 0 ? <Empty>No personal assistance requests yet.</Empty> : (
-          <DataTable columns={["Email", "City", "Task", "Date", "Notes"]} rows={snapshot.assistance.map((item) => [item.email, item.city, item.task, item.date || "—", item.notes || "—"])} />
-        )}
-      </Panel>
-    </div>
-  );
+function Assistance() {
+  return <RequestDesk kind="assistance" title="Personal assistance" />;
 }
 
 function Services() {

@@ -9,6 +9,7 @@ import { loadDriverDocuments, uploadProfilePhoto } from "@/lib/auth/driver-files
 import { useRouter } from "next/navigation";
 import { SettlingAssistant } from "@/components/assistant/chat";
 import { DriverVerification } from "@/components/dashboard/driver-verification";
+import { MyServiceRequests } from "@/components/requests/mine";
 import { VerificationBanner } from "@/components/partner/verification-banner";
 import { loadAccountNotices, markAccountNoticesRead, type AccountNotice } from "@/lib/partner/notices";
 import { individualTasks, loadBookings, loadChecklist, loadNotices, percent, saveChecklist, saveNotices, setBookingStatus, syncBookings, type ChecklistItem, type Notice } from "@/lib/dashboard/model";
@@ -34,7 +35,8 @@ export function BookingsView({ account }: { account: AccountProfile }) {
   const visible = filtered.slice(page * pageSize, page * pageSize + pageSize);
   const selected = bookings.find((booking) => booking.id === openId);
   return (
-    <PageTitle title="My bookings" lead="Search, filter, and open a booking. Pending and confirmed rides can be cancelled.">
+    <PageTitle title="My bookings" lead="Search, filter, and open a booking. A reply from SettlingIN appears here, with a link to continue.">
+      <MyServiceRequests />
       <div className="flex flex-col gap-3 sm:flex-row">
         <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} aria-label="Search bookings" placeholder="Search service or date" className="min-h-12 flex-1 rounded-2xl border border-border bg-surface px-4" />
         <select value={status} aria-label="Filter by status" onChange={(event) => { setStatus(event.target.value); setPage(0); }} className="min-h-12 rounded-2xl border border-border bg-surface px-4">

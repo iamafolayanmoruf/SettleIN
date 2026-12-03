@@ -1,3 +1,4 @@
+import { recordServiceRequest } from "@/lib/requests/store";
 import { accommodationSchema } from "@/lib/accommodation/schema";
 import { createAccommodationRequest, listMyAccommodationRequests, newRequestId } from "@/lib/accommodation/service";
 import type { AccommodationRequest } from "@/lib/accommodation/types";
@@ -43,5 +44,12 @@ export async function POST(request: Request) {
     createdAt: new Date().toISOString(),
   };
   const saved = await createAccommodationRequest(record);
+  await recordServiceRequest({
+    id: saved.id,
+    userId: user.id,
+    email: user.email,
+    kind: "accommodation",
+    summary: `${saved.city}${saved.area ? ` · ${saved.area}` : ""} · ${saved.accommodationType} · ${saved.budget}`,
+  });
   return Response.json({ request: saved });
 }

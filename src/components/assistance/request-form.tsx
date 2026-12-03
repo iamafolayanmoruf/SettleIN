@@ -8,7 +8,7 @@ import { currentAccount } from "@/lib/auth/client";
 
 const tasks = ["A property viewing", "Registering for services", "A first-week errand", "A school or GP appointment", "Something else"];
 
-type RequestItem = { id: string; city: string; task: string; date: string; notes: string; createdAt: string };
+type RequestItem = { id: string; city: string; task: string; date: string; notes: string; createdAt: string; adminReply?: string };
 
 export function AssistanceRequestForm() {
   const [city, setCity] = useState("");
@@ -89,6 +89,7 @@ export function AssistanceRequestForm() {
               <li key={item.id} className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm">
                 <p className="font-semibold">{item.task}</p>
                 <p className="mt-1 text-muted">{item.city}{item.date ? ` · ${item.date}` : ""}</p>
+                {item.adminReply ? <p className="mt-2 text-sm leading-6">SettlingIN replied: {item.adminReply}</p> : <p className="mt-2 text-muted">Waiting for a reply.</p>}
               </li>
             ))}
           </ul>

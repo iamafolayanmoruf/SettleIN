@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { AccountProfile } from "@/lib/auth/types";
 import { MyAccommodationRequests } from "@/components/accommodation/my-requests";
+import { MyServiceRequests } from "@/components/requests/mine";
 import { MyCareer } from "@/components/recruitment/my-career";
 import { DashboardGate } from "./gate";
 import {
@@ -56,6 +57,7 @@ function SectionBody({ section, account }: { section: string; account: AccountPr
             <h1 className="text-3xl font-semibold tracking-[-0.04em]">My accommodation requests</h1>
             <p className="mt-2 text-sm leading-6 text-muted">Each request shows the city, budget, and where it stands with our partners.</p>
           </header>
+          <MyServiceRequests kind="accommodation" />
           <MyAccommodationRequests />
         </div>
       );
