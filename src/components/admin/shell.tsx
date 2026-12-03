@@ -210,13 +210,14 @@ export function AdminGate() {
       <form onSubmit={onSubmit} className="w-full max-w-md rounded-[1.75rem] border border-border bg-surface p-6">
         <p className="text-sm font-semibold text-primary">SettlingIN</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-[-0.04em]">Admin</h1>
-        <p className="mt-2 text-sm leading-6 text-muted">Enter the admin access key. This session stays in a private cookie and is written to the audit log.</p>
+        <p className="mt-2 text-sm leading-6 text-muted">Enter the admin access key. Sign in with the SettlingIN admin email as well, or customer requests stay hidden.</p>
         <label className="mt-5 block text-sm font-semibold" htmlFor="admin-key">Access key</label>
         <input id="admin-key" type="password" value={key} onChange={(event) => setKey(event.target.value)} autoComplete="current-password" className="mt-2 min-h-12 w-full rounded-2xl border border-border bg-background px-4" />
         {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
         <button type="submit" disabled={pending} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
           {pending ? "Checking" : "Open the dashboard"}
         </button>
+        <Link href="/login?next=/admin" className="mt-4 block text-center text-sm font-semibold text-primary">Sign in with the admin email</Link>
       </form>
     </main>
   );

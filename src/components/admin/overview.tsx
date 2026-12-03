@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { inMonth, money, monthSeries, type AdminSnapshot } from "@/lib/admin/snapshot";
+import { RequestDesk } from "./request-desk";
 import { Bars, Panel, Stat } from "./ui";
 
 export function AdminOverview({ snapshot }: { snapshot: AdminSnapshot }) {
@@ -8,7 +9,10 @@ export function AdminOverview({ snapshot }: { snapshot: AdminSnapshot }) {
   const paid = snapshot.pickups.filter((pickup) => pickup.paidAt);
   const revenue = paid.reduce((sum, pickup) => sum + pickup.totalPence, 0);
   const monthRevenue = paid.filter((pickup) => inMonth(pickup.paidAt || "")).reduce((sum, pickup) => sum + pickup.totalPence, 0);
-  const open = snapshot.accommodation.filter((item) => item.status !== "completed").length + snapshot.pickups.filter((item) => item.status !== "completed" && item.status !== "cancelled").length + snapshot.assistance.length;
+  const queued = snapshot.serviceRequests.length;
+  const open = queued > 0
+    ? snapshot.serviceRequests.filter((item) => item.status !== "completed").length
+    : snapshot.accommodation.filter((item) => item.status !== "completed").length + snapshot.pickups.filter((item) => item.status !== "completed" && item.status !== "cancelled").length + snapshot.assistance.length;
   const completed = snapshot.pickups.filter((item) => item.status === "completed").length + snapshot.accommodation.filter((item) => item.status === "completed").length;
   const today = new Date().toISOString().slice(0, 10);
   const aiToday = snapshot.threads.filter((thread) => thread.updatedAt.slice(0, 10) === today).length;
@@ -17,11 +21,15 @@ export function AdminOverview({ snapshot }: { snapshot: AdminSnapshot }) {
   for (const job of snapshot.jobs) cities.set(job.city, (cities.get(job.city) ?? 0) + 1);
   for (const pickup of snapshot.pickups) cities.set(pickup.destination, (cities.get(pickup.destination) ?? 0) + 1);
   const topCities = [...cities.entries()].filter(([city]) => city).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const countKind = (kind: string, fallback: number) => {
+    const matched = snapshot.serviceRequests.filter((item) => item.kind === kind).length;
+    return matched || fallback;
+  };
   const services = [
-    { label: "Homes", value: snapshot.accommodation.length },
-    { label: "Jobs", value: snapshot.jobs.length },
-    { label: "Pickups", value: snapshot.pickups.length },
-    { label: "Assist", value: snapshot.assistance.length },
+    { label: "Homes", value: countKind("accommodation", snapshot.accommodation.length) },
+    { label: "Jobs", value: countKind("job", snapshot.jobs.length) },
+    { label: "Pickups", value: countKind("pickup", snapshot.pickups.length) },
+    { label: "Assist", value: countKind("assistance", snapshot.assistance.length) },
     { label: "Lessons", value: 0 },
   ];
 
@@ -32,13 +40,14 @@ export function AdminOverview({ snapshot }: { snapshot: AdminSnapshot }) {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Live counts from accounts, requests, and paid airport pickups. Empty cards stay empty until that record exists.</p>
       </header>
       {!snapshot.accountsConnected ? <p className="rounded-2xl border border-border bg-lavender px-4 py-3 text-sm leading-6">Account totals need the Supabase service role on the server. Requests saved on this server are still shown.</p> : null}
+      <RequestDesk title="Customer requests" initial={snapshot.serviceRequests} hint={snapshot.serviceRequestMessage} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Total users" value={String(users.length)} hint={snapshot.accountsConnected ? "Individual accounts" : "Service role not connected"} />
         <Stat label="Active users" value={String(users.filter((user) => user.status === "active").length)} />
         <Stat label="Total partners" value={String(partnerAccounts.length + snapshot.directoryPartners.length)} hint={`${partnerAccounts.length} accounts, ${snapshot.directoryPartners.length} directory records`} />
         <Stat label="Verified partners" value={String(partnerAccounts.filter((user) => user.verification === "approved").length)} hint="Verification complete" />
         <Stat label="Under review" value={String(partnerAccounts.filter((user) => user.verification === "pending").length)} />
-        <Stat label="Total bookings" value={String(snapshot.pickups.length + snapshot.accommodation.length + snapshot.jobs.length + snapshot.assistance.length)} hint="Pickups, homes, jobs, and assistance" />
+        <Stat label="Total bookings" value={String(Math.max(queued, snapshot.pickups.length + snapshot.accommodation.length + snapshot.jobs.length + snapshot.assistance.length))} hint="Pickups, homes, jobs, and assistance" />
         <Stat label="Open requests" value={String(open)} />
         <Stat label="Completed requests" value={String(completed)} />
         <Stat label="Revenue" value={money(revenue)} hint="Paid airport pickups only" />

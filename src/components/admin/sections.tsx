@@ -30,9 +30,9 @@ export function AdminSection({
   if (section === "partners") return <Partners snapshot={snapshot} />;
   if (section === "verification") return <VerificationDesk />;
   if (section === "bookings") return <Bookings snapshot={snapshot} />;
-  if (section === "jobs") return <Jobs />;
+  if (section === "jobs") return <RequestDesk kind="job" title="Job requests" initial={snapshot.serviceRequests.filter((item) => item.kind === "job")} hint={snapshot.serviceRequestMessage} />;
   if (section === "driving") return <Page title="Driving lessons" body="No driving lesson requests have been submitted. When a member books a lesson, it will appear here for assignment." />;
-  if (section === "assistance") return <Assistance />;
+  if (section === "assistance") return <RequestDesk kind="assistance" title="Personal assistance" initial={snapshot.serviceRequests.filter((item) => item.kind === "assistance")} hint={snapshot.serviceRequestMessage} />;
   if (section === "services") return <Services />;
   if (section === "guides") return <Guides snapshot={snapshot} />;
   if (section === "assistant") return <Assistant snapshot={snapshot} settings={settings} />;
@@ -115,21 +115,13 @@ function Bookings({ snapshot }: { snapshot: AdminSnapshot }) {
   ];
   return (
     <div className="grid gap-4">
-      <RequestDesk title="Customer requests" />
+      <RequestDesk title="Customer requests" initial={snapshot.serviceRequests} hint={snapshot.serviceRequestMessage} />
       <h1 className="text-3xl font-semibold tracking-[-0.04em]">Bookings</h1>
       <Panel title="Every request">
         {rows.length === 0 ? <Empty>No bookings yet.</Empty> : <DataTable columns={["Reference", "Customer", "Service", "Date", "Place", "Status", "Price"]} rows={rows} />}
       </Panel>
     </div>
   );
-}
-
-function Jobs() {
-  return <RequestDesk kind="job" title="Job requests" />;
-}
-
-function Assistance() {
-  return <RequestDesk kind="assistance" title="Personal assistance" />;
 }
 
 function Services() {

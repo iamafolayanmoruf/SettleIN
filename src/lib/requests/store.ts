@@ -60,7 +60,9 @@ export function fromServiceRow(row: Row): ServiceRequest {
 
 export async function recordServiceRequest(input: { id: string; userId: string; email: string; kind: ServiceKind; summary: string }) {
   const supabase = await createSupabaseServer();
-  if (!supabase) return;
+  if (!supabase) return { ok: false as const, message: "The request could not be stored." };
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { ok: false as const, message: "Sign in again before sending this request." };
   const title = titles[input.kind];
   const { error } = await supabase.from("service_requests").insert({
     id: input.id,
@@ -71,8 +73,9 @@ export async function recordServiceRequest(input: { id: string; userId: string; 
     summary: input.summary.slice(0, 500),
     status: "submitted",
   });
-  if (error) return;
-  await notifyAdmins({ kind: input.kind, title: `${title} request from ${input.email}`, body: input.summary, href: desks[input.kind] });
+  if (error && !/duplicate|unique/i.test(error.message)) return { ok: false as const, message: error.message };
+  if (!error) await notifyAdmins({ kind: input.kind, title: `${title} request from ${input.email}`, body: input.summary, href: desks[input.kind] });
+  return { ok: true as const, message: "" };
 }
 
 export function continueHref(kind: ServiceKind) {

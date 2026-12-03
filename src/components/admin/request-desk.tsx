@@ -10,22 +10,24 @@ const labels: Record<string, string> = {
   completed: "Completed",
 };
 
-export function RequestDesk({ kind, title }: { kind?: ServiceKind; title: string }) {
-  const [requests, setRequests] = useState<ServiceRequest[]>([]);
+export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: ServiceKind; title: string; initial?: ServiceRequest[]; hint?: string }) {
+  const [requests, setRequests] = useState<ServiceRequest[]>(initial);
   const [selected, setSelected] = useState("");
   const [reply, setReply] = useState("");
   const [status, setStatus] = useState("replied");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(hint);
   const [pending, setPending] = useState(false);
 
   async function load() {
     const response = await fetch(kind ? `/api/admin/requests?kind=${kind}` : "/api/admin/requests");
     const body = (await response.json()) as { requests?: ServiceRequest[]; message?: string };
     if (!response.ok) {
-      setMessage(body.message || "Requests could not be loaded.");
+      if (initial.length === 0) setMessage(body.message || "Requests could not be loaded.");
       return;
     }
-    setRequests(body.requests ?? []);
+    const next = body.requests ?? [];
+    if (next.length > 0 || initial.length === 0) setRequests(next);
+    if (body.message && next.length === 0) setMessage(body.message);
   }
 
   useEffect(() => {
@@ -59,8 +61,8 @@ export function RequestDesk({ kind, title }: { kind?: ServiceKind; title: string
         <h1 className="text-3xl font-semibold tracking-[-0.04em]">{title}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Every request sent by a member is listed here. Write a reply and the member sees it in My bookings, with a link to continue.</p>
       </header>
-      {message ? <p className="text-sm font-semibold">{message}</p> : null}
-      {requests.length === 0 ? <p className="rounded-[1.5rem] border border-border bg-surface p-5 text-sm text-muted">No requests yet.</p> : (
+      {message && requests.length > 0 ? <p className="text-sm font-semibold">{message}</p> : null}
+      {requests.length === 0 ? <p className="rounded-[1.5rem] border border-border bg-surface p-5 text-sm text-muted">{message || "No requests yet."}</p> : (
         <div className="grid gap-4 lg:grid-cols-[1fr_0.9fr]">
           <ul className="grid gap-2">
             {requests.map((item) => (

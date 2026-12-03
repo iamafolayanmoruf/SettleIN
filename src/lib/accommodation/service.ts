@@ -128,8 +128,9 @@ export async function listMyAccommodationRequests(userId: string, email: string)
 export async function listAccommodationRequests() {
   const session = await createSupabaseServer();
   if (session) {
+    await session.auth.getUser();
     const { data, error } = await session.from("accommodation_requests").select("*").order("created_at", { ascending: false });
-    if (!error && data) return (data as Row[]).map(fromRow);
+    if (!error && data && data.length > 0) return (data as Row[]).map(fromRow);
   }
   const admin = createServiceClient();
   if (admin) {

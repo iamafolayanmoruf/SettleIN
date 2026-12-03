@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { VerifyBanner } from "@/components/dashboard/verify-banner";
+import { MyServiceRequests } from "@/components/requests/mine";
 import type { AccountProfile } from "@/lib/auth/types";
 import { greeting, individualTasks, loadChecklist, percent, saveChecklist, syncBookings, todayLabel, type ChecklistItem, type DashBooking } from "@/lib/dashboard/model";
 import { starterPrompts } from "@/lib/assistant/types";
@@ -54,6 +55,7 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
         <h1 className="mt-2 text-4xl font-semibold tracking-[-0.045em] md:text-5xl">Welcome back, {profile.firstName || "there"}</h1>
         <p className="mt-2 text-muted">{todayLabel()}</p>
       </header>
+      <MyServiceRequests />
 
       <section className="rounded-[1.75rem] bg-primary p-6 text-primary-foreground shadow-[0_24px_60px_-36px_rgba(11,99,243,0.8)] sm:p-8">
         <p className="text-sm font-medium text-primary-foreground/80">Your UK Settlement Journey</p>

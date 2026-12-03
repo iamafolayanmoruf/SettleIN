@@ -1,5 +1,6 @@
 import { clientIp, writeAudit } from "@/lib/admin/audit";
 import { adminCookie, adminToken, keyMatches } from "@/lib/pickup/admin-auth";
+import { createSupabaseServer } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,11 @@ export async function POST(request: Request) {
   }
   const token = adminToken();
   if (!token) return Response.json({ message: "Set ADMIN_ACCESS_KEY before opening pricing in production." }, { status: 503 });
+  const supabase = await createSupabaseServer();
+  if (supabase) {
+    await supabase.auth.getUser();
+    await supabase.rpc("remember_admin_token", { token });
+  }
   await writeAudit({ admin: "super-admin", action: "admin-sign-in", target: "session", ip, status: "ok" });
   const response = Response.json({ ok: true });
   response.headers.set("Set-Cookie", `${adminCookie}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200${process.env.NODE_ENV === "production" ? "; Secure" : ""}`);

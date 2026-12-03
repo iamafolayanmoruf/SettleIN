@@ -4,6 +4,8 @@ import { listAllAssistanceRequests } from "@/lib/assistance/store";
 import { listGuides } from "@/lib/knowledge/repository";
 import { listBookings } from "@/lib/pickup/store";
 import { loadAccountSummaries } from "@/lib/admin/accounts";
+import { listAdminServiceRequests } from "@/lib/requests/admin-list";
+import { type ServiceRequest } from "@/lib/requests/store";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export type AdminUser = {
@@ -75,23 +77,49 @@ export type AdminSnapshot = {
   guides: AdminGuide[];
   threads: AdminThread[];
   directoryPartners: { id: string; name: string; kind: string; cities: string[] }[];
+  serviceRequests: ServiceRequest[];
+  serviceRequestMessage: string;
 };
 
 export async function loadSnapshot(): Promise<AdminSnapshot> {
-  const [accommodation, assistance, bookings, guides, remote] = await Promise.all([
+  const [accommodation, assistance, bookings, guides, remote, serviceDesk] = await Promise.all([
     listAccommodationRequests().catch(() => []),
     listAllAssistanceRequests().catch(() => []),
     listBookings().catch(() => []),
     listGuides(true).catch(() => []),
     loadRemote().catch(() => ({ connected: false, users: [] as AdminUser[], jobs: [] as AdminJob[], threads: [] as AdminThread[] })),
+    listAdminServiceRequests().catch(() => ({ requests: [] as ServiceRequest[], message: "" })),
   ]);
+  const serviceJobs = serviceDesk.requests.filter((item) => item.kind === "job");
+  const jobs = remote.jobs.length > 0 ? remote.jobs : serviceJobs.map((item) => ({
+    id: item.id,
+    userId: item.userId,
+    city: item.summary,
+    area: "",
+    postcode: "",
+    jobTypes: [item.title],
+    experience: item.status,
+    rightToWork: item.email,
+    createdAt: item.createdAt,
+  }));
 
   return {
     accountsConnected: remote.connected,
     users: remote.users,
-    jobs: remote.jobs,
+    jobs,
+    serviceRequests: serviceDesk.requests,
+    serviceRequestMessage: serviceDesk.message,
     accommodation,
-    assistance,
+    assistance: assistance.length > 0 ? assistance : serviceDesk.requests.filter((item) => item.kind === "assistance").map((item) => ({
+      id: item.id,
+      userId: item.userId,
+      email: item.email,
+      city: item.summary,
+      task: item.title,
+      date: "",
+      notes: item.adminReply,
+      createdAt: item.createdAt,
+    })),
     pickups: bookings.map((booking) => ({
       id: booking.id,
       reference: booking.reference,
