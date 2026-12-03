@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isPlatformAdminEmail } from "@/lib/admin/access";
+import { sendPartnerMail } from "@/lib/partner/mail";
 import { audienceRedirect } from "@/lib/auth/audience";
 import { safeReturnPath } from "@/lib/auth/return-path";
 import type { AccountType } from "@/lib/auth/types";
@@ -53,8 +54,20 @@ export async function updateSession(request: NextRequest) {
     const status = profile?.account_status;
     if (status === "suspended" || status === "banned") return redirectTo("/login", "?suspended=1");
   }
-  const partnerStatus = profile?.verification_status ?? "";
+  let partnerStatus = profile?.verification_status ?? "";
+  if (user?.email && accountType === "partner" && (partnerStatus === "more_info" || partnerStatus === "expired") && (path.startsWith("/dashboard") || path.startsWith("/partner") || isAuthPage)) {
+    const synced = await supabase.rpc("sync_partner_deadline");
+    const state = synced.data as { status?: string; expired?: boolean; reviewNote?: string; outstanding?: string[] } | null;
+    if (state?.status) partnerStatus = state.status;
+    if (state?.expired) {
+      const names = (state.outstanding ?? []).join(", ");
+      await sendPartnerMail(user.email, "Verification expired", `The 5 days to submit ${names || "the requested documents"} have ended. Your partner dashboard is restricted. Sign in and submit the outstanding documents to start the review again. ${state.reviewNote || ""}`);
+    }
+  }
   const partnerLocked = accountType === "partner" && !["approved", "more_info", "expired"].includes(partnerStatus);
+  if (verified && accountType === "partner" && partnerStatus === "expired" && path.startsWith("/dashboard") && path !== "/dashboard/verification") {
+    return redirectTo("/dashboard/verification");
+  }
   if (verified && partnerLocked && path.startsWith("/dashboard")) return redirectTo("/partner/onboarding");
   if (verified && accountType === "partner" && !partnerLocked && path.startsWith("/partner/onboarding")) return redirectTo("/dashboard");
   if (isAuthPage && user) {
@@ -65,6 +78,7 @@ export async function updateSession(request: NextRequest) {
     }
     if (isPlatformAdminEmail(user.email)) return redirectTo("/admin");
     if (partnerLocked) return redirectTo("/partner/onboarding");
+    if (partnerStatus === "expired") return redirectTo("/dashboard/verification");
     const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
     return redirectTo(requested ?? "/dashboard");
   }

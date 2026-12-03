@@ -58,7 +58,6 @@ export async function uploadDriverDocument(userId: string, kind: string, file: F
   if (oldPath && !oldPath.startsWith("http") && oldPath !== path) {
     await supabase.storage.from("driver-documents").remove([oldPath]);
   }
-  await supabase.from("profiles").update({ verification_status: "pending" }).eq("id", userId);
   const signed = await supabase.storage.from("driver-documents").createSignedUrl(path, 60 * 30);
   return { ok: true as const, path, fileName: file.name, previewUrl: signed.data?.signedUrl ?? "" };
 }
@@ -105,6 +104,28 @@ export async function uploadFollowUp(userId: string, documentId: string, file: F
     updated_at: new Date().toISOString(),
   }).eq("id", documentId).eq("account_id", userId);
   if (saved.error) return { ok: false as const, message: saved.error.message };
+  return { ok: true as const, fileName: file.name };
+}
+
+export async function submitDriverVerification(userId: string) {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false as const, message: "Sign in again to submit." };
+  const saved = await supabase.from("profiles").update({ verification_status: "pending" }).eq("id", userId);
+  if (saved.error) return { ok: false as const, message: saved.error.message };
+  await supabase.from("partner_applications").update({
+    status: "pending",
+    submitted_at: new Date().toISOString(),
+    info_deadline: null,
+    reminders: "",
+  }).eq("user_id", userId).in("status", ["draft", "in_progress", "not_submitted", "rejected"]);
+  return { ok: true as const, message: "" };
+}
+
+export async function submitPartnerReview() {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false as const, message: "Sign in again to submit." };
   const resubmitted = await supabase.rpc("resubmit_partner_documents");
-  return { ok: true as const, fileName: file.name, resubmitted: resubmitted.data === true };
+  if (resubmitted.error) return { ok: false as const, message: resubmitted.error.message };
+  if (resubmitted.data !== true) return { ok: false as const, message: "Choose every requested document, then press Submit." };
+  return { ok: true as const, message: "Submitted. Your application is under review." };
 }

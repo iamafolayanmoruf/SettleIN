@@ -64,6 +64,8 @@ export function VerificationDesk() {
 
   async function reviewExtra(documentId: string, documentStatus: "approved" | "rejected" | "requested") {
     if (!detail) return;
+    const label = documentStatus === "approved" ? "Approve this document? The partner will see it as approved." : documentStatus === "rejected" ? "Deny this document? The partner will need to upload it again." : "Ask the partner for a new file?";
+    if (!window.confirm(label)) return;
     setPending(true);
     const response = await fetch("/api/admin/verification", {
       method: "POST",
@@ -78,6 +80,8 @@ export function VerificationDesk() {
 
   async function decide(decision: "approved" | "rejected" | "more_info" | "note") {
     if (!detail) return;
+    if (decision === "approved" && !window.confirm("Approve this partner? Verification will be marked complete.")) return;
+    if (decision === "rejected" && !window.confirm("Deny this application? The partner will be notified.")) return;
     setPending(true);
     const response = await fetch("/api/admin/verification", {
       method: "POST",
@@ -142,7 +146,7 @@ export function VerificationDesk() {
           {detail.reviewedBy ? <p className="text-sm text-muted">Last review by {detail.reviewedBy} {detail.reviewedAt ? `on ${detail.reviewedAt.slice(0, 16).replace("T", " ")}` : ""}.</p> : null}
           <section className="grid gap-3 rounded-2xl border border-border p-4">
             <h3 className="text-sm font-semibold">Additional documents</h3>
-            <p className="text-sm leading-6 text-muted">Ask for another document without changing the approval. The partner sees it on Verification, uploads it, and you can approve, deny, or ask again.</p>
+            <p className="text-sm leading-6 text-muted">The partner chooses the file and presses Submit. Nothing is sent until they do. Approve and deny each ask you to confirm.</p>
             {(detail.followUps ?? []).length === 0 ? <p className="text-sm text-muted">No extra documents are waiting.</p> : (detail.followUps ?? []).map((item) => (
               <article key={item.id} className="grid gap-2 rounded-2xl bg-background p-3">
                 <p className="text-sm font-semibold">{item.kind} · {item.status === "approved" ? "Approved" : item.status === "rejected" ? "Denied" : item.status === "requested" ? "Requested" : "Submitted"}</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { currentAccount } from "@/lib/auth/client";
@@ -9,6 +9,7 @@ import { DashboardFrame, DashboardSkeleton } from "./frame";
 
 export function DashboardGate({ children }: { children: (account: AccountProfile) => React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [account, setAccount] = useState<AccountProfile | null | undefined>(undefined);
 
   useEffect(() => {
@@ -25,9 +26,13 @@ export function DashboardGate({ children }: { children: (account: AccountProfile
         router.replace("/partner/onboarding");
         return;
       }
+      if (profile.accountType === "partner" && profile.verificationStatus === "expired" && pathname !== "/dashboard/verification") {
+        router.replace("/dashboard/verification");
+        return;
+      }
       setAccount(profile);
     });
-  }, [router]);
+  }, [router, pathname]);
 
   if (!account) return <DashboardSkeleton />;
   return <DashboardFrame account={account}>{children(account)}</DashboardFrame>;

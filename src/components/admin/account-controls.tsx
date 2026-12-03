@@ -108,7 +108,7 @@ export function DocumentReview({ accountId, document }: { accountId: string; doc
   const [reviewNote, setReviewNote] = useState(document.reviewNote);
   const [fileUrl, setFileUrl] = useState(document.fileUrl);
   return (
-    <ActionForm action="review-document" userId={accountId} payload={{ document: { id: document.id, kind: document.kind, status, reviewNote, fileUrl } }} confirm="Save this document decision?" button="Save decision">
+    <ActionForm action="review-document" userId={accountId} payload={{ document: { id: document.id, kind: document.kind, status, reviewNote, fileUrl } }} confirm={status === "approved" ? "Approve this document?" : status === "rejected" ? "Deny this document?" : "Save this document decision?"} button="Save decision">
       <div className="grid gap-3 sm:grid-cols-3">
         <select value={status} onChange={(event) => setStatus(event.target.value)} className={inputClass}>
           <option value="pending">Under review</option>
