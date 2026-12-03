@@ -160,6 +160,7 @@ export async function signInWithSocial(provider: SocialProvider): Promise<AuthRe
 export async function signOut() {
   const supabase = getSupabase();
   if (supabase) await supabase.auth.signOut();
+  await fetch("/api/pickup/admin/session", { method: "DELETE" }).catch(() => undefined);
 }
 
 export async function sendPasswordReset(emailInput: string): Promise<AuthResult> {

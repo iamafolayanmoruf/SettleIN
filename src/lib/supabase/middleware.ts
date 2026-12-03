@@ -1,8 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { audienceRedirect } from "@/lib/auth/audience";
 import { safeReturnPath } from "@/lib/auth/return-path";
 import type { AccountType } from "@/lib/auth/types";
+import { adminCookie, adminToken, grantAdminSession } from "@/lib/pickup/admin-auth";
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -48,10 +50,20 @@ export async function updateSession(request: NextRequest) {
   if (isAuthPage && user) {
     const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
     const next = request.nextUrl.clone();
-    next.pathname = verified ? (requested ?? "/dashboard") : "/verify-email";
+    next.pathname = verified ? (isPlatformAdminEmail(user.email) ? "/admin" : (requested ?? "/dashboard")) : "/verify-email";
     next.search = "";
     if (!verified && requested) next.searchParams.set("next", requested);
-    return NextResponse.redirect(next);
+    const redirect = NextResponse.redirect(next);
+    return verified && isPlatformAdminEmail(user.email) ? grantAdminSession(redirect) : redirect;
+  }
+  if (verified && isPlatformAdminEmail(user?.email) && (path === "/dashboard" || path === "/get-started")) {
+    const next = request.nextUrl.clone();
+    next.pathname = "/admin";
+    next.search = "";
+    return grantAdminSession(NextResponse.redirect(next));
+  }
+  if (verified && isPlatformAdminEmail(user?.email) && path.startsWith("/admin") && request.cookies.get(adminCookie)?.value !== adminToken()) {
+    return grantAdminSession(NextResponse.redirect(request.nextUrl));
   }
   if (verified && accountType) {
     const destination = audienceRedirect(path, accountType);

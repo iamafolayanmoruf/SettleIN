@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import type { NextResponse } from "next/server";
 
 export const adminCookie = "si_pickup_admin";
 
@@ -24,6 +25,19 @@ export function keyMatches(key: string) {
   const configured = process.env.ADMIN_ACCESS_KEY?.trim();
   if (configured) return key === configured;
   return process.env.NODE_ENV !== "production";
+}
+
+export function grantAdminSession(response: NextResponse) {
+  const token = adminToken();
+  if (!token) return response;
+  response.cookies.set(adminCookie, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 12,
+    secure: process.env.NODE_ENV === "production",
+  });
+  return response;
 }
 
 export async function isAdmin() {

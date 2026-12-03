@@ -31,6 +31,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { ThemeToggle } from "@/components/marketing/theme";
+import { signOut } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 
 const groups: { title: string; items: { href: string; label: string; icon: LucideIcon }[] }[] = [
@@ -91,8 +92,8 @@ export function AdminShell({ name, children }: { name: string; children: React.R
   const [open, setOpen] = useState(false);
 
   async function logout() {
-    await fetch("/api/pickup/admin/session", { method: "DELETE" });
-    router.replace("/admin");
+    await signOut();
+    router.replace("/login");
     router.refresh();
   }
 

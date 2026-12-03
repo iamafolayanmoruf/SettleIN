@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { safeReturnPath } from "@/lib/auth/return-path";
+import { grantAdminSession } from "@/lib/pickup/admin-auth";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 const otpTypes: EmailOtpType[] = ["signup", "invite", "magiclink", "recovery", "email_change", "email"];
@@ -52,6 +54,7 @@ export async function finishAuthCallback(request: Request) {
   const accountType = profile?.account_type === "partner" || metadata.account_type === "partner" ? "partner" : "individual";
   const ready = accountType === "partner" || profile?.onboarding_complete === true;
   const requested = accountType === "individual" ? safeReturnPath(text("return_to")) : null;
-  const next = requested ?? (ready ? "/dashboard" : "/get-started");
-  return NextResponse.redirect(`${origin}/email-confirmed?next=${encodeURIComponent(next)}`);
+  const next = isPlatformAdminEmail(user.email) ? "/admin" : (requested ?? (ready ? "/dashboard" : "/get-started"));
+  const redirect = NextResponse.redirect(`${origin}/email-confirmed?next=${encodeURIComponent(next)}`);
+  return isPlatformAdminEmail(user.email) ? grantAdminSession(redirect) : redirect;
 }
