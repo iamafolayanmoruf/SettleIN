@@ -1,125 +1,135 @@
 "use client";
 
-import { Bell, LayoutDashboard, LogOut, Menu, Settings, X } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { currentAccount, signOut } from "@/lib/auth/client";
 import type { AccountProfile } from "@/lib/auth/types";
-import { initials, loadNotices } from "@/lib/dashboard/model";
 import { cn } from "@/lib/utils";
 
-const more = [
-  { href: "/services", label: "Services" },
+const links = [
+  { href: "/", label: "Home" },
+  { href: "/services", label: "Services", menu: true },
+  { href: "/knowledge", label: "Knowledge Centre" },
+  { href: "/partner", label: "Partners", partners: true },
   { href: "/about", label: "About" },
-  { href: "/knowledge", label: "Knowledge" },
-  { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
+  { href: "/help", label: "Help Centre" },
 ];
+
+const serviceLinks = [
+  ["/airport-pickup", "Airport Pickup"],
+  ["/accommodation", "Accommodation"],
+  ["/recruitment", "Job Support"],
+  ["/knowledge/opening-a-bank-account", "Banking Guide"],
+  ["/dashboard/assistant", "SettlingAI"],
+  ["/services#assistants", "Personal Assistance"],
+] as const;
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const partners = pathname.startsWith("/partner");
-  const [promo, setPromo] = useState(true);
   const [open, setOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [solid, setSolid] = useState(pathname !== "/");
   const [account, setAccount] = useState<AccountProfile | null | undefined>(undefined);
   const accountType = account?.accountType;
-  const ready = account !== undefined;
-  const showPersonal = ready && accountType !== "partner";
-  const showPartners = ready && accountType !== "individual";
+  const home = pathname === "/";
 
   useEffect(() => {
     void currentAccount().then(setAccount);
   }, [pathname]);
 
+  useEffect(() => {
+    setOpen(false);
+    setServicesOpen(false);
+    setSearchOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!home) {
+      setSolid(true);
+      return;
+    }
+    const onScroll = () => setSolid(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [home]);
+
+  const visible = links.filter((item) => !(item.partners && accountType === "individual"));
+
   return (
-    <header className="sticky top-0 z-50 bg-background">
-      {promo ? (
-        <div className="relative bg-card px-10 py-2.5 text-center text-sm text-foreground">
-          <p>
-            {accountType === "partner" ? "The mobile apps are on the way. Your partner desk is ready on the web." : "The mobile apps are on the way. Start your settlement plan on the web."}{" "}
-            <Link href={accountType === "partner" ? "/partner" : "/get-started"} className="font-semibold underline underline-offset-2">
-              Learn more
+    <header className={cn("sticky top-0 z-50 transition-colors duration-300", solid ? "border-b border-border bg-background/90 backdrop-blur-md" : "bg-transparent")}>
+      <div className="mx-auto flex h-[4.75rem] max-w-7xl items-center justify-between gap-3 px-4 md:px-8">
+        <LogoMark href={accountType === "partner" ? "/partner" : "/"} />
+        <nav aria-label="Primary" className="hidden items-center gap-1 xl:flex">
+          {visible.map((item) =>
+            item.menu ? (
+              <div key={item.href} className="relative" onMouseLeave={() => setServicesOpen(false)}>
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold"
+                  aria-expanded={servicesOpen}
+                  onClick={() => setServicesOpen((value) => !value)}
+                  onMouseEnter={() => setServicesOpen(true)}
+                >
+                  Services
+                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                </button>
+                {servicesOpen ? (
+                  <div className="absolute top-full left-0 z-20 w-64 rounded-2xl border border-border bg-surface p-2 shadow-[0_20px_50px_-30px_rgba(16,35,58,0.45)]">
+                    {serviceLinks.map(([href, label]) => (
+                      <Link key={href} href={href} className="block rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-card" onClick={() => setServicesOpen(false)}>
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className={cn("inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold", pathname === item.href ? "text-primary" : "text-foreground")}>
+                {item.label}
+              </Link>
+            ),
+          )}
+        </nav>
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label="Search the Knowledge Centre" className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface/80" onClick={() => setSearchOpen(true)}>
+            <Search className="h-4 w-4" />
+          </button>
+          {account === null ? (
+            <Link href="/create-account" className="inline-flex min-h-11 items-center rounded-full bg-primary px-3 text-sm font-semibold text-primary-foreground xl:hidden">
+              Create account
             </Link>
-          </p>
-          <button
-            type="button"
-            aria-label="Dismiss announcement"
-            onClick={() => setPromo(false)}
-            className="absolute top-1/2 right-4 -translate-y-1/2 rounded-md p-1 text-foreground"
-          >
-            <X className="h-4 w-4" />
+          ) : null}
+          <AccountLinks account={account} />
+          <button type="button" className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface xl:hidden" aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((value) => !value)}>
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
-      ) : null}
-
-      <div className="mx-auto flex h-[4.5rem] max-w-[90rem] items-center justify-between gap-4 px-4 md:px-8">
-        <div className="flex items-center gap-3 md:gap-5">
-          <LogoMark href={accountType === "partner" ? "/partner" : "/"} />
-          <div className="hidden items-center gap-1 sm:flex" role="navigation" aria-label="Audience">
-            {showPersonal ? (
-              <Link
-                href="/"
-                aria-current={!partners ? "page" : undefined}
-                className={cn("rounded-xl px-4 py-2 text-sm font-semibold", partners ? "text-foreground" : "bg-card text-foreground")}
-              >
-                Personal
-              </Link>
-            ) : null}
-            {showPartners ? (
-              <Link
-                href="/partner"
-                aria-current={partners ? "page" : undefined}
-                className={cn("rounded-xl px-4 py-2 text-sm font-semibold", partners ? "bg-card text-foreground" : "text-foreground")}
-              >
-                Partners
-              </Link>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="hidden items-center gap-2 md:flex">
-          <Link href="/help" aria-current={pathname === "/help" ? "page" : undefined} className="rounded-xl bg-card px-4 py-2 text-sm font-semibold">
-            Help
-          </Link>
-          <AccountLinks account={account} />
-        </div>
-
-        <button
-          type="button"
-          className="grid h-11 w-11 place-items-center rounded-xl bg-card md:hidden"
-          aria-expanded={open}
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
       </div>
-
       {open ? (
-        <nav aria-label="Mobile" className="border-t border-border px-4 py-4 md:hidden">
-          <div className="grid gap-2">
-            {showPersonal ? (
-              <Link href="/" className="rounded-xl bg-card px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
-                Personal
-              </Link>
-            ) : null}
-            {showPartners ? (
-              <Link href="/partner" className="rounded-xl px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
-                Partners
-              </Link>
-            ) : null}
-            {more.filter((item) => accountType !== "partner" || item.href !== "/services").map((item) => (
-              <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className="rounded-xl px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
+        <nav aria-label="Mobile" className="border-t border-border bg-background px-4 py-4 xl:hidden">
+          <div className="grid gap-1">
+            {visible.map((item) => (
+              <Link key={item.href} href={item.href} className="rounded-2xl px-4 py-3 text-base font-semibold" onClick={() => setOpen(false)}>
                 {item.label}
               </Link>
             ))}
-            <Link href="/help" className="rounded-xl px-4 py-3 font-semibold" onClick={() => setOpen(false)}>
-              Help
-            </Link>
             <AccountLinks account={account} mobile onNavigate={() => setOpen(false)} />
           </div>
         </nav>
+      ) : null}
+      {searchOpen ? (
+        <form action="/knowledge" className="border-t border-border bg-background px-4 py-4" role="search">
+          <label className="mx-auto flex max-w-3xl items-center gap-3 rounded-full border border-border bg-surface px-4">
+            <Search className="h-4 w-4 text-muted" aria-hidden="true" />
+            <span className="sr-only">Search anything about settling in the UK</span>
+            <input name="q" autoFocus placeholder="Search anything about settling in the UK..." className="min-h-12 w-full bg-transparent text-base outline-none" />
+          </label>
+        </form>
       ) : null}
     </header>
   );
@@ -127,56 +137,36 @@ export function SiteHeader() {
 
 function AccountLinks({ account, mobile = false, onNavigate }: { account: AccountProfile | null | undefined; mobile?: boolean; onNavigate?: () => void }) {
   const router = useRouter();
-  if (account === undefined) return <span className={mobile ? "h-12" : "h-11 w-24"} aria-hidden="true" />;
+  if (account === undefined) return mobile ? null : <span className="hidden h-11 w-40 xl:inline-block" aria-hidden="true" />;
   if (!account) {
     return (
-      <>
-        <Link href="/login" onClick={onNavigate} className={mobile ? "rounded-xl px-4 py-3 font-semibold" : "px-3 py-2 text-sm font-semibold"}>
-          Sign in
+      <div className={mobile ? "grid gap-2 px-1 pt-2" : "hidden items-center gap-2 xl:flex"}>
+        <Link href="/login" onClick={onNavigate} className={mobile ? "rounded-full border border-border px-4 py-3 text-center font-semibold" : "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold"}>
+          Sign In
         </Link>
-        <Link href="/create-account" onClick={onNavigate} className={mobile ? "rounded-xl bg-primary px-4 py-3 text-center font-semibold text-primary-foreground" : "rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"}>
-          Create account
+        <Link href="/create-account" onClick={onNavigate} className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">
+          Create Free Account
         </Link>
-      </>
+      </div>
     );
   }
-  const unread = loadNotices(account.email).filter((notice) => !notice.read).length;
   if (mobile) {
     return (
       <>
-        <Link href="/dashboard" onClick={onNavigate} className="rounded-xl px-4 py-3 font-semibold">Dashboard</Link>
-        <Link href="/dashboard/notifications" onClick={onNavigate} className="rounded-xl px-4 py-3 font-semibold">Notifications{unread ? ` (${unread})` : ""}</Link>
-        <Link href="/dashboard/settings" onClick={onNavigate} className="rounded-xl px-4 py-3 font-semibold">Settings</Link>
-        <button
-          type="button"
-          className="rounded-xl px-4 py-3 text-left font-semibold"
-          onClick={() => {
-            onNavigate?.();
-            void signOut().then(() => router.push("/login"));
-          }}
-        >
-          Logout
+        <Link href="/dashboard" onClick={onNavigate} className="rounded-2xl px-4 py-3 font-semibold">Dashboard</Link>
+        <button type="button" className="rounded-2xl px-4 py-3 text-left font-semibold" onClick={() => { onNavigate?.(); void signOut().then(() => router.push("/login")); }}>
+          Sign out
         </button>
       </>
     );
   }
   return (
-    <div className="flex items-center gap-2">
-      <Link href="/dashboard/notifications" aria-label={unread ? `${unread} unread notifications` : "Notifications"} className="relative grid h-11 w-11 place-items-center rounded-full border border-border bg-surface">
-        <Bell className="h-4 w-4" />
-        {unread ? <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-primary" /> : null}
-      </Link>
-      <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold">
+    <div className="hidden items-center gap-2 xl:flex">
+      <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">
         <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
         Dashboard
       </Link>
-      <Link href="/dashboard/settings" aria-label="Settings" className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface">
-        <Settings className="h-4 w-4" />
-      </Link>
-      <Link href="/dashboard/profile" aria-label="Profile" className="grid h-11 w-11 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-        {initials(account)}
-      </Link>
-      <button type="button" aria-label="Logout" className="grid h-11 w-11 place-items-center rounded-full border border-border" onClick={() => void signOut().then(() => router.push("/login"))}>
+      <button type="button" aria-label="Sign out" className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface" onClick={() => void signOut().then(() => router.push("/login"))}>
         <LogOut className="h-4 w-4" />
       </button>
     </div>
@@ -185,7 +175,8 @@ function AccountLinks({ account, mobile = false, onNavigate }: { account: Accoun
 
 function LogoMark({ href }: { href: string }) {
   return (
-    <Link href={href} className="font-heading text-[1.45rem] leading-none font-extrabold tracking-[-0.05em] text-primary">
+    <Link href={href} className="inline-flex items-center gap-2 font-heading text-xl font-extrabold tracking-[-0.04em] text-primary">
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-sm text-primary-foreground" aria-hidden="true">⌂</span>
       SettlingIN
     </Link>
   );

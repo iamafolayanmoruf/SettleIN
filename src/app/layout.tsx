@@ -64,7 +64,7 @@ const jsonLd = {
       url: siteUrl,
       potentialAction: {
         "@type": "SearchAction",
-        target: `${siteUrl}/help?q={query}`,
+        target: `${siteUrl}/knowledge?q={query}`,
         "query-input": "required name=query",
       },
     },
