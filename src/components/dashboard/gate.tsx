@@ -21,7 +21,7 @@ export function DashboardGate({ children }: { children: (account: AccountProfile
         window.location.assign("/admin");
         return;
       }
-      if (profile.accountType === "partner" && profile.verificationStatus !== "approved") {
+      if (profile.accountType === "partner" && !["approved", "more_info", "expired"].includes(profile.verificationStatus)) {
         router.replace("/partner/onboarding");
         return;
       }

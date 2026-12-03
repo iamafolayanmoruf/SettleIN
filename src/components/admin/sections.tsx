@@ -93,7 +93,7 @@ function Partners({ snapshot }: { snapshot: AdminSnapshot }) {
         {accounts.length === 0 ? <Empty>No partner accounts yet.</Empty> : (
           <DataTable
             columns={["Name", "Email", "Role", "Verification", "Status"]}
-            rows={accounts.map((user) => [user.name, user.email, user.partnerRole || "—", user.verification === "approved" ? "Approved" : user.verification === "pending" ? "Pending" : user.verification === "rejected" ? "Rejected" : user.verification, user.status === "suspended" ? "Suspended" : "Active"])}
+            rows={accounts.map((user) => [user.name, user.email, user.partnerRole || "—", user.verification === "approved" ? "Verification Complete" : user.verification === "pending" ? "Under Review" : user.verification === "rejected" ? "Rejected" : user.verification === "more_info" ? "Additional Information Required" : user.verification === "expired" ? "Verification Expired" : user.verification === "in_progress" ? "In Progress" : "Draft", user.status === "suspended" ? "Suspended" : "Active"])}
           />
         )}
       </Panel>

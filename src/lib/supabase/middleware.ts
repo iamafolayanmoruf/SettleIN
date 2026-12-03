@@ -53,7 +53,8 @@ export async function updateSession(request: NextRequest) {
     const status = profile?.account_status;
     if (status === "suspended" || status === "banned") return redirectTo("/login", "?suspended=1");
   }
-  const partnerLocked = accountType === "partner" && profile?.verification_status !== "approved";
+  const partnerStatus = profile?.verification_status ?? "";
+  const partnerLocked = accountType === "partner" && !["approved", "more_info", "expired"].includes(partnerStatus);
   if (verified && partnerLocked && path.startsWith("/dashboard")) return redirectTo("/partner/onboarding");
   if (verified && accountType === "partner" && !partnerLocked && path.startsWith("/partner/onboarding")) return redirectTo("/dashboard");
   if (isAuthPage && user) {

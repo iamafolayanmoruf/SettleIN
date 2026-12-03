@@ -36,8 +36,8 @@ export function AdminOverview({ snapshot }: { snapshot: AdminSnapshot }) {
         <Stat label="Total users" value={String(users.length)} hint={snapshot.accountsConnected ? "Individual accounts" : "Service role not connected"} />
         <Stat label="Active users" value={String(users.filter((user) => user.status === "active").length)} />
         <Stat label="Total partners" value={String(partnerAccounts.length + snapshot.directoryPartners.length)} hint={`${partnerAccounts.length} accounts, ${snapshot.directoryPartners.length} directory records`} />
-        <Stat label="Verified partners" value={String(partnerAccounts.filter((user) => user.verification === "approved").length)} hint="Approved partner accounts" />
-        <Stat label="Pending applications" value={String(partnerAccounts.filter((user) => user.verification === "pending").length)} />
+        <Stat label="Verified partners" value={String(partnerAccounts.filter((user) => user.verification === "approved").length)} hint="Verification complete" />
+        <Stat label="Under review" value={String(partnerAccounts.filter((user) => user.verification === "pending").length)} />
         <Stat label="Total bookings" value={String(snapshot.pickups.length + snapshot.accommodation.length + snapshot.jobs.length + snapshot.assistance.length)} hint="Pickups, homes, jobs, and assistance" />
         <Stat label="Open requests" value={String(open)} />
         <Stat label="Completed requests" value={String(completed)} />

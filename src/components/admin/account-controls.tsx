@@ -111,8 +111,8 @@ export function DocumentReview({ accountId, document }: { accountId: string; doc
     <ActionForm action="review-document" userId={accountId} payload={{ document: { id: document.id, kind: document.kind, status, reviewNote, fileUrl } }} confirm="Save this document decision?" button="Save decision">
       <div className="grid gap-3 sm:grid-cols-3">
         <select value={status} onChange={(event) => setStatus(event.target.value)} className={inputClass}>
-          <option value="pending">Pending</option>
-          <option value="approved">Approved</option>
+          <option value="pending">Under review</option>
+          <option value="approved">Verification complete</option>
           <option value="rejected">Deny</option>
           <option value="requested">Request a new file</option>
         </select>
@@ -203,10 +203,12 @@ function ProfileForm({ account, partner }: { account: AccountDossier; partner: b
               Verification
               <select value={String(fields.verification_status)} onChange={set("verification_status")} className={inputClass}>
                 <option value="not_submitted">Not submitted</option>
-                <option value="pending">Pending</option>
-                <option value="approved">Approved</option>
+                <option value="pending">Under review</option>
+                <option value="approved">Verification complete</option>
                 <option value="rejected">Rejected</option>
-                <option value="more_info">More information requested</option>
+                <option value="in_progress">In progress</option>
+                <option value="more_info">Additional information required</option>
+                <option value="expired">Verification expired</option>
               </select>
             </label>
           </>

@@ -1,4 +1,5 @@
 import { isPlatformAdminEmail } from "@/lib/admin/access";
+import { sendPartnerMail } from "@/lib/partner/mail";
 import { clientIp, writeAudit } from "@/lib/admin/audit";
 import { isAdmin } from "@/lib/pickup/admin-auth";
 import { createSupabaseServer, createServiceClient } from "@/lib/supabase/server";
@@ -227,6 +228,12 @@ export async function POST(request: Request) {
     const { error } = await db.from("account_documents").insert({ account_id: userId, kind, file_name: "", file_url: "", status: "requested", review_note: note });
     await audit("request-document", "", kind, error ? "blocked" : "ok");
     if (error) return NextResponse.json({ message: "The request could not be saved." }, { status: 500 });
+    const opened = await db.rpc("open_additional_information", { account: userId, detail: `${kind}. ${note}`.trim() });
+    const partnerEmail = typeof opened.data === "string" ? opened.data : "";
+    if (partnerEmail) {
+      await sendPartnerMail(partnerEmail, "Additional Information Required", `Our verification team has reviewed your application and requires additional information before your account can be approved.\n\nPlease upload: ${kind}. ${note}\n\nYou have 5 days to submit the requested documents.`);
+      return NextResponse.json({ message: "Requested. The partner has 5 days, and it shows on their verification page." });
+    }
     await db.from("account_notices").insert({ account_id: userId, channel: "in_app", subject: "SettlingIN needs another document", body: `${kind}. ${note} Open Verification and upload it.`.trim() });
     return NextResponse.json({ message: "Requested. It now shows on the partner verification page." });
   }

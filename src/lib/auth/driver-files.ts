@@ -105,5 +105,6 @@ export async function uploadFollowUp(userId: string, documentId: string, file: F
     updated_at: new Date().toISOString(),
   }).eq("id", documentId).eq("account_id", userId);
   if (saved.error) return { ok: false as const, message: saved.error.message };
-  return { ok: true as const, fileName: file.name };
+  const resubmitted = await supabase.rpc("resubmit_partner_documents");
+  return { ok: true as const, fileName: file.name, resubmitted: resubmitted.data === true };
 }

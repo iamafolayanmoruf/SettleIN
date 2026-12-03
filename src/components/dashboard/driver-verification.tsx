@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { VerificationBanner } from "@/components/partner/verification-banner";
+import { loadVerificationState } from "@/lib/partner/status";
 import { updateAccount } from "@/lib/auth/client";
 import { driverDocumentKinds, loadDriverDocuments, uploadDriverDocument, uploadFollowUp, uploadProfilePhoto, type StoredDocument } from "@/lib/auth/driver-files";
 import type { AccountProfile } from "@/lib/auth/types";
@@ -57,8 +59,8 @@ export function DriverVerification({ account }: { account: AccountProfile }) {
     areasCovered: areas,
     avatarUrl: avatarPreview,
   };
-  if (account.verificationStatus === "approved") {
-    return <ApprovedVerification userId={account.id} />;
+  if (account.verificationStatus === "approved" || account.verificationStatus === "more_info" || account.verificationStatus === "expired") {
+    return <ApprovedVerification userId={account.id} complete={account.verificationStatus === "approved"} />;
   }
 
   const progress = verificationProgress(draft, {
@@ -187,8 +189,9 @@ export function DriverVerification({ account }: { account: AccountProfile }) {
   );
 }
 
-function ApprovedVerification({ userId }: { userId: string }) {
+function ApprovedVerification({ userId, complete }: { userId: string; complete: boolean }) {
   const [rows, setRows] = useState<StoredDocument[]>([]);
+  const [refresh, setRefresh] = useState(0);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState("");
 
@@ -208,16 +211,21 @@ function ApprovedVerification({ userId }: { userId: string }) {
       setMessage(uploaded.message);
       return;
     }
-    setMessage(`${row.kind} submitted. SettlingIN will review it.`);
+    if (uploaded.resubmitted) await loadVerificationState(true);
+    setMessage(uploaded.resubmitted ? "Documents received. Your application is under review again." : `${row.kind} submitted. SettlingIN will review it.`);
     setRows(await loadDriverDocuments(userId));
+    setRefresh((value) => value + 1);
   }
 
   return (
     <div className="grid gap-6">
-      <section className="rounded-[1.75rem] border border-border bg-surface p-6">
-        <h2 className="text-2xl font-semibold tracking-[-0.03em]">All verification done</h2>
-        <p className="mt-2 text-sm leading-6 text-muted">Your verification is approved. The documents you submitted are saved on your profile.</p>
-      </section>
+      <VerificationBanner key={refresh} initialStatus={complete ? "approved" : ""} />
+      {complete && open.length === 0 ? (
+        <section className="rounded-[1.75rem] border border-emerald-200 bg-emerald-50 p-6 text-emerald-950">
+          <h2 className="text-2xl font-semibold tracking-[-0.03em]">All verification done</h2>
+          <p className="mt-2 text-sm leading-6">Your verification is complete. The documents you submitted are saved on your profile.</p>
+        </section>
+      ) : null}
       {message ? <p role="status" className="text-sm font-semibold">{message}</p> : null}
       {open.length > 0 ? (
         <section className="grid gap-4">

@@ -119,7 +119,7 @@ export function VerificationDesk() {
       {detail ? (
         <section className="grid gap-4 rounded-[1.5rem] border border-border bg-surface p-5">
           <h2 className="text-xl font-semibold">{detail.category} · {statusWord(detail.status)}</h2>
-          {detail.status === "approved" ? <p className="rounded-2xl bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground">Approved. The submitted documents are saved on this partner profile.</p> : null}
+          {detail.status === "approved" ? <p className="rounded-2xl bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground">Verification complete. The submitted documents are saved on this partner profile.</p> : null}
           <ApplicationText detail={detail} />
           <PartnerActions userId={detail.userId} status={detail.status} />
           <div className="grid gap-3 sm:grid-cols-2">
@@ -135,7 +135,7 @@ export function VerificationDesk() {
           <label className="grid gap-1 text-sm font-medium">Note to the partner, or an internal note<textarea className="min-h-24 rounded-2xl border border-border bg-background px-4 py-3" value={note} onChange={(event) => setNote(event.target.value)} /></label>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={pending} onClick={() => void decide("approved")} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Approve</button>
-            <button type="button" disabled={pending} onClick={() => void decide("more_info")} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold">Request documents</button>
+            <button type="button" disabled={pending} onClick={() => void decide("more_info")} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold">Additional information required</button>
             <button type="button" disabled={pending} onClick={() => void decide("rejected")} className="min-h-11 rounded-full bg-danger px-4 text-sm font-semibold text-white">Reject</button>
             <button type="button" disabled={pending} onClick={() => void decide("note")} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold">Save internal note</button>
           </div>
@@ -167,11 +167,13 @@ export function VerificationDesk() {
 }
 
 function statusWord(status: string) {
-  if (status === "approved") return "Approved";
-  if (status === "pending") return "Pending";
+  if (status === "approved") return "Verification Complete";
+  if (status === "pending") return "Under Review";
   if (status === "rejected") return "Rejected";
-  if (status === "more_info") return "More information requested";
-  if (status === "not_submitted") return "Not submitted";
+  if (status === "more_info") return "Additional Information Required";
+  if (status === "expired") return "Verification Expired";
+  if (status === "in_progress") return "In Progress";
+  if (status === "not_submitted") return "Draft";
   return "Draft";
 }
 
@@ -196,7 +198,7 @@ function PartnerActions({ userId, status }: { userId: string; status: string }) 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Link href={`/admin/partners/${userId}`} className="inline-flex min-h-11 items-center rounded-full bg-card px-4 text-sm font-semibold">Open profile</Link>
-      {status === "approved" ? <span className="inline-flex min-h-11 items-center rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground">Approved</span> : null}
+      {status === "approved" ? <span className="inline-flex min-h-11 items-center rounded-full bg-accent px-4 text-sm font-semibold text-accent-foreground">Verification Complete</span> : null}
       <button type="button" disabled={pending} onClick={() => void run("suspend")} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold">Suspend</button>
       <button type="button" disabled={pending} onClick={() => void run("ban")} className="min-h-11 rounded-full bg-danger px-4 text-sm font-semibold text-white">Ban</button>
       <button type="button" disabled={pending} onClick={() => void run("activate")} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold">Reactivate</button>

@@ -87,10 +87,12 @@ export function AccountTable({ kind, connected, accounts, statusLabel }: { kind:
             <select value={verification} onChange={(event) => { setVerification(event.target.value); setPage(0); }} className="min-h-11 rounded-2xl border border-border bg-background px-3 font-normal">
               <option value="all">All</option>
               <option value="not_submitted">Not submitted</option>
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
+              <option value="pending">Under review</option>
+              <option value="approved">Verification complete</option>
               <option value="rejected">Rejected</option>
-              <option value="more_info">More information</option>
+              <option value="more_info">Additional information required</option>
+              <option value="expired">Verification expired</option>
+              <option value="in_progress">In progress</option>
             </select>
           </label>
         ) : <div />}
@@ -198,11 +200,13 @@ function cell(kind: Kind, account: AccountSummary, key: string) {
 }
 
 function verificationWord(value: string) {
-  if (value === "approved") return "Approved";
-  if (value === "pending") return "Pending";
+  if (value === "approved") return "Verification Complete";
+  if (value === "pending") return "Under Review";
   if (value === "rejected") return "Rejected";
-  if (value === "more_info") return "More information";
-  return "Not submitted";
+  if (value === "more_info") return "Additional Information Required";
+  if (value === "expired") return "Verification Expired";
+  if (value === "in_progress") return "In Progress";
+  return "Draft";
 }
 
 function statusWord(value: string) {

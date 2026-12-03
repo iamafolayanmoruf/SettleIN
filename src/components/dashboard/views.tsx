@@ -219,7 +219,7 @@ export function SettingsView({ account }: { account: AccountProfile }) {
 
 export function RequestsView({ account }: { account: AccountProfile }) {
   return (
-    <PageTitle title="Booking requests" lead="Accept or decline a job. Only online partners receive new ones.">
+    <PageTitle title="Booking requests" lead={account.verificationStatus === "approved" ? "Accept or decline a job. Only online partners receive new ones." : "Customer requests are locked until verification is complete."}>
       <div className="rounded-[1.75rem] border border-border bg-surface px-5 py-10 text-center">
         <EmptyMark />
         <p className="mt-3 font-semibold">No requests waiting</p>
@@ -273,9 +273,16 @@ export function ReviewsView() {
 }
 
 export function VerificationView({ account }: { account: AccountProfile }) {
-  const approved = account.verificationStatus === "approved";
+  const status = account.verificationStatus;
+  const lead = status === "approved"
+    ? "Your verification is complete. Any extra document SettlingIN asks for appears here."
+    : status === "more_info"
+      ? "Only the documents listed below need a new file. Everything already approved stays saved."
+      : status === "expired"
+        ? "The 5 days ended. Upload the outstanding documents to restart the review. The rest of the dashboard stays restricted."
+        : "Upload your driving licence, DBS certificate, and a picture of the vehicle. Add your National Insurance number, date of birth, postcode, profile photo, and the cities and areas you cover. SettlingIN still reviews them.";
   return (
-    <PageTitle title="Verification" lead={approved ? "Your verification is complete. Any extra document SettlingIN asks for appears here." : "Upload your driving licence, DBS certificate, and a picture of the vehicle. Add your National Insurance number, date of birth, postcode, profile photo, and the cities and areas you cover. SettlingIN still reviews them."}>
+    <PageTitle title="Verification" lead={lead}>
       <DriverVerification account={account} />
     </PageTitle>
   );
@@ -403,7 +410,7 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
             <label className="grid gap-1 text-sm font-medium">Areas you cover<input className="min-h-12 rounded-2xl border border-border bg-background px-4" value={areas} onChange={(event) => setAreas(event.target.value)} placeholder="Stratford, Canary Wharf" /></label>
           </>
         ) : null}
-        <p className="text-sm text-muted">Email {account.email} · {account.emailVerified ? "Verified" : "Not verified yet"}{account.accountType === "partner" && account.verificationStatus === "approved" ? " · Approved" : ""}</p>
+        <p className="text-sm text-muted">Email {account.email} · {account.emailVerified ? "Verified" : "Not verified yet"}{account.accountType === "partner" && account.verificationStatus === "approved" ? " · Verification Complete" : ""}</p>
         {account.accountType === "partner" ? <SavedDocuments userId={account.id} /> : null}
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={marketing} onChange={(event) => setMarketing(event.target.checked)} />Email me relocation updates</label>
         <button type="submit" disabled={pending === "profile"} className="min-h-12 w-fit rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{pending === "profile" ? "Saving…" : "Save profile"}</button>

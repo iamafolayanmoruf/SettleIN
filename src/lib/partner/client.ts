@@ -42,6 +42,8 @@ export async function savePartnerApplication(userId: string, form: PartnerApplic
     updated_at: new Date().toISOString(),
   });
   if (saved.error) return { ok: false as const, message: saved.error.message };
+  await supabase.from("partner_applications").update({ status: "in_progress" }).eq("user_id", userId).eq("status", "draft");
+  await supabase.from("profiles").update({ verification_status: "in_progress" }).eq("id", userId).in("verification_status", ["not_submitted", "draft"]);
   if (/^\d{8}$/.test(form.bank.accountNumber) && /^\d{6}$/.test(form.bank.sortCode)) {
     const bank = await supabase.rpc("save_partner_bank", {
       bank_name: form.bank.bankName,

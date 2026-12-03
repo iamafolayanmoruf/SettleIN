@@ -24,6 +24,7 @@ import { useEffect, useState } from "react";
 import { AssistantDock } from "@/components/assistant/dock";
 import { ThemeToggle } from "@/components/marketing/theme";
 import { signOut } from "@/lib/auth/client";
+import { useVerificationAttention } from "@/components/partner/verification-banner";
 import type { AccountProfile } from "@/lib/auth/types";
 import { greeting, initials, loadNotices, todayLabel } from "@/lib/dashboard/model";
 import { cn } from "@/lib/utils";
@@ -66,6 +67,7 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
   const [noticeOpen, setNoticeOpen] = useState(false);
   const notices = loadNotices(account.email);
   const unread = notices.filter((notice) => !notice.read).length;
+  const attention = useVerificationAttention();
 
   useEffect(() => {
     setOpen(false);
@@ -105,6 +107,7 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
               <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm font-semibold", active ? "bg-lavender text-primary" : "text-foreground hover:bg-card")}>
                 <item.icon className="h-4 w-4" aria-hidden="true" />
                 {item.label}
+                {partner && item.href === "/dashboard/verification" && attention > 0 ? <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground">{attention}</span> : null}
               </Link>
             );
           })}

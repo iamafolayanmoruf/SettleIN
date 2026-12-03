@@ -120,15 +120,25 @@ export async function POST(request: Request) {
   if (reviewed.error) return Response.json({ message: reviewed.error.message }, { status: 500 });
   if (decision === "approved") await saveApprovedPhoto(supabase, userId);
   const email = typeof reviewed.data === "string" ? reviewed.data : "";
-  const subject = decision === "approved" ? "Your SettlingIN partner application is approved" : decision === "rejected" ? "Your SettlingIN partner application was not approved" : decision === "more_info" ? "SettlingIN needs more information" : "";
+  const subject = decision === "approved" ? "Verification complete" : decision === "rejected" ? "Your SettlingIN partner application was not approved" : decision === "more_info" ? "Additional Information Required" : "";
   const message = decision === "approved"
-    ? "Your application is approved. Sign in and the partner dashboard is open."
+    ? "Congratulations! Your verification has been successfully completed. Your SettlingIN Partner account is now fully verified, and you can start using your Partner Dashboard and receiving customer requests."
     : decision === "rejected"
       ? `Your application was not approved. ${body?.note ?? ""} You can update your documents and submit again.`
       : decision === "more_info"
-        ? `We need more information before a decision. ${body?.note ?? ""}`
+        ? `Our verification team has reviewed your application and requires additional information before your account can be approved. ${body?.note ?? ""} You have 5 days to submit the requested documents.`
         : "";
   if (email && subject) await sendPartnerMail(email, subject, message);
+  if (decision === "more_info" && body?.note?.trim()) {
+    await supabase.from("account_documents").insert({
+      account_id: userId,
+      kind: body.note.trim().slice(0, 80),
+      file_name: "",
+      file_url: "",
+      status: "requested",
+      review_note: body.note.trim().slice(0, 500),
+    });
+  }
   const saved = decision === "approved"
     ? "Approved. The documents are saved on the partner profile."
     : decision === "note"
@@ -144,8 +154,12 @@ async function reviewExtraDocument(supabase: NonNullable<Awaited<ReturnType<type
     if (!title) return { status: 400, body: { message: "Name the document you need." } };
     const inserted = await supabase.from("account_documents").insert({ account_id: userId, kind: title, file_name: "", file_url: "", status: "requested", review_note: note });
     if (inserted.error) return { status: 500, body: { message: inserted.error.message } };
-    await supabase.from("account_notices").insert({ account_id: userId, channel: "in_app", subject: "SettlingIN needs another document", body: `${title}. ${note} Open Verification and upload it.`.trim() });
-    return { status: 200, body: { ok: true, message: "Requested. It now shows on the partner verification page." } };
+    const opened = await supabase.rpc("open_additional_information", { account: userId, detail: `${title}. ${note}`.trim() });
+    const email = typeof opened.data === "string" ? opened.data : "";
+    if (email) {
+      await sendPartnerMail(email, "Additional Information Required", `Our verification team has reviewed your application and requires additional information before your account can be approved.\n\nPlease upload: ${title}. ${note}\n\nYou have 5 days to submit the requested documents.`);
+    }
+    return { status: 200, body: { ok: true, message: email ? "Requested. The partner is notified and has 5 days." : "Requested. It now shows on the partner verification page." } };
   }
   const documentId = body?.documentId ?? "";
   const documentStatus = body?.documentStatus ?? "";
@@ -155,11 +169,15 @@ async function reviewExtraDocument(supabase: NonNullable<Awaited<ReturnType<type
   const updated = await supabase.from("account_documents").update({ status: documentStatus, review_note: note, updated_at: new Date().toISOString() }).eq("id", documentId).eq("account_id", userId).select("kind").maybeSingle();
   if (updated.error || !updated.data) return { status: 500, body: { message: updated.error?.message || "That document could not be updated." } };
   const kind = String(updated.data.kind);
-  const subject = documentStatus === "approved" ? `${kind} is approved` : documentStatus === "rejected" ? `${kind} was not accepted` : `Please upload a new ${kind}`;
-  const text = documentStatus === "approved" ? `${kind} is approved and saved on your profile.` : documentStatus === "rejected" ? `${kind} was not accepted. ${note} Upload a new file from Verification.` : `Please upload a new ${kind}. ${note} Open Verification.`;
-  await supabase.from("account_notices").insert({ account_id: userId, channel: "in_app", subject, body: text.trim() });
-  const message = documentStatus === "approved" ? "Document approved." : documentStatus === "rejected" ? "Document denied. The partner can upload another." : "A new file was requested.";
-  return { status: 200, body: { ok: true, message } };
+  if (documentStatus === "approved") {
+    await supabase.from("account_notices").insert({ account_id: userId, channel: "in_app", subject: `${kind} is approved`, body: `${kind} is approved and saved on your profile.` });
+    return { status: 200, body: { ok: true, message: "Document approved." } };
+  }
+  const detail = documentStatus === "rejected" ? `${kind} was not accepted. ${note} Upload a new file from Verification.` : `Please upload a new ${kind}. ${note}`;
+  const opened = await supabase.rpc("open_additional_information", { account: userId, detail });
+  const email = typeof opened.data === "string" ? opened.data : "";
+  if (email) await sendPartnerMail(email, "Additional Information Required", `Our verification team has reviewed your application and requires additional information before your account can be approved.\n\n${detail}\n\nYou have 5 days to submit the requested documents.`);
+  return { status: 200, body: { ok: true, message: documentStatus === "rejected" ? "Document denied. The partner has 5 days to upload another." : "A new file was requested. The partner has 5 days." } };
 }
 
 async function saveApprovedPhoto(supabase: NonNullable<Awaited<ReturnType<typeof adminClient>>>, userId: string) {

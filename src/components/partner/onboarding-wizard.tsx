@@ -32,8 +32,8 @@ export function PartnerOnboarding() {
         router.replace("/dashboard");
         return;
       }
-      if (account.verificationStatus === "approved") {
-        router.replace("/dashboard");
+      if (account.verificationStatus === "approved" || account.verificationStatus === "more_info" || account.verificationStatus === "expired") {
+        router.replace(account.verificationStatus === "approved" ? "/dashboard" : "/dashboard/verification");
         return;
       }
       const loaded = await loadPartnerApplication(account);
