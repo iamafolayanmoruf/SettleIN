@@ -143,6 +143,11 @@ export async function signIn(emailInput: string, password: string): Promise<Auth
     rememberEmail(email);
     return { ok: false, message: "Confirm your email before signing in.", code: "unverified" };
   }
+  const { data: profile } = await supabase.from("profiles").select("account_status").eq("id", data.user.id).maybeSingle();
+  if (profile?.account_status === "suspended" || profile?.account_status === "banned") {
+    await supabase.auth.signOut();
+    return { ok: false, message: "This account is suspended. Contact SettlingIN support.", code: "invalid" };
+  }
   rememberEmail(email);
   return { ok: true };
 }

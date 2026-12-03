@@ -1,7 +1,7 @@
 import { clientIp, writeAudit } from "@/lib/admin/audit";
 import { loadDesk, openReport, saveStaff } from "@/lib/admin/desk";
 import { adminAccess, grantsFor, roles } from "@/lib/admin/permissions";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +18,8 @@ export async function POST(request: Request) {
   if (!access.admin) return NextResponse.json({ message: "The admin session has expired." }, { status: 401 });
   const body = (await request.json().catch(() => null)) as { action?: string; [key: string]: unknown } | null;
   const action = body?.action ?? "";
-  const admin = createServiceClient();
-  if (!admin) return NextResponse.json({ message: "The Supabase service role is not configured, so this was not saved." }, { status: 503 });
+  const admin = createServiceClient() ?? (await createSupabaseServer());
+  if (!admin) return NextResponse.json({ message: "The admin session has expired." }, { status: 401 });
   const ip = clientIp(request);
 
   if (action === "read") {

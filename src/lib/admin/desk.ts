@@ -1,5 +1,5 @@
 import { isPlatformAdminEmail } from "@/lib/admin/access";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import { notifyAdmins } from "./notify";
 
 export type DeskData = {
@@ -12,7 +12,7 @@ export type DeskData = {
 };
 
 export async function loadDesk(): Promise<DeskData> {
-  const admin = createServiceClient();
+  const admin = createServiceClient() ?? (await createSupabaseServer());
   const empty: DeskData = { notifications: [], broadcasts: [], reports: [], tickets: [], staff: [], audit: [] };
   if (!admin) return empty;
   await sendDueBroadcasts(admin);
@@ -43,7 +43,16 @@ export async function loadDesk(): Promise<DeskData> {
 
 export async function openSupportTicket(input: { name: string; email: string; topic: string; message: string }) {
   const admin = createServiceClient();
-  if (!admin) return null;
+  if (!admin) {
+    const supabase = await createSupabaseServer();
+    const { data } = await supabase?.rpc("open_support_ticket", {
+      sender_name: input.name,
+      sender_email: input.email,
+      topic: input.topic,
+      message: input.message,
+    }) ?? { data: null };
+    return typeof data === "string" ? data : null;
+  }
   const { data, error } = await admin.from("support_tickets").insert({ name: input.name, email: input.email, topic: input.topic }).select("id").single();
   if (error || !data) return null;
   await admin.from("support_messages").insert({ ticket_id: data.id, author: input.email, body: input.message, internal: false });
@@ -53,7 +62,18 @@ export async function openSupportTicket(input: { name: string; email: string; to
 
 export async function openReport(input: { kind: string; reporterName: string; reporterEmail: string; reportedName: string; description: string; evidenceUrl?: string }) {
   const admin = createServiceClient();
-  if (!admin) return null;
+  if (!admin) {
+    const supabase = await createSupabaseServer();
+    const { error } = await supabase?.rpc("open_report", {
+      kind: input.kind,
+      reporter_name: input.reporterName,
+      reporter_email: input.reporterEmail,
+      reported_name: input.reportedName,
+      description: input.description,
+      evidence_url: input.evidenceUrl ?? "",
+    }) ?? { error: { message: "unavailable" } };
+    return error ? null : true;
+  }
   const { error } = await admin.from("reports").insert({
     kind: input.kind,
     reporter_name: input.reporterName,

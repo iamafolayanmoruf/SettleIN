@@ -103,6 +103,7 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
     const timer = window.setInterval(() => {
       if (Date.now() - last > 30 * 60 * 1000) void logout();
     }, 60_000);
+    const refresh = window.setInterval(() => router.refresh(), 4000);
     const notes = window.setInterval(() => {
       void fetch("/api/admin/desk").then(async (response) => {
         if (!response.ok) return;
@@ -114,9 +115,10 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
     return () => {
       events.forEach((event) => window.removeEventListener(event, mark));
       window.clearInterval(timer);
+      window.clearInterval(refresh);
       window.clearInterval(notes);
     };
-  }, []);
+  }, [router]);
 
   async function logout() {
     await signOut();

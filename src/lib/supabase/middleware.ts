@@ -48,6 +48,11 @@ export async function updateSession(request: NextRequest) {
   if (isProtected && user && !verified) {
     return redirectTo("/verify-email", `?next=${encodeURIComponent(path)}`);
   }
+  if (user && verified && (isProtected || path.startsWith("/admin"))) {
+    const { data: profile } = await supabase.from("profiles").select("account_status").eq("id", user.id).maybeSingle();
+    const status = profile?.account_status;
+    if (status === "suspended" || status === "banned") return redirectTo("/login", "?suspended=1");
+  }
   if (isAuthPage && user) {
     if (path === "/login" && request.nextUrl.searchParams.get("confirmed") === "1") return response;
     if (!verified) {

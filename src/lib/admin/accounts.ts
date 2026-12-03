@@ -1,7 +1,7 @@
 import { listAccommodationRequests } from "@/lib/accommodation/service";
 import { listAllAssistanceRequests } from "@/lib/assistance/store";
 import { listBookings } from "@/lib/pickup/store";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import type { User } from "@supabase/supabase-js";
 
 export type AccountStatus = "active" | "suspended" | "banned";
@@ -158,7 +158,7 @@ const done = new Set(["completed", "picked_up"]);
 
 export async function loadAccountSummaries(): Promise<{ connected: boolean; accounts: AccountSummary[] }> {
   const admin = createServiceClient();
-  if (!admin) return { connected: false, accounts: [] };
+  if (!admin) return sessionSummaries();
   const [profilesResult, authUsers, accommodation, threads, careers, assistance, bookings] = await Promise.all([
     admin.from("profiles").select("*"),
     listAuthUsers(admin),
@@ -213,9 +213,76 @@ export async function loadAccountSummaries(): Promise<{ connected: boolean; acco
   return { connected: true, accounts };
 }
 
+async function sessionSummaries(): Promise<{ connected: boolean; accounts: AccountSummary[] }> {
+  const supabase = await createSupabaseServer();
+  if (!supabase) return { connected: false, accounts: [] };
+  const allowed = await supabase.rpc("is_dashboard_admin");
+  if (allowed.data !== true) return { connected: false, accounts: [] };
+  const [directory, accommodation, threads, careers, assistance, bookings] = await Promise.all([
+    supabase.rpc("admin_account_directory"),
+    supabase.from("accommodation_requests").select("user_id, status, email"),
+    supabase.from("assistant_threads").select("user_id, messages"),
+    supabase.from("career_activity").select("user_id, searches"),
+    listAllAssistanceRequests().catch(() => []),
+    listBookings().catch(() => []),
+  ]);
+  const rows = Array.isArray(directory.data) ? directory.data as ProfileRow[] : [];
+  const requests = new Map<string, { total: number; completed: number }>();
+  const add = (id: string, status: string) => {
+    if (!id) return;
+    const current = requests.get(id) ?? { total: 0, completed: 0 };
+    current.total += 1;
+    if (done.has(status)) current.completed += 1;
+    requests.set(id, current);
+  };
+  for (const row of accommodation.data ?? []) add(String(row.user_id ?? ""), String(row.status ?? ""));
+  for (const row of careers.data ?? []) {
+    const searches = Array.isArray(row.searches) ? row.searches.length : 0;
+    const current = requests.get(String(row.user_id)) ?? { total: 0, completed: 0 };
+    current.total += searches;
+    requests.set(String(row.user_id), current);
+  }
+  for (const item of assistance) add(item.userId, "submitted");
+  const earnings = new Map<string, number>();
+  for (const booking of bookings) {
+    const email = booking.passenger.email.trim().toLowerCase();
+    add(email, booking.status);
+    if (booking.paidAt) earnings.set(email, (earnings.get(email) ?? 0) + booking.totalPence);
+  }
+  const ai = new Map<string, number>();
+  for (const thread of threads.data ?? []) {
+    const messages = Array.isArray(thread.messages) ? thread.messages : [];
+    const questions = messages.filter((message) => message && typeof message === "object" && (message as { role?: string }).role === "user").length;
+    const id = String(thread.user_id ?? "");
+    ai.set(id, (ai.get(id) ?? 0) + questions);
+  }
+  const accounts = rows.map((row) => {
+    const email = String(row.email ?? "").trim().toLowerCase();
+    const id = String(row.id ?? "");
+    const byId = requests.get(id) ?? { total: 0, completed: 0 };
+    const byEmail = requests.get(email) ?? { total: 0, completed: 0 };
+    return toSummary(row, authShape(row), {
+      requests: byId.total + byEmail.total,
+      completed: byId.completed + byEmail.completed,
+      aiUses: ai.get(id) ?? 0,
+      earningsPence: earnings.get(email) ?? 0,
+    });
+  });
+  return { connected: true, accounts };
+}
+
+function authShape(row: ProfileRow): User {
+  return {
+    email: String(row.email ?? ""),
+    email_confirmed_at: typeof row.email_confirmed_at === "string" ? row.email_confirmed_at : null,
+    last_sign_in_at: typeof row.last_sign_in_at === "string" ? row.last_sign_in_at : null,
+    created_at: typeof row.created_at === "string" ? row.created_at : "",
+  } as User;
+}
+
 export async function loadAccountDossier(id: string): Promise<AccountDossier | null> {
   const admin = createServiceClient();
-  if (!admin) return null;
+  if (!admin) return sessionDossier(id);
   const [profileResult, userResult, accommodation, threads, feedback, careers, notes, audit, documents, notices, assistance, bookings] = await Promise.all([
     admin.from("profiles").select("*").eq("id", id).maybeSingle(),
     admin.auth.admin.getUserById(id),
@@ -232,7 +299,7 @@ export async function loadAccountDossier(id: string): Promise<AccountDossier | n
   ]);
   const row = profileResult.data;
   if (!row) return null;
-  const user = userResult.data.user;
+  const user = userResult.data.user ?? undefined;
   const email = (user?.email ?? "").trim().toLowerCase();
   const ratings = new Map((feedback.data ?? []).map((item) => [String(item.message_id), String(item.rating)]));
   const requests: AccountRequest[] = [];
@@ -337,6 +404,166 @@ export async function loadAccountDossier(id: string): Promise<AccountDossier | n
     phoneVerified: row.phone_verified === true,
     emailConfirmedAt: user?.email_confirmed_at ?? "",
     profileCompletion: completion(row, Boolean(user?.email_confirmed_at)),
+    aiDisabled: row.ai_disabled === true,
+    suspicious: row.suspicious === true,
+    assignedAgent: text(row, "assigned_agent"),
+    accountManager: text(row, "account_manager"),
+    businessName: text(row, "business_name"),
+    tradingName: text(row, "trading_name"),
+    companyNumber: text(row, "company_number"),
+    vatNumber: text(row, "vat_number"),
+    website: text(row, "website"),
+    description: text(row, "description"),
+    socialLinks: text(row, "social_links"),
+    servicesOffered: text(row, "services_offered"),
+    pricingNotes: text(row, "pricing_notes"),
+    availability: text(row, "availability"),
+    workingHours: text(row, "working_hours"),
+    citiesCovered: text(row, "cities_covered"),
+    areasCovered: text(row, "areas_covered"),
+    postcodesCovered: text(row, "postcodes_covered"),
+    emergencyContact: text(row, "emergency_contact"),
+    commissionPercent: row.commission_percent == null ? "" : String(row.commission_percent),
+    disabledServices: text(row, "disabled_services"),
+    requests: requests.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    messages,
+    payments,
+    notes: notesOut,
+    documents: documentsOut,
+    notices: noticesOut,
+    audit: auditOut,
+    timeline: timeline(summary, requests, payments, noticesOut, auditOut, documentsOut),
+  };
+}
+
+async function sessionDossier(id: string): Promise<AccountDossier | null> {
+  const supabase = await createSupabaseServer();
+  if (!supabase) return null;
+  const allowed = await supabase.rpc("is_dashboard_admin");
+  if (allowed.data !== true) return null;
+  const directory = await supabase.rpc("admin_account_directory");
+  const rows = Array.isArray(directory.data) ? directory.data as ProfileRow[] : [];
+  const listed = rows.find((row) => String(row.id) === id);
+  if (!listed) return null;
+  const [profileResult, accommodation, threads, feedback, careers, notes, audit, documents, notices, assistance, bookings] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
+    listAccommodationRequests().catch(() => []),
+    supabase.from("assistant_threads").select("id, title, messages, updated_at").eq("user_id", id),
+    supabase.from("assistant_feedback").select("message_id, rating").eq("user_id", id),
+    supabase.from("career_activity").select("searches, updated_at").eq("user_id", id).maybeSingle(),
+    supabase.from("admin_notes").select("*").eq("account_id", id).order("created_at", { ascending: false }),
+    supabase.from("admin_audit").select("*").eq("account_id", id).order("at", { ascending: false }).limit(200),
+    supabase.from("account_documents").select("*").eq("account_id", id).order("created_at", { ascending: false }),
+    supabase.from("account_notices").select("*").eq("account_id", id).order("created_at", { ascending: false }),
+    listAllAssistanceRequests().catch(() => []),
+    listBookings().catch(() => []),
+  ]);
+  const row = profileResult.data ?? listed;
+  const user = authShape(listed);
+  const email = (user.email ?? "").trim().toLowerCase();
+  const ratings = new Map((feedback.data ?? []).map((item) => [String(item.message_id), String(item.rating)]));
+  const requests: AccountRequest[] = [];
+  for (const item of accommodation) {
+    if (item.userId !== id && item.email.trim().toLowerCase() !== email) continue;
+    requests.push({
+      id: item.id,
+      service: "Accommodation",
+      status: item.status,
+      partner: item.partnerName || "Unassigned",
+      createdAt: item.createdAt,
+      completedAt: item.status === "completed" ? item.createdAt : "",
+      customerNotes: item.notes,
+      partnerNotes: item.internalNotes,
+    });
+  }
+  const searches = Array.isArray(careers.data?.searches) ? careers.data.searches : [];
+  for (const search of searches) {
+    if (!search || typeof search !== "object") continue;
+    const item = search as Record<string, unknown>;
+    requests.push({
+      id: String(item.id ?? ""),
+      service: "Job support",
+      status: "submitted",
+      partner: "Unassigned",
+      createdAt: String(item.createdAt ?? careers.data?.updated_at ?? ""),
+      completedAt: "",
+      customerNotes: [item.city, item.area, item.postcode].filter(Boolean).join(", "),
+      partnerNotes: "",
+    });
+  }
+  for (const item of assistance) {
+    if (item.userId !== id && item.email.trim().toLowerCase() !== email) continue;
+    requests.push({
+      id: item.id,
+      service: "Personal assistance",
+      status: "submitted",
+      partner: "Unassigned",
+      createdAt: item.createdAt,
+      completedAt: "",
+      customerNotes: [item.task, item.notes].filter(Boolean).join(" — "),
+      partnerNotes: "",
+    });
+  }
+  const payments: AccountPayment[] = [];
+  for (const booking of bookings) {
+    if (booking.passenger.email.trim().toLowerCase() !== email) continue;
+    requests.push({
+      id: booking.reference || booking.id,
+      service: "Airport pickup",
+      status: booking.status,
+      partner: booking.driver?.name || "Unassigned",
+      createdAt: booking.createdAt,
+      completedAt: booking.status === "completed" ? booking.paidAt || booking.createdAt : "",
+      customerNotes: booking.flight.notes,
+      partnerNotes: "",
+    });
+    payments.push({
+      id: booking.reference || booking.id,
+      label: `${booking.flight.airportLabel} to ${booking.destination.label || booking.destination.city}`,
+      status: booking.paidAt ? "paid" : booking.status,
+      amountPence: booking.totalPence,
+      paidAt: booking.paidAt ?? "",
+      createdAt: booking.createdAt,
+    });
+  }
+  const messages: AccountMessage[] = [];
+  for (const thread of threads.data ?? []) {
+    const stored = Array.isArray(thread.messages) ? thread.messages : [];
+    for (let index = 0; index < stored.length; index += 1) {
+      const message = stored[index] as { id?: string; role?: string; content?: string; createdAt?: string; feedback?: string };
+      if (message.role !== "user") continue;
+      const answer = stored.slice(index + 1).find((item) => (item as { role?: string }).role === "assistant") as { content?: string } | undefined;
+      messages.push({
+        id: String(message.id ?? `${thread.id}-${index}`),
+        at: String(message.createdAt ?? thread.updated_at ?? ""),
+        question: String(message.content ?? ""),
+        answer: String(answer?.content ?? ""),
+        rating: ratings.get(String(message.id ?? "")) || message.feedback || "",
+      });
+    }
+  }
+  const summary = toSummary(row, user, {
+    requests: requests.length,
+    completed: requests.filter((item) => done.has(item.status)).length,
+    aiUses: messages.length,
+    earningsPence: payments.reduce((sum, item) => sum + (item.paidAt ? item.amountPence : 0), 0),
+  });
+  const notesOut = (notes.data ?? []).map(noteFrom);
+  const auditOut = (audit.data ?? []).map(auditFrom);
+  const documentsOut = (documents.data ?? []).map(documentFrom);
+  const noticesOut = (notices.data ?? []).map(noticeFrom);
+  return {
+    summary,
+    userCode: String(row.id ?? id),
+    firstName: text(row, "first_name"),
+    otherName: text(row, "other_name"),
+    lastName: text(row, "last_name"),
+    dateOfBirth: text(row, "date_of_birth"),
+    address: text(row, "address_line"),
+    occupation: text(row, "occupation"),
+    phoneVerified: row.phone_verified === true,
+    emailConfirmedAt: user.email_confirmed_at ?? "",
+    profileCompletion: completion(row, Boolean(user.email_confirmed_at)),
     aiDisabled: row.ai_disabled === true,
     suspicious: row.suspicious === true,
     assignedAgent: text(row, "assigned_agent"),

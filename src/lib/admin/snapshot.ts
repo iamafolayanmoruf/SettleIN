@@ -3,6 +3,7 @@ import { listAccommodationRequests } from "@/lib/accommodation/service";
 import { listAllAssistanceRequests } from "@/lib/assistance/store";
 import { listGuides } from "@/lib/knowledge/repository";
 import { listBookings } from "@/lib/pickup/store";
+import { loadAccountSummaries } from "@/lib/admin/accounts";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export type AdminUser = {
@@ -121,7 +122,28 @@ export async function loadSnapshot(): Promise<AdminSnapshot> {
 
 async function loadRemote(): Promise<{ connected: boolean; users: AdminUser[]; jobs: AdminJob[]; threads: AdminThread[] }> {
   const admin = createServiceClient();
-  if (!admin) return { connected: false, users: [], jobs: [], threads: [] };
+  if (!admin) {
+    const { connected, accounts } = await loadAccountSummaries();
+    return {
+      connected,
+      users: accounts.map((account) => ({
+        id: account.id,
+        name: account.name,
+        email: account.email,
+        phone: account.phone,
+        city: account.city,
+        registeredAt: account.registeredAt,
+        lastLogin: account.lastLogin,
+        verified: account.emailVerified,
+        status: account.status === "active" ? "active" : "suspended",
+        accountType: account.accountType,
+        partnerRole: account.partnerRole,
+        verification: account.verification,
+      })),
+      jobs: [],
+      threads: [],
+    };
+  }
   const [profilesResult, listed, careersResult, threadsResult] = await Promise.all([
     admin.from("profiles").select("id, first_name, other_name, last_name, phone, account_type, partner_role, created_at, account_status, verification_status"),
     admin.auth.admin.listUsers({ perPage: 200 }).catch(() => ({ data: { users: [] } })),
