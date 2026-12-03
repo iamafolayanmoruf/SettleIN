@@ -82,8 +82,8 @@ export function HomePage({ guides }: { guides: Guide[] }) {
             <h1 className="max-w-xl text-4xl font-extrabold tracking-[-0.045em] text-balance sm:text-6xl">Everything you need to settle into life in the UK — all in one place.</h1>
             <p className="mt-6 max-w-lg text-lg leading-8 text-muted">From airport pickup and accommodation to job support, banking guidance, and everyday life, SettlingIN helps newcomers settle with confidence.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/download" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground">Download SettlingIN <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
-              <Link href="/services" className="inline-flex min-h-12 items-center rounded-full border border-border bg-surface px-6 text-sm font-semibold">Explore Services</Link>
+              <Link href="/download#ios" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground">Download SettlingIN iOS <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+              <Link href="/download#android" className="inline-flex min-h-12 items-center rounded-full border border-border bg-surface px-6 text-sm font-semibold">Download SettlingIN Android</Link>
             </div>
             <ul className="mt-8 flex flex-wrap gap-4 text-sm font-semibold">
               {["Trusted Partners", "Safe & Secure", "UK Focused"].map((item) => (
