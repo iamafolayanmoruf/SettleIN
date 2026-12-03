@@ -42,17 +42,25 @@ export async function uploadDriverDocument(userId: string, kind: string, file: F
   const problem = kind === driverDocumentKinds.vehicle ? checkImage(file, "The vehicle picture") : checkDocument(file, kind);
   if (problem) return { ok: false as const, message: problem };
   const slug = kind.toLowerCase().replace(/[^a-z]+/g, "-");
-  const path = `${userId}/${slug}`;
-  const uploaded = await supabase.storage.from("driver-documents").upload(path, file, { upsert: true, contentType: file.type });
+  const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "file";
+  const path = `${userId}/${slug}-${Date.now()}.${ext}`;
+  const uploaded = await supabase.storage.from("driver-documents").upload(path, file, { contentType: file.type, upsert: false });
   if (uploaded.error) return { ok: false as const, message: uploaded.error.message };
-  const existing = await supabase.from("account_documents").select("id").eq("account_id", userId).eq("kind", kind).order("created_at", { ascending: false }).limit(1);
+  const existing = await supabase.from("account_documents").select("id, file_url").eq("account_id", userId).eq("kind", kind).order("created_at", { ascending: false }).limit(1);
   if (existing.error) return { ok: false as const, message: existing.error.message };
-  const row = { account_id: userId, kind, file_name: file.name, file_url: path, status: "pending" };
-  const saved = existing.data?.[0]
-    ? await supabase.from("account_documents").update(row).eq("id", existing.data[0].id)
+  const previous = existing.data?.[0];
+  const row = { account_id: userId, kind, file_name: file.name, file_url: path, status: "pending", updated_at: new Date().toISOString() };
+  const saved = previous
+    ? await supabase.from("account_documents").update(row).eq("id", previous.id)
     : await supabase.from("account_documents").insert(row);
   if (saved.error) return { ok: false as const, message: saved.error.message };
-  return { ok: true as const, path, fileName: file.name };
+  const oldPath = typeof previous?.file_url === "string" ? previous.file_url : "";
+  if (oldPath && !oldPath.startsWith("http") && oldPath !== path) {
+    await supabase.storage.from("driver-documents").remove([oldPath]);
+  }
+  await supabase.from("profiles").update({ verification_status: "pending" }).eq("id", userId);
+  const signed = await supabase.storage.from("driver-documents").createSignedUrl(path, 60 * 30);
+  return { ok: true as const, path, fileName: file.name, previewUrl: signed.data?.signedUrl ?? "" };
 }
 
 export async function loadDriverDocuments(userId: string) {

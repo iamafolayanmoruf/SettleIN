@@ -37,6 +37,8 @@ export function DriverVerification({ account }: { account: AccountProfile }) {
   const [files, setFiles] = useState<Partial<Record<string, { file: File; preview: string }>>>({});
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [inputKey, setInputKey] = useState<Record<string, number>>({});
 
   useEffect(() => {
     void loadDriverDocuments(account.id).then((rows) => {
@@ -69,10 +71,24 @@ export function DriverVerification({ account }: { account: AccountProfile }) {
     setAvatarPreview(URL.createObjectURL(file));
   }
 
-  function chooseDoc(kind: string, file: File | undefined) {
+  async function chooseDoc(kind: string, file: File | undefined) {
     if (!file) return;
     const preview = file.type.startsWith("image/") ? URL.createObjectURL(file) : "";
     setFiles((current) => ({ ...current, [kind]: { file, preview } }));
+    setNotes((current) => ({ ...current, [kind]: "Uploading…" }));
+    const uploaded = await uploadDriverDocument(account.id, kind, file);
+    if (!uploaded.ok) {
+      setNotes((current) => ({ ...current, [kind]: uploaded.message }));
+      return;
+    }
+    setDocs((current) => ({ ...current, [kind]: { fileName: uploaded.fileName, previewUrl: uploaded.previewUrl || preview } }));
+    setFiles((current) => {
+      const next = { ...current };
+      delete next[kind];
+      return next;
+    });
+    setInputKey((current) => ({ ...current, [kind]: (current[kind] ?? 0) + 1 }));
+    setNotes((current) => ({ ...current, [kind]: "Document updated." }));
   }
 
   async function onSubmit(event: React.FormEvent) {
@@ -158,16 +174,16 @@ export function DriverVerification({ account }: { account: AccountProfile }) {
       </section>
       <section className="grid gap-4 rounded-[1.75rem] border border-border bg-surface p-5 sm:p-6">
         <h2 className="text-lg font-semibold">Documents</h2>
-        <FileField label="Driving licence" hint="Upload a photo or PDF of your licence." kind={driverDocumentKinds.licence} accept="image/jpeg,image/png,image/webp,application/pdf" saved={docs[driverDocumentKinds.licence]} pickedName={files[driverDocumentKinds.licence]?.file.name} preview={files[driverDocumentKinds.licence]?.preview} onPick={chooseDoc} />
-        <FileField label="DBS certificate" hint="Upload your DBS certificate." kind={driverDocumentKinds.dbs} accept="image/jpeg,image/png,image/webp,application/pdf" saved={docs[driverDocumentKinds.dbs]} pickedName={files[driverDocumentKinds.dbs]?.file.name} preview={files[driverDocumentKinds.dbs]?.preview} onPick={chooseDoc} />
-        <FileField label="Vehicle picture" hint="Upload a photo of the vehicle." kind={driverDocumentKinds.vehicle} accept="image/jpeg,image/png,image/webp" saved={docs[driverDocumentKinds.vehicle]} pickedName={files[driverDocumentKinds.vehicle]?.file.name} preview={files[driverDocumentKinds.vehicle]?.preview} onPick={chooseDoc} />
+        <FileField label="Driving licence" hint="Upload a photo or PDF of your licence. A new file replaces the one on your account." kind={driverDocumentKinds.licence} accept="image/jpeg,image/png,image/webp,application/pdf" saved={docs[driverDocumentKinds.licence]} pickedName={files[driverDocumentKinds.licence]?.file.name} preview={files[driverDocumentKinds.licence]?.preview} note={notes[driverDocumentKinds.licence]} inputKey={inputKey[driverDocumentKinds.licence] ?? 0} onPick={chooseDoc} />
+        <FileField label="DBS certificate" hint="Upload your DBS certificate. A new file replaces the one on your account." kind={driverDocumentKinds.dbs} accept="image/jpeg,image/png,image/webp,application/pdf" saved={docs[driverDocumentKinds.dbs]} pickedName={files[driverDocumentKinds.dbs]?.file.name} preview={files[driverDocumentKinds.dbs]?.preview} note={notes[driverDocumentKinds.dbs]} inputKey={inputKey[driverDocumentKinds.dbs] ?? 0} onPick={chooseDoc} />
+        <FileField label="Vehicle picture" hint="Upload a photo of the vehicle. A new picture replaces the one on your account." kind={driverDocumentKinds.vehicle} accept="image/jpeg,image/png,image/webp" saved={docs[driverDocumentKinds.vehicle]} pickedName={files[driverDocumentKinds.vehicle]?.file.name} preview={files[driverDocumentKinds.vehicle]?.preview} note={notes[driverDocumentKinds.vehicle]} inputKey={inputKey[driverDocumentKinds.vehicle] ?? 0} onPick={chooseDoc} />
       </section>
       <button type="submit" disabled={pending} className="min-h-12 w-fit rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{pending ? "Saving…" : "Save verification"}</button>
     </form>
   );
 }
 
-function FileField({ label, hint, kind, accept, saved, pickedName, preview, onPick }: { label: string; hint: string; kind: string; accept: string; saved?: { fileName: string; previewUrl: string }; pickedName?: string; preview?: string; onPick: (kind: string, file: File | undefined) => void }) {
+function FileField({ label, hint, kind, accept, saved, pickedName, preview, note, inputKey, onPick }: { label: string; hint: string; kind: string; accept: string; saved?: { fileName: string; previewUrl: string }; pickedName?: string; preview?: string; note?: string; inputKey: number; onPick: (kind: string, file: File | undefined) => void }) {
   const image = preview || (saved?.previewUrl && !saved.fileName.toLowerCase().endsWith(".pdf") ? saved.previewUrl : "");
   return (
     <label className="grid gap-2 rounded-2xl border border-border bg-background p-4 text-sm font-medium">
@@ -175,7 +191,8 @@ function FileField({ label, hint, kind, accept, saved, pickedName, preview, onPi
       <span className="font-normal text-muted">{hint}</span>
       {image ? <img src={image} alt="" className="h-28 w-40 rounded-xl object-cover" /> : null}
       <span className="font-normal text-muted">{pickedName || saved?.fileName || "Nothing uploaded yet."}</span>
-      <input type="file" accept={accept} onChange={(event) => onPick(kind, event.target.files?.[0])} />
+      {note ? <span className="font-semibold text-primary">{note}</span> : null}
+      <input key={inputKey} type="file" accept={accept} onChange={(event) => void onPick(kind, event.target.files?.[0])} />
     </label>
   );
 }

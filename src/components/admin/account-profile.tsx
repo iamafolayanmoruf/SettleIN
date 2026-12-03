@@ -233,7 +233,7 @@ function Files({ account }: { account: AccountDossier }) {
                   </div>
                   {document.fileUrl.startsWith("https://") ? <a href={document.fileUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary">Open</a> : null}
                 </div>
-                {document.fileUrl.startsWith("https://") && /\.(png|jpe?g|webp|gif)$/i.test(document.fileUrl) ? <img src={document.fileUrl} alt="" className="max-h-80 rounded-xl object-contain" /> : null}
+                {document.fileUrl.startsWith("https://") && /\.(png|jpe?g|webp|gif)(\?|$)/i.test(document.fileUrl) ? <img src={document.fileUrl} alt="" className="max-h-80 rounded-xl object-contain" /> : null}
                 <DocumentReview accountId={account.summary.id} document={document} />
               </article>
             ))}

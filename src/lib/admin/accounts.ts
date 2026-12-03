@@ -401,7 +401,7 @@ export async function loadAccountDossier(id: string): Promise<AccountDossier | n
   });
   const notesOut = (notes.data ?? []).map(noteFrom);
   const auditOut = (audit.data ?? []).map(auditFrom);
-  const documentsOut = (documents.data ?? []).map(documentFrom);
+  const documentsOut = (await openDocumentFiles(admin, documents.data ?? [])).map(documentFrom);
   const noticesOut = (notices.data ?? []).map(noticeFrom);
   return {
     summary,
@@ -561,7 +561,7 @@ async function sessionDossier(id: string): Promise<AccountDossier | null> {
   });
   const notesOut = (notes.data ?? []).map(noteFrom);
   const auditOut = (audit.data ?? []).map(auditFrom);
-  const documentsOut = (documents.data ?? []).map(documentFrom);
+  const documentsOut = (await openDocumentFiles(supabase, documents.data ?? [])).map(documentFrom);
   const noticesOut = (notices.data ?? []).map(noticeFrom);
   return {
     summary,
@@ -713,8 +713,17 @@ function documentFrom(row: ProfileRow): AccountDocument {
     fileUrl: text(row, "file_url"),
     status: text(row, "status"),
     reviewNote: text(row, "review_note"),
-    createdAt: text(row, "created_at"),
+    createdAt: text(row, "updated_at") || text(row, "created_at"),
   };
+}
+
+async function openDocumentFiles(client: { storage: { from: (bucket: string) => { createSignedUrl: (path: string, expires: number) => Promise<{ data: { signedUrl: string } | null }> } } }, rows: ProfileRow[]) {
+  return Promise.all(rows.map(async (row) => {
+    const url = text(row, "file_url");
+    if (!url || url.startsWith("http")) return row;
+    const signed = await client.storage.from("driver-documents").createSignedUrl(url, 60 * 60);
+    return signed.data?.signedUrl ? { ...row, file_url: signed.data.signedUrl } : row;
+  }));
 }
 
 function noticeFrom(row: ProfileRow): AccountNotice {
