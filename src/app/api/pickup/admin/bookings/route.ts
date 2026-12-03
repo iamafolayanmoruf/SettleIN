@@ -9,7 +9,7 @@ const statuses = ["pending_driver", "driver_assigned", "en_route", "picked_up", 
 
 export async function GET() {
   if (!(await isAdmin())) return Response.json({ message: "The bookings desk is locked." }, { status: 401 });
-  const bookings = (await listBookings()).filter((booking) => booking.status !== "awaiting_payment").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const bookings = (await listBookings()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return Response.json({ bookings, drivers: verifiedDrivers() });
 }
 

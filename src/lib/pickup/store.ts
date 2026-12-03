@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import defaults from "@/config/pickup-pricing.json";
+import { createServiceClient } from "@/lib/supabase/server";
 import type { PickupBooking, PricingConfig } from "./types";
 
 const dataDirPromise = writableDir();
@@ -65,15 +66,27 @@ export async function saveBooking(booking: PickupBooking) {
     else bookings.push(booking);
     await writeFile(await bookingsPath(), JSON.stringify(bookings, null, 2));
   });
+  const admin = createServiceClient();
+  if (!admin) return;
+  await admin.from("pickup_bookings").upsert({ id: booking.id, payload: booking, created_at: booking.createdAt });
 }
 
 export async function getBooking(id: string) {
-  const bookings = await readBookings();
-  return bookings.find((item) => item.id === id) ?? null;
+  const stored = await listBookings();
+  return stored.find((item) => item.id === id) ?? null;
 }
 
 export async function listBookings() {
-  return readBookings();
+  const local = await readBookings();
+  const admin = createServiceClient();
+  if (!admin) return local;
+  const { data, error } = await admin.from("pickup_bookings").select("payload").order("created_at", { ascending: false });
+  if (error || !data) return local;
+  const remote = data.map((row) => row.payload as PickupBooking);
+  const merged = new Map<string, PickupBooking>();
+  for (const booking of local) merged.set(booking.id, booking);
+  for (const booking of remote) merged.set(booking.id, booking);
+  return [...merged.values()];
 }
 
 async function readHolds(): Promise<PickupBooking[]> {
