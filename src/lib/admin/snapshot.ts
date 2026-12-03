@@ -1,0 +1,208 @@
+import { partners } from "@/lib/accommodation/partners";
+import { listAccommodationRequests } from "@/lib/accommodation/service";
+import { listAllAssistanceRequests } from "@/lib/assistance/store";
+import { listGuides } from "@/lib/knowledge/repository";
+import { listBookings } from "@/lib/pickup/store";
+import { createServiceClient } from "@/lib/supabase/server";
+
+export type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  registeredAt: string;
+  lastLogin: string;
+  verified: boolean;
+  status: "active" | "suspended";
+  accountType: "individual" | "partner";
+  partnerRole: string;
+  verification: string;
+};
+
+export type AdminJob = {
+  id: string;
+  userId: string;
+  city: string;
+  area: string;
+  postcode: string;
+  jobTypes: string[];
+  experience: string;
+  rightToWork: string;
+  createdAt: string;
+};
+
+export type AdminPickup = {
+  id: string;
+  reference: string;
+  passenger: string;
+  email: string;
+  airport: string;
+  arrival: string;
+  flightNumber: string;
+  destination: string;
+  driver: string;
+  status: string;
+  totalPence: number;
+  paidAt: string | null;
+  createdAt: string;
+};
+
+export type AdminGuide = {
+  slug: string;
+  title: string;
+  category: string;
+  published: boolean;
+  featured: boolean;
+  updated: string;
+};
+
+export type AdminThread = {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messages: number;
+};
+
+export type AdminSnapshot = {
+  accountsConnected: boolean;
+  users: AdminUser[];
+  jobs: AdminJob[];
+  accommodation: Awaited<ReturnType<typeof listAccommodationRequests>>;
+  assistance: Awaited<ReturnType<typeof listAllAssistanceRequests>>;
+  pickups: AdminPickup[];
+  guides: AdminGuide[];
+  threads: AdminThread[];
+  directoryPartners: { id: string; name: string; kind: string; cities: string[] }[];
+};
+
+export async function loadSnapshot(): Promise<AdminSnapshot> {
+  const [accommodation, assistance, bookings, guides, remote] = await Promise.all([
+    listAccommodationRequests().catch(() => []),
+    listAllAssistanceRequests().catch(() => []),
+    listBookings().catch(() => []),
+    listGuides(true).catch(() => []),
+    loadRemote().catch(() => ({ connected: false, users: [] as AdminUser[], jobs: [] as AdminJob[], threads: [] as AdminThread[] })),
+  ]);
+
+  return {
+    accountsConnected: remote.connected,
+    users: remote.users,
+    jobs: remote.jobs,
+    accommodation,
+    assistance,
+    pickups: bookings.map((booking) => ({
+      id: booking.id,
+      reference: booking.reference,
+      passenger: `${booking.passenger.firstName} ${booking.passenger.lastName}`.trim(),
+      email: booking.passenger.email,
+      airport: booking.flight.airportLabel,
+      arrival: `${booking.flight.arrivalDate} ${booking.flight.arrivalTime}`.trim(),
+      flightNumber: booking.flight.flightNumber,
+      destination: booking.destination.label || booking.destination.city,
+      driver: booking.driver?.name || "",
+      status: booking.status,
+      totalPence: booking.totalPence,
+      paidAt: booking.paidAt,
+      createdAt: booking.createdAt,
+    })),
+    guides: guides.map((guide) => ({
+      slug: guide.slug,
+      title: guide.title,
+      category: guide.category,
+      published: guide.published,
+      featured: guide.featured,
+      updated: guide.updated,
+    })),
+    threads: remote.threads,
+    directoryPartners: partners.map((partner) => ({ id: partner.id, name: partner.name, kind: partner.kind, cities: partner.cities })),
+  };
+}
+
+async function loadRemote(): Promise<{ connected: boolean; users: AdminUser[]; jobs: AdminJob[]; threads: AdminThread[] }> {
+  const admin = createServiceClient();
+  if (!admin) return { connected: false, users: [], jobs: [], threads: [] };
+  const [profilesResult, listed, careersResult, threadsResult] = await Promise.all([
+    admin.from("profiles").select("id, first_name, other_name, last_name, phone, account_type, partner_role, created_at, account_status, verification_status"),
+    admin.auth.admin.listUsers({ perPage: 200 }).catch(() => ({ data: { users: [] } })),
+    admin.from("career_activity").select("user_id, searches, updated_at"),
+    admin.from("assistant_threads").select("id, title, messages, updated_at").order("updated_at", { ascending: false }).limit(100),
+  ]);
+  const profiles = profilesResult.data;
+  const careers = careersResult.data;
+  const threads = threadsResult.data;
+  const authUsers = new Map((listed.data?.users ?? []).map((user) => [user.id, user]));
+  const users: AdminUser[] = (profiles ?? []).map((row) => {
+    const auth = authUsers.get(row.id);
+    const name = [row.first_name, row.other_name, row.last_name].filter(Boolean).join(" ") || auth?.email || "Member";
+    return {
+      id: row.id,
+      name,
+      email: auth?.email ?? "",
+      phone: row.phone ?? "",
+      city: "",
+      registeredAt: row.created_at ?? auth?.created_at ?? "",
+      lastLogin: auth?.last_sign_in_at ?? "",
+      verified: Boolean(auth?.email_confirmed_at),
+      status: row.account_status === "suspended" ? "suspended" : "active",
+      accountType: row.account_type === "partner" ? "partner" : "individual",
+      partnerRole: row.partner_role ?? "",
+      verification: row.verification_status ?? "not_submitted",
+    };
+  });
+  const jobs: AdminJob[] = [];
+  for (const row of careers ?? []) {
+    const searches = Array.isArray(row.searches) ? row.searches : [];
+    for (const search of searches) {
+      if (!search || typeof search !== "object") continue;
+      const item = search as Record<string, unknown>;
+      jobs.push({
+        id: String(item.id ?? `${row.user_id}-${jobs.length}`),
+        userId: row.user_id,
+        city: String(item.city ?? ""),
+        area: String(item.area ?? ""),
+        postcode: String(item.postcode ?? ""),
+        jobTypes: Array.isArray(item.jobTypes) ? item.jobTypes.map(String) : [],
+        experience: String(item.experience ?? ""),
+        rightToWork: String(item.rightToWork ?? ""),
+        createdAt: String(item.createdAt ?? row.updated_at ?? ""),
+      });
+    }
+  }
+  return {
+    connected: true,
+    users,
+    jobs,
+    threads: (threads ?? []).map((thread) => ({
+      id: thread.id,
+      title: thread.title || "Conversation",
+      updatedAt: thread.updated_at,
+      messages: Array.isArray(thread.messages) ? thread.messages.length : 0,
+    })),
+  };
+}
+
+export function money(pence: number) {
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
+}
+
+export function inMonth(iso: string, now = new Date()) {
+  if (!iso) return false;
+  const date = new Date(iso);
+  return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+}
+
+export function monthSeries(dates: string[], months = 6) {
+  const now = new Date();
+  const keys: string[] = [];
+  for (let index = months - 1; index >= 0; index -= 1) {
+    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - index, 1));
+    keys.push(date.toISOString().slice(0, 7));
+  }
+  const counts = new Map(keys.map((key) => [key, 0]));
+  for (const iso of dates) {
+    const key = iso.slice(0, 7);
+    if (counts.has(key)) counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return keys.map((key) => ({ label: key.slice(5), value: counts.get(key) ?? 0 }));
+}

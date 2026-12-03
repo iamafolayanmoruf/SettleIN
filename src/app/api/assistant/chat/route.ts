@@ -1,3 +1,4 @@
+import { readSettings } from "@/lib/admin/settings";
 import { reply } from "@/lib/assistant/answer";
 import type { AssistantProfile, ChatTurn } from "@/lib/assistant/types";
 import { createSupabaseServer } from "@/lib/supabase/server";
@@ -28,6 +29,8 @@ function allowed(userId: string) {
 }
 
 export async function POST(request: Request) {
+  const settings = await readSettings();
+  if (!settings.aiEnabled) return Response.json({ message: "SettlingAI is turned off." }, { status: 503 });
   const supabase = await createSupabaseServer();
   if (!supabase) return Response.json({ message: "SettlingAI is not connected yet." }, { status: 503 });
   const { data } = await supabase.auth.getUser();

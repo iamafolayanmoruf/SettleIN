@@ -1,18 +1,7 @@
-import { SiteFooter } from "@/components/marketing/footer";
-import { SiteHeader } from "@/components/marketing/header";
-import { PwaRegister } from "@/components/marketing/pwa";
-import { ScrollTop } from "@/components/marketing/scroll-top";
+import { SiteChrome } from "@/components/marketing/site-chrome";
+import { readSettings } from "@/lib/admin/settings";
 
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-full flex-col">
-      <SiteHeader />
-      <main id="main" className="flex-1">
-        {children}
-      </main>
-      <SiteFooter />
-      <ScrollTop />
-      <PwaRegister />
-    </div>
-  );
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const settings = await readSettings();
+  return <SiteChrome maintenance={settings.maintenance}>{children}</SiteChrome>;
 }

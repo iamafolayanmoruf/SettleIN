@@ -53,6 +53,10 @@ export function listAssistanceRequests(userId: string) {
   return queue(async () => (await readAll()).filter((item) => item.userId === userId));
 }
 
+export function listAllAssistanceRequests() {
+  return queue(readAll);
+}
+
 export function saveAssistanceRequest(request: AssistanceRequest) {
   return queue(async () => {
     const all = await readAll();
