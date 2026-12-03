@@ -59,10 +59,14 @@ const partners = [
 
 export function HomePage({ guides }: { guides: Guide[] }) {
   const [hidePartners, setHidePartners] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   const [story, setStory] = useState(0);
 
   useEffect(() => {
-    void currentAccount().then((account) => setHidePartners(account?.accountType === "individual"));
+    void currentAccount().then((account) => {
+      setHidePartners(account?.accountType === "individual");
+      setSignedIn(Boolean(account));
+    });
   }, []);
 
   useEffect(() => {
@@ -117,18 +121,30 @@ export function HomePage({ guides }: { guides: Guide[] }) {
         <div className="mx-auto max-w-7xl">
           <h2 className="text-center text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">How SettlingIN Helps You</h2>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {help.map((item) => (
-              <li key={item.title}>
-                <Link href={item.href} className="group flex h-full items-center gap-4 rounded-[1.5rem] border border-border bg-surface p-5 shadow-[0_16px_40px_-34px_rgba(16,35,58,0.5)] transition duration-200 hover:-translate-y-1 active:scale-[0.99]">
+            {help.map((item) => {
+              const card = (
+                <>
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lavender text-primary"><item.icon className="h-5 w-5" aria-hidden="true" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold">{item.title}</span>
                     <span className="mt-1 block text-sm leading-6 text-muted">{item.body}</span>
                   </span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-primary transition group-hover:translate-x-1" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
+                  <ArrowRight className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                </>
+              );
+              const cardClass = "flex h-full items-center gap-4 rounded-[1.5rem] border border-border bg-surface p-5 shadow-[0_16px_40px_-34px_rgba(16,35,58,0.5)]";
+              return (
+                <li key={item.title}>
+                  {signedIn ? (
+                    <Link href={item.href} className={`${cardClass} transition duration-200 hover:-translate-y-1`}>
+                      {card}
+                    </Link>
+                  ) : (
+                    <div className={cardClass}>{card}</div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       </section>
