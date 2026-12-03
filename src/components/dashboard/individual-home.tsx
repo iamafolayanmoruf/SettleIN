@@ -6,7 +6,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { VerifyBanner } from "@/components/dashboard/verify-banner";
 import type { AccountProfile } from "@/lib/auth/types";
-import { assistantPrompts, greeting, individualTasks, loadChecklist, percent, saveChecklist, syncBookings, todayLabel, type ChecklistItem, type DashBooking } from "@/lib/dashboard/model";
+import { greeting, individualTasks, loadChecklist, percent, saveChecklist, syncBookings, todayLabel, type ChecklistItem, type DashBooking } from "@/lib/dashboard/model";
+import { starterPrompts } from "@/lib/assistant/types";
 import { currentAccount } from "@/lib/auth/client";
 
 const actions = [
@@ -23,7 +24,6 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
   const [tasks, setTasks] = useState<ChecklistItem[]>([]);
   const [bookings, setBookings] = useState<DashBooking[]>([]);
   const [profile, setProfile] = useState(account);
-  const [prompt, setPrompt] = useState<string | null>(null);
 
   useEffect(() => {
     const done = [profile.emailVerified ? "email" : "", profile.phone ? "profile" : ""].filter(Boolean);
@@ -37,7 +37,6 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
   }, [profile.email, tasks]);
 
   const progress = percent(tasks);
-  const answer = assistantPrompts.find((item) => item.id === prompt);
 
   return (
     <div className="grid gap-8">
@@ -150,12 +149,11 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
           SettlingAI
         </div>
         <p className="mt-3 text-2xl font-semibold tracking-tight">Ask a first-month question.</p>
-        {answer ? <p className="mt-4 rounded-2xl bg-surface p-4 text-sm leading-6">{answer.answer}</p> : null}
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          {assistantPrompts.map((item) => (
-            <button key={item.id} type="button" onClick={() => setPrompt(item.id)} className="rounded-2xl bg-surface px-4 py-3 text-left text-sm font-semibold transition hover:-translate-y-0.5">
-              {item.label}
-            </button>
+          {starterPrompts.slice(0, 4).map((prompt) => (
+            <Link key={prompt} href={`/dashboard/assistant?q=${encodeURIComponent(prompt)}`} className="rounded-2xl bg-surface px-4 py-3 text-left text-sm font-semibold transition hover:-translate-y-0.5">
+              {prompt}
+            </Link>
           ))}
         </div>
       </section>

@@ -64,7 +64,7 @@ function SectionBody({ section, account }: { section: string; account: AccountPr
     case "services":
       return <ServicesView />;
     case "assistant":
-      return <AssistantView />;
+      return <AssistantView account={account} />;
     case "notifications":
       return <NotificationsView account={account} />;
     case "profile":

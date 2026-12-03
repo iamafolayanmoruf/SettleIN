@@ -21,6 +21,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AssistantDock } from "@/components/assistant/dock";
 import { ThemeToggle } from "@/components/marketing/theme";
 import { signOut } from "@/lib/auth/client";
 import type { AccountProfile } from "@/lib/auth/types";
@@ -151,6 +152,7 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
         </header>
         <div className="mx-auto max-w-5xl px-4 py-8 md:px-8 md:py-10">{children}</div>
       </div>
+      <AssistantDock account={account} />
     </div>
   );
 }

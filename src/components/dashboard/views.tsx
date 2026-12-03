@@ -6,7 +6,8 @@ import { ThemeToggle } from "@/components/marketing/theme";
 import type { AccountProfile } from "@/lib/auth/types";
 import { changePassword, deleteAccount, signOut, updateAccount } from "@/lib/auth/client";
 import { useRouter } from "next/navigation";
-import { assistantPrompts, individualTasks, loadBookings, loadChecklist, loadNotices, percent, saveChecklist, saveNotices, setBookingStatus, syncBookings, verificationSteps, type ChecklistItem, type Notice } from "@/lib/dashboard/model";
+import { SettlingAssistant } from "@/components/assistant/chat";
+import { individualTasks, loadBookings, loadChecklist, loadNotices, percent, saveChecklist, saveNotices, setBookingStatus, syncBookings, verificationSteps, type ChecklistItem, type Notice } from "@/lib/dashboard/model";
 import { AppCard, BookingTable, CheckRow, EmptyMark } from "./individual-home";
 
 export function BookingsView({ account }: { account: AccountProfile }) {
@@ -128,21 +129,8 @@ export function ServicesView() {
   );
 }
 
-export function AssistantView() {
-  const [prompt, setPrompt] = useState<string | null>(null);
-  const answer = assistantPrompts.find((item) => item.id === prompt);
-  return (
-    <PageTitle title="SettlingAI" lead="Short answers for the questions that come up in the first month.">
-      {answer ? <p className="rounded-[1.35rem] bg-lavender p-5 text-sm leading-6">{answer.answer}</p> : null}
-      <div className="grid gap-2">
-        {assistantPrompts.map((item) => (
-          <button key={item.id} type="button" onClick={() => setPrompt(item.id)} className="rounded-2xl border border-border bg-surface px-4 py-3 text-left text-sm font-semibold">
-            {item.label}
-          </button>
-        ))}
-      </div>
-    </PageTitle>
-  );
+export function AssistantView({ account }: { account: AccountProfile }) {
+  return <SettlingAssistant account={account} />;
 }
 
 export function NotificationsView({ account }: { account: AccountProfile }) {
