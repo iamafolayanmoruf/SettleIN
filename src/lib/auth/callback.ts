@@ -18,7 +18,11 @@ export async function finishAuthCallback(request: Request) {
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) return NextResponse.redirect(`${origin}/verify-email?error=${encodeURIComponent(error.message)}`);
+    if (error) {
+      const openedElsewhere = /code verifier|flow state/i.test(error.message);
+      if (openedElsewhere) return NextResponse.redirect(`${origin}/email-confirmed`);
+      return NextResponse.redirect(`${origin}/verify-email?error=${encodeURIComponent(error.message)}`);
+    }
   } else if (tokenHash && type && otpTypes.includes(type as EmailOtpType)) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as EmailOtpType });
     if (error) return NextResponse.redirect(`${origin}/verify-email?error=${encodeURIComponent(error.message)}`);
@@ -53,6 +57,12 @@ export async function finishAuthCallback(request: Request) {
   const { data: profile } = await supabase.from("profiles").select("account_type, onboarding_complete").eq("id", user.id).maybeSingle();
   const accountType = profile?.account_type === "partner" || metadata.account_type === "partner" ? "partner" : "individual";
   const ready = accountType === "partner" || profile?.onboarding_complete === true;
+  const provider = typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : "email";
+  const emailConfirmation = type === "signup" || type === "email" || type === "email_change" || provider === "email";
+  if (emailConfirmation) {
+    await supabase.auth.signOut();
+    return NextResponse.redirect(`${origin}/email-confirmed`);
+  }
   const requested = accountType === "individual" ? safeReturnPath(text("return_to")) : null;
   const next = isPlatformAdminEmail(user.email) ? "/admin" : (requested ?? (ready ? "/dashboard" : "/get-started"));
   const redirect = NextResponse.redirect(`${origin}/email-confirmed?next=${encodeURIComponent(next)}`);

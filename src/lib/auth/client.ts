@@ -1,3 +1,4 @@
+import { authCallbackUrl } from "./public-url";
 import { findCountry } from "./countries";
 import { safeReturnPath } from "./return-path";
 import type { RegisterInput } from "./schema";
@@ -44,7 +45,7 @@ function rememberEmail(email: string) {
 }
 
 function callbackUrl() {
-  return `${window.location.origin}/auth/callback`;
+  return authCallbackUrl();
 }
 
 function text(metadata: Record<string, unknown>, key: string) {

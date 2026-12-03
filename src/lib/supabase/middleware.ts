@@ -49,6 +49,7 @@ export async function updateSession(request: NextRequest) {
     return redirectTo("/verify-email", `?next=${encodeURIComponent(path)}`);
   }
   if (isAuthPage && user) {
+    if (path === "/login" && request.nextUrl.searchParams.get("confirmed") === "1") return response;
     if (!verified) {
       const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
       return redirectTo("/verify-email", requested ? `?next=${encodeURIComponent(requested)}` : "");

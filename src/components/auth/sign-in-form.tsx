@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { isPlatformAdminEmail } from "@/lib/admin/access";
-import { currentAccount, rememberReturnPath, signIn } from "@/lib/auth/client";
+import { currentAccount, rememberReturnPath, signIn, signOut } from "@/lib/auth/client";
 import { safeReturnPath } from "@/lib/auth/return-path";
 import { fieldErrors, signInSchema } from "@/lib/auth/schema";
 import { FieldLabel, FieldMessage, PasswordField, textFieldClass } from "./fields";
@@ -16,6 +16,7 @@ export function SignInForm() {
   const router = useRouter();
   const search = useSearchParams();
   const next = safeReturnPath(search.get("next")) || "/dashboard";
+  const justConfirmed = search.get("confirmed") === "1";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -25,6 +26,10 @@ export function SignInForm() {
 
   useEffect(() => {
     rememberReturnPath(search.get("next"));
+    if (justConfirmed) {
+      void signOut();
+      return;
+    }
     void currentAccount().then(async (account) => {
       if (!account?.emailVerified) return;
       if (isPlatformAdminEmail(account.email)) {
@@ -34,7 +39,7 @@ export function SignInForm() {
       }
       router.replace(next);
     });
-  }, [next, router, search]);
+  }, [justConfirmed, next, router, search]);
 
   const parsed = signInSchema.safeParse({ email, password });
   const errors = parsed.success ? {} : fieldErrors(parsed.error);
@@ -68,6 +73,7 @@ export function SignInForm() {
     <div className="rounded-[1.75rem] border border-border bg-surface p-6 shadow-[0_24px_70px_-36px_rgba(16,35,58,0.45)] sm:p-8">
       <h2 className="font-heading text-3xl font-semibold tracking-[-0.04em]">Welcome back</h2>
       <p className="mt-2 text-sm leading-6 text-muted">Sign in to continue your settlement plan.</p>
+      {justConfirmed ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Your email has been confirmed. Enter your email and password to sign in.</p> : null}
       <form className="mt-8 grid gap-5" onSubmit={onSubmit} noValidate>
         <div>
           <FieldLabel htmlFor="sign-in-email">Email address</FieldLabel>

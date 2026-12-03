@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/marketing/logo";
 import { ThemeToggle } from "@/components/marketing/theme";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { changePendingEmail, currentAccount, pathAfterConfirmation, pendingEmail, resendVerification } from "@/lib/auth/client";
-import { safeReturnPath } from "@/lib/auth/return-path";
+import { changePendingEmail, currentAccount, pendingEmail, resendVerification } from "@/lib/auth/client";
 import { useSearchParams } from "next/navigation";
 import { changeEmailSchema } from "@/lib/auth/schema";
 import { EmailArtwork } from "./artwork";
@@ -29,7 +28,7 @@ export function VerifyEmailView() {
     async function look() {
       const account = await currentAccount();
       if (stopped || !account?.emailVerified) return;
-      setConfirmedNext(safeReturnPath(search.get("next")) ?? pathAfterConfirmation(account));
+      setConfirmedNext("/login?confirmed=1");
     }
     void look();
     const timer = window.setInterval(() => void look(), 2000);
@@ -89,7 +88,7 @@ export function VerifyEmailView() {
     setMessage("We sent a confirmation link to your new email address.");
   }
 
-  if (confirmedNext) return <EmailConfirmed next={confirmedNext} />;
+  if (confirmedNext) return <EmailConfirmed />;
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-5 py-6">
@@ -106,7 +105,7 @@ export function VerifyEmailView() {
           activate your SettlingIN account.
         </p>
         <p className="mt-4 max-w-md text-sm leading-6 text-muted">
-          Keep this page open. As soon as you confirm the email, this tab signs you in. If the message is missing, check spam or send it again.
+          Open the email and tap Confirm. You will see that the address is confirmed, then the sign-in page, where you enter this email and your password. If the message is missing, check spam or send it again.
         </p>
         {message ? (
           <p role="status" className="mt-4 text-sm font-medium text-success">
