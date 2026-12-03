@@ -25,15 +25,15 @@ const help = [
 ];
 
 const journey = [
-  ["Create Account", "/create-account"],
-  ["Tell Us About Yourself", "/get-started"],
-  ["Book Airport Pickup", "/airport-pickup"],
-  ["Find Accommodation", "/accommodation"],
-  ["Open a UK Bank Account", "/knowledge/opening-a-bank-account"],
-  ["Register with a GP", "/knowledge/register-with-a-gp"],
-  ["Connect with Recruitment Agencies", "/recruitment"],
-  ["Settle Into Your New Life", "/knowledge/first-fortnight"],
-] as const;
+  "Create Account",
+  "Tell Us About Yourself",
+  "Book Airport Pickup",
+  "Find Accommodation",
+  "Open a UK Bank Account",
+  "Register with a GP",
+  "Connect with Recruitment Agencies",
+  "Settle Into Your New Life",
+];
 
 const preview = [
   { slug: "opening-a-bank-account", image: "/marketing/guide-bank.jpg", title: "How to Open a UK Bank Account" },
@@ -151,20 +151,13 @@ export function HomePage({ guides }: { guides: Guide[] }) {
 
       <section id="journey" className="bg-card px-5 py-16 md:px-8">
         <div className="mx-auto max-w-7xl">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">Your Journey Starts Here</h2>
-              <p className="mt-3 max-w-lg text-sm leading-6 text-muted">Follow these steps to get settled in the UK.</p>
-            </div>
-            <Link href="/knowledge/first-fortnight" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">View Full Guide</Link>
-          </div>
+          <h2 className="text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">Your Journey Starts Here</h2>
+          <p className="mt-3 max-w-lg text-sm leading-6 text-muted">Follow these steps to get settled in the UK.</p>
           <ol className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-            {journey.map(([title, href], index) => (
-              <li key={title}>
-                <Link href={href} className="grid h-full justify-items-center rounded-3xl bg-background px-3 py-5 text-center transition hover:-translate-y-1">
-                  <span className="grid h-12 w-12 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{index + 1}</span>
-                  <span className="mt-3 text-sm font-semibold">{title}</span>
-                </Link>
+            {journey.map((title, index) => (
+              <li key={title} className="grid justify-items-center rounded-3xl bg-background px-3 py-5 text-center">
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{index + 1}</span>
+                <span className="mt-3 text-sm font-semibold">{title}</span>
               </li>
             ))}
           </ol>
