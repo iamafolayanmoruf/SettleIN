@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { notifyAdmins } from "@/lib/admin/notify";
 import { bookingInputSchema } from "@/lib/pickup/schema";
 import { buildBooking } from "@/lib/pickup/service";
 import { listBookings, saveBooking } from "@/lib/pickup/store";
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
     const result = await buildBooking(parsed.data, randomUUID());
     if (!result.ok) return Response.json({ message: result.message }, { status: 422 });
     await saveBooking(result.booking);
+    await notifyAdmins({ kind: "pickup", title: `Airport request from ${result.booking.passenger.firstName}`, body: result.booking.flight.airportLabel, href: "/admin/pickups" });
     return Response.json({ booking: result.booking });
   } catch {
     return Response.json({ message: "We could not save this booking. Try again." }, { status: 500 });

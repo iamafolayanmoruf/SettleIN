@@ -24,18 +24,24 @@ export const furnishedOptions = ["Furnished", "Unfurnished", "No Preference"] as
 
 export const requestStatuses = [
   "submitted",
+  "assigned",
+  "in_progress",
   "under_review",
   "agency_contacted",
   "matches_found",
   "viewing_scheduled",
   "completed",
+  "cancelled",
 ] as const;
 
 export const statusLabels: Record<(typeof requestStatuses)[number], string> = {
-  submitted: "Submitted",
+  submitted: "New",
+  assigned: "Assigned",
+  in_progress: "In Progress",
   under_review: "Under Review",
   agency_contacted: "Agency Contacted",
   matches_found: "Property Matches Found",
   viewing_scheduled: "Viewing Scheduled",
   completed: "Completed",
+  cancelled: "Cancelled",
 };

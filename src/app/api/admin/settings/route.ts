@@ -14,6 +14,11 @@ export async function POST(request: Request) {
     commissionPercent: Number.isFinite(body?.commissionPercent) ? Math.min(50, Math.max(0, Number(body?.commissionPercent))) : current.commissionPercent,
     partnerApprovalRequired: body?.partnerApprovalRequired !== false,
     aiEnabled: body?.aiEnabled !== false,
+    contactEmail: typeof body?.contactEmail === "string" ? body.contactEmail.trim().slice(0, 120) : current.contactEmail,
+    banner: typeof body?.banner === "string" ? body.banner.trim().slice(0, 240) : current.banner,
+    referralEnabled: body?.referralEnabled === true,
+    socials: typeof body?.socials === "string" ? body.socials.trim().slice(0, 500) : current.socials,
+    termsNote: typeof body?.termsNote === "string" ? body.termsNote.trim().slice(0, 2000) : current.termsNote,
   };
   await writeSettings(next);
   await writeAudit({ admin: "super-admin", action: "update-settings", target: next.platformName, ip: clientIp(request), status: "ok" });

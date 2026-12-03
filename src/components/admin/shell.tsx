@@ -29,9 +29,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/marketing/theme";
 import { signOut } from "@/lib/auth/client";
+import { canPath, type Permission } from "@/lib/admin/rbac";
 import { cn } from "@/lib/utils";
 
 const groups: { title: string; items: { href: string; label: string; icon: LucideIcon }[] }[] = [
@@ -86,10 +87,36 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
   },
 ];
 
-export function AdminShell({ name, children }: { name: string; children: React.ReactNode }) {
+export function AdminShell({ name, children, permissions, role = "Admin" }: { name: string; children: React.ReactNode; permissions: Permission[]; role?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    let last = Date.now();
+    const mark = () => {
+      last = Date.now();
+    };
+    const events = ["pointerdown", "keydown"] as const;
+    events.forEach((event) => window.addEventListener(event, mark));
+    const timer = window.setInterval(() => {
+      if (Date.now() - last > 30 * 60 * 1000) void logout();
+    }, 60_000);
+    const notes = window.setInterval(() => {
+      void fetch("/api/admin/desk").then(async (response) => {
+        if (!response.ok) return;
+        const body = await response.json();
+        const items = body.desk?.notifications ?? [];
+        setUnread(items.filter((item: { read?: boolean }) => !item.read).length);
+      }).catch(() => undefined);
+    }, 20_000);
+    return () => {
+      events.forEach((event) => window.removeEventListener(event, mark));
+      window.clearInterval(timer);
+      window.clearInterval(notes);
+    };
+  }, []);
 
   async function logout() {
     await signOut();
@@ -103,7 +130,7 @@ export function AdminShell({ name, children }: { name: string; children: React.R
         <div key={group.title}>
           <p className="px-3 text-[11px] font-semibold tracking-wide text-muted uppercase">{group.title}</p>
           <ul className="mt-1 grid gap-0.5">
-            {group.items.map((item) => {
+            {group.items.filter((item) => canPath(item.href, permissions)).map((item) => {
               const active = item.href === "/admin" ? pathname === "/admin" : pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
                 <li key={item.href}>
@@ -124,7 +151,7 @@ export function AdminShell({ name, children }: { name: string; children: React.R
     <div className="min-h-dvh bg-background md:grid md:grid-cols-[16.5rem_1fr]">
       <aside className="sticky top-0 hidden h-dvh overflow-y-auto border-r border-border bg-surface px-3 py-5 md:block">
         <p className="px-3 text-lg font-extrabold tracking-[-0.04em] text-primary">{name}</p>
-        <p className="px-3 text-xs font-semibold text-muted">Super admin</p>
+        <p className="px-3 text-xs font-semibold text-muted">{role}</p>
         <div className="mt-6">{nav}</div>
       </aside>
       <div className="min-w-0">
@@ -137,6 +164,9 @@ export function AdminShell({ name, children }: { name: string; children: React.R
             <label className="sr-only" htmlFor="admin-search">Search the admin</label>
             <input id="admin-search" name="q" placeholder="Search users, bookings, guides" className="min-h-10 w-full rounded-full border border-border bg-surface pr-4 pl-9 text-sm" />
           </form>
+          <Link href="/admin/notifications" className="inline-flex min-h-10 items-center rounded-full border border-border px-3 text-sm font-semibold">
+            Alerts{unread ? ` ${unread}` : ""}
+          </Link>
           <ThemeToggle />
           <button type="button" onClick={() => void logout()} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border px-3 text-sm font-semibold">
             <LogOut className="h-4 w-4" aria-hidden="true" />

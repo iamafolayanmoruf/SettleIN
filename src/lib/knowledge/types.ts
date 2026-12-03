@@ -47,6 +47,8 @@ export type GuideSection = {
   offers?: GuideOffer[];
   cards?: GuideCard[];
   links?: { label: string; href: string }[];
+  video?: string;
+  bullets?: string[];
 };
 
 export type GuideClosing = {
@@ -77,6 +79,11 @@ export type Guide = {
   faqs: GuideFaq[];
   services: GuideService[];
   closing?: GuideClosing;
+  seoTitle?: string;
+  seoDescription?: string;
+  pinned?: boolean;
+  archived?: boolean;
+  publishAt?: string;
 };
 
 export type KnowledgeEvent = "view" | "helpful" | "not_helpful" | "bookmark" | "complete" | "search" | "report";

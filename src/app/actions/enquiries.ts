@@ -1,5 +1,6 @@
 "use server";
 
+import { openSupportTicket } from "@/lib/admin/desk";
 import { z } from "zod";
 
 const email = z.string().trim().email().max(160);
@@ -33,9 +34,10 @@ export async function submitContact(input: unknown): Promise<FormResult> {
   const parsed = contactSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields and try again." };
   if (honeypot(parsed.data.companyWebsite)) return { ok: true, message: "Thanks. Your message is noted." };
+  await openSupportTicket(parsed.data);
   return {
     ok: true,
-    message: "Thanks. Your message is validated. Email hello@settlingin.uk as well so it reaches the team while inbox delivery is being connected.",
+    message: "Thanks. The support desk has your message.",
   };
 }
 

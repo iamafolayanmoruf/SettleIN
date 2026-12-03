@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { PricingConfig } from "@/lib/pickup/types";
 import { Button } from "@/components/ui/button";
 
@@ -9,23 +9,10 @@ const field = "min-h-11 w-full rounded-xl border border-border bg-background px-
 
 export function AdminPricing() {
   const client = useQueryClient();
-  const [key, setKey] = useState("");
-  const [unlocked, setUnlocked] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    void fetch("/api/pickup/admin/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: "" }),
-    }).then((response) => {
-      if (response.ok) setUnlocked(true);
-    });
-  }, []);
 
   const pricingQuery = useQuery({
     queryKey: ["pickup-pricing"],
-    enabled: unlocked,
     queryFn: async () => {
       const response = await fetch("/api/pickup/admin/pricing");
       const body = await response.json();
@@ -52,35 +39,7 @@ export function AdminPricing() {
     onError: (error: Error) => setNotice(error.message),
   });
 
-  async function unlock(event: React.FormEvent) {
-    event.preventDefault();
-    const response = await fetch("/api/pickup/admin/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key }),
-    });
-    if (!response.ok) {
-      setNotice("That key did not open the pricing desk.");
-      return;
-    }
-    setUnlocked(true);
-    setNotice(null);
-  }
-
-  if (!unlocked) {
-    return (
-      <form onSubmit={unlock} className="mx-auto grid max-w-md gap-4 px-5 py-16">
-        <h1 className="text-3xl font-semibold">Pricing desk</h1>
-        <label className="grid gap-2 text-sm font-medium">
-          Admin key
-          <input className={field} type="password" value={key} onChange={(event) => setKey(event.target.value)} />
-        </label>
-        <Button type="submit">Open pricing</Button>
-        {notice ? <p className="text-sm text-danger">{notice}</p> : null}
-      </form>
-    );
-  }
-
+  if (pricingQuery.isError) return <p className="px-5 py-16 text-center text-sm text-danger">{pricingQuery.error.message}</p>;
   if (!pricingQuery.data) return <p className="px-5 py-16 text-center text-muted">Loading rates…</p>;
 
   return <PricingForm initial={pricingQuery.data} pending={save.isPending} notice={notice} onSave={(pricing) => save.mutate(pricing)} />;

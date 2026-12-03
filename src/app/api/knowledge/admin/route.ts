@@ -16,6 +16,11 @@ const guideSchema = z.object({
   featured: z.boolean(),
   popular: z.boolean(),
   published: z.boolean(),
+  seoTitle: z.string().trim().max(140).optional(),
+  seoDescription: z.string().trim().max(300).optional(),
+  pinned: z.boolean().optional(),
+  archived: z.boolean().optional(),
+  publishAt: z.string().trim().max(40).optional(),
   keywords: z.array(z.string().trim().min(1).max(40)).max(20),
   imageUrl: z.string().max(300_000),
   sections: z.array(z.object({
@@ -24,6 +29,8 @@ const guideSchema = z.object({
     paragraphs: z.array(z.string().trim().min(1).max(1200)).min(1).max(6),
     tip: z.string().trim().max(400).optional(),
     warning: z.string().trim().max(400).optional(),
+    video: z.string().trim().max(300).optional(),
+    bullets: z.array(z.string().trim().min(1).max(200)).max(12).optional(),
     checklist: z.array(z.string().trim().min(1).max(200)).max(8).optional(),
     offers: z.array(z.object({
       name: z.string().trim().min(2).max(80),
@@ -54,6 +61,17 @@ export async function GET() {
   if (!(await isAdmin())) return Response.json({ message: "The knowledge desk is locked." }, { status: 401 });
   const [guides, analytics] = await Promise.all([listGuides(true), eventSummary()]);
   return Response.json({ guides, analytics });
+}
+
+export async function DELETE(request: Request) {
+  if (!(await isAdmin())) return Response.json({ message: "The knowledge desk is locked." }, { status: 401 });
+  const body = await request.json().catch(() => null) as { slug?: string } | null;
+  if (!body?.slug) return Response.json({ message: "Choose a guide." }, { status: 400 });
+  const guides = await listGuides(true);
+  const current = guides.find((guide) => guide.slug === body.slug);
+  if (!current) return Response.json({ message: "That guide is not on the desk." }, { status: 404 });
+  await saveGuide({ ...current, archived: true, published: false, updated: new Date().toISOString().slice(0, 10) });
+  return Response.json({ message: "Archived." });
 }
 
 export async function PUT(request: Request) {

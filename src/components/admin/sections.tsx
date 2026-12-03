@@ -4,6 +4,7 @@ import type { AuditEntry } from "@/lib/admin/audit";
 import type { AdminSettings } from "@/lib/admin/settings";
 import { inMonth, money, monthSeries, type AdminSnapshot } from "@/lib/admin/snapshot";
 import { Bars, DataTable, Empty, Panel, Stat } from "./ui";
+import { AdminDesk } from "./desk";
 import { SettingsForm } from "./settings-form";
 import { UserActions } from "./user-actions";
 
@@ -13,12 +14,14 @@ export function AdminSection({
   audit,
   settings,
   query = "",
+  superAdmin = false,
 }: {
   section: string;
   snapshot: AdminSnapshot;
   audit: AuditEntry[];
   settings: AdminSettings;
   query?: string;
+  superAdmin?: boolean;
 }) {
   const q = query.trim().toLowerCase();
   if (section === "users") return <Users snapshot={snapshot} />;
@@ -31,17 +34,17 @@ export function AdminSection({
   if (section === "services") return <Services />;
   if (section === "guides") return <Guides snapshot={snapshot} />;
   if (section === "assistant") return <Assistant snapshot={snapshot} settings={settings} />;
-  if (section === "messages") return <Page title="Messages" body="There is no support inbox connected yet. Announcements can be saved from Settings. Email and push delivery are not switched on, so nothing is sent from this screen." />;
-  if (section === "notifications") return <Notifications snapshot={snapshot} />;
+  if (section === "messages") return <AdminDesk view="messages" superAdmin={superAdmin} />;
+  if (section === "notifications") return <AdminDesk view="notifications" superAdmin={superAdmin} />;
   if (section === "reviews") return <Page title="Reviews" body="No reviews have been submitted. Approve, hide, delete, and reply will appear on each review when members leave one. Nothing is invented here." />;
   if (section === "payments") return <Payments snapshot={snapshot} settings={settings} />;
   if (section === "analytics") return <Analytics snapshot={snapshot} />;
-  if (section === "reports") return <Reports />;
-  if (section === "support") return <Page title="Support" body="No support tickets are stored yet. A ticket will show the member, the message, and the history of replies once the support inbox is connected." />;
+  if (section === "reports") return <AdminDesk view="reports" superAdmin={superAdmin} />;
+  if (section === "support") return <AdminDesk view="support" superAdmin={superAdmin} />;
   if (section === "settings") return <SettingsForm settings={settings} />;
-  if (section === "roles") return <Roles />;
-  if (section === "audit") return <Audit audit={audit} />;
-  if (section === "profile") return <Page title="Profile" body="You are signed in with the super admin key. The session cookie expires after 12 hours. Log out from the header when you leave this desk." />;
+  if (section === "roles") return <AdminDesk view="roles" superAdmin={superAdmin} />;
+  if (section === "audit") return <AdminDesk view="audit" superAdmin={superAdmin} />;
+  if (section === "profile") return <AdminDesk view="profile" superAdmin={superAdmin} />;
   if (section === "search") return <Search snapshot={snapshot} query={q} />;
   return <Page title="Not found" body="That admin section does not exist." />;
 }
@@ -297,6 +300,7 @@ function Search({ snapshot, query }: { snapshot: AdminSnapshot; query: string })
   const users = snapshot.users.filter((user) => `${user.name} ${user.email}`.toLowerCase().includes(query));
   const guides = snapshot.guides.filter((guide) => guide.title.toLowerCase().includes(query));
   const pickups = snapshot.pickups.filter((item) => `${item.passenger} ${item.reference} ${item.destination}`.toLowerCase().includes(query));
+  const homes = snapshot.accommodation.filter((item) => `${item.fullName} ${item.city} ${item.id}`.toLowerCase().includes(query));
   return (
     <div className="grid gap-4">
       <h1 className="text-3xl font-semibold tracking-[-0.04em]">Search</h1>
@@ -304,6 +308,7 @@ function Search({ snapshot, query }: { snapshot: AdminSnapshot; query: string })
       <Panel title="Users">{users.length === 0 ? <Empty>No matching users.</Empty> : <DataTable columns={["Name", "Email"]} rows={users.map((user) => [user.name, user.email])} />}</Panel>
       <Panel title="Guides">{guides.length === 0 ? <Empty>No matching guides.</Empty> : <DataTable columns={["Title"]} rows={guides.map((guide) => [guide.title])} />}</Panel>
       <Panel title="Pickups">{pickups.length === 0 ? <Empty>No matching pickups.</Empty> : <DataTable columns={["Reference", "Passenger"]} rows={pickups.map((item) => [item.reference, item.passenger])} />}</Panel>
+      <Panel title="Accommodation">{homes.length === 0 ? <Empty>No matching accommodation requests.</Empty> : <DataTable columns={["Reference", "Name", "City"]} rows={homes.map((item) => [item.id, item.fullName, item.city])} />}</Panel>
     </div>
   );
 }

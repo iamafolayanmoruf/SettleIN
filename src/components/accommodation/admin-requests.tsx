@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { accommodationTypes, budgets, requestStatuses, statusLabels } from "@/lib/accommodation/options";
 import { partnersFor } from "@/lib/accommodation/partners";
 import type { AccommodationPartner, AccommodationRequest, RequestStatus } from "@/lib/accommodation/types";
@@ -11,23 +11,14 @@ const field = "min-h-11 w-full rounded-xl border border-border bg-background px-
 
 export function AdminAccommodationRequests() {
   const client = useQueryClient();
-  const [key, setKey] = useState("");
-  const [unlocked, setUnlocked] = useState(false);
   const [notice, setNotice] = useState("");
   const [city, setCity] = useState("");
   const [budget, setBudget] = useState("");
   const [type, setType] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  useEffect(() => {
-    void fetch("/api/pickup/admin/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: "" }) }).then((response) => {
-      if (response.ok) setUnlocked(true);
-    });
-  }, []);
-
   const requestsQuery = useQuery({
     queryKey: ["admin-accommodation"],
-    enabled: unlocked,
     queryFn: async () => {
       const response = await fetch("/api/accommodation/admin/requests");
       const body = await response.json();
@@ -54,21 +45,6 @@ export function AdminAccommodationRequests() {
     onError: (error: Error) => setNotice(error.message),
   });
 
-  async function unlock(event: React.FormEvent) {
-    event.preventDefault();
-    const response = await fetch("/api/pickup/admin/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key }),
-    });
-    if (!response.ok) {
-      setNotice("That key did not open the accommodation desk.");
-      return;
-    }
-    setUnlocked(true);
-    setNotice("");
-  }
-
   const data = requestsQuery.data;
   const requests = data?.requests ?? [];
   const filtered = useMemo(
@@ -76,18 +52,6 @@ export function AdminAccommodationRequests() {
     [data, city, budget, type],
   );
   const selected = requests.find((request) => request.id === selectedId) ?? filtered[0] ?? null;
-
-  if (!unlocked) {
-    return (
-      <form onSubmit={unlock} className="mx-auto grid max-w-md gap-4 px-5 py-16">
-        <h1 className="text-3xl font-semibold tracking-[-0.04em]">Accommodation desk</h1>
-        <p className="text-sm leading-6 text-muted">Enter the admin key to review accommodation requests.</p>
-        <input className={field} type="password" value={key} onChange={(event) => setKey(event.target.value)} aria-label="Admin key" />
-        {notice ? <p className="text-sm text-danger">{notice}</p> : null}
-        <Button type="submit">Open desk</Button>
-      </form>
-    );
-  }
 
   return (
     <div className="mx-auto grid max-w-6xl gap-6 px-5 py-10">
@@ -146,7 +110,14 @@ function RequestEditor({ request, pending, onSave }: { request: AccommodationReq
       <p className="text-sm leading-6">{request.city}{request.area ? `, ${request.area}` : ""}{request.postcodeDistrict ? ` ${request.postcodeDistrict}` : ""} · {request.accommodationType} · {request.occupants} occupant{request.occupants === "1" ? "" : "s"} · {request.furnished}</p>
       <p className="text-sm text-muted">Move-in {request.moveInDate} · {request.stayLength} · Pets {request.pets} · Parking {request.parking} · Roommate {request.roommate === "yes" ? "yes" : "no"}{request.student ? ` · ${request.university}` : ""}</p>
       {request.notes ? <p className="rounded-2xl bg-card px-3 py-2 text-sm">{request.notes}</p> : null}
-      <a className="text-sm font-semibold text-primary" href={`mailto:${request.email}?subject=${encodeURIComponent(`Your SettlingIN home search ${request.id}`)}`}>Contact the customer</a>
+      <p className="text-sm">Submitted {request.createdAt.slice(0, 10)} · Budget {request.budget}</p>
+      <div className="flex flex-wrap gap-3 text-sm font-semibold">
+        <a className="text-primary" href={`mailto:${request.email}?subject=${encodeURIComponent(`Your SettlingIN home search ${request.id}`)}`}>Email customer</a>
+        {request.phone ? <a className="text-primary" href={`tel:${request.phone}`}>Call customer</a> : null}
+        {partner?.email ? <a className="text-primary" href={`mailto:${partner.email}?subject=${encodeURIComponent(`SettlingIN request ${request.id}`)}`}>Email partner</a> : null}
+        <button type="button" className="text-primary" onClick={() => onSave({ id: request.id, status: "completed", partnerId, partnerName: partner?.name ?? "", internalNotes: notes })}>Close</button>
+        <button type="button" className="text-primary" onClick={() => onSave({ id: request.id, status: "submitted", partnerId, partnerName: partner?.name ?? "", internalNotes: notes })}>Reopen</button>
+      </div>
       <label className="grid gap-1 text-sm font-medium">Status
         <select className={field} value={status} onChange={(event) => setStatus(event.target.value as RequestStatus)}>
           {requestStatuses.map((item) => <option key={item} value={item}>{statusLabels[item]}</option>)}

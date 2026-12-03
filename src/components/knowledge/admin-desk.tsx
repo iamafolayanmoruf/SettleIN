@@ -31,8 +31,6 @@ const blank = (): Guide => ({
 type Analytics = { guides: { slug: string; views: number; helpful: number; notHelpful: number; bookmarks: number }[]; searches: { term: string; count: number }[] };
 
 export function KnowledgeDesk() {
-  const [unlocked, setUnlocked] = useState(false);
-  const [key, setKey] = useState("");
   const [notice, setNotice] = useState("");
   const [guides, setGuides] = useState<Guide[]>([]);
   const [analytics, setAnalytics] = useState<Analytics>({ guides: [], searches: [] });
@@ -48,23 +46,8 @@ export function KnowledgeDesk() {
   }
 
   useEffect(() => {
-    void fetch("/api/pickup/admin/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: "" }) }).then(async (response) => {
-      if (!response.ok) return;
-      setUnlocked(true);
-      await load().catch((error: Error) => setNotice(error.message));
-    });
+    void load().catch((error: Error) => setNotice(error.message));
   }, []);
-
-  async function unlock(event: React.FormEvent) {
-    event.preventDefault();
-    const response = await fetch("/api/pickup/admin/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
-    if (!response.ok) {
-      setNotice("That key did not open the knowledge desk.");
-      return;
-    }
-    setUnlocked(true);
-    await load().catch((error: Error) => setNotice(error.message));
-  }
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -101,16 +84,15 @@ export function KnowledgeDesk() {
     reader.readAsDataURL(file);
   }
 
-  if (!unlocked) {
-    return (
-      <form onSubmit={unlock} className="mx-auto grid max-w-md gap-4 px-5 py-16">
-        <h1 className="text-3xl font-semibold tracking-[-0.04em]">Knowledge desk</h1>
-        <p className="text-sm leading-6 text-muted">Enter the admin key to write, publish, and read the guide numbers.</p>
-        <input className={field} type="password" value={key} onChange={(event) => setKey(event.target.value)} aria-label="Admin key" />
-        {notice ? <p className="text-sm text-danger">{notice}</p> : null}
-        <Button type="submit">Open desk</Button>
-      </form>
-    );
+  async function removeGuide() {
+    if (!draft.slug || !window.confirm("Archive this guide so it leaves the public site?")) return;
+    const response = await fetch("/api/knowledge/admin", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: draft.slug }) });
+    const body = await response.json();
+    setNotice(body.message || (response.ok ? "Archived." : "The guide could not be archived."));
+    if (response.ok) {
+      setDraft(blank());
+      await load();
+    }
   }
 
   return (
@@ -119,7 +101,7 @@ export function KnowledgeDesk() {
         <button type="button" onClick={() => setDraft(blank())} className="min-h-11 rounded-2xl bg-primary px-3 text-sm font-semibold text-primary-foreground">New guide</button>
         {guides.map((guide) => (
           <button key={guide.slug} type="button" onClick={() => setDraft(guide)} className={`min-h-11 truncate rounded-2xl px-3 text-left text-sm font-semibold ${draft.slug === guide.slug ? "bg-lavender text-primary" : "hover:bg-card"}`}>
-            {guide.published ? "" : "Draft · "}{guide.title || guide.slug}
+            {guide.archived ? "Archived · " : guide.published ? "" : "Draft · "}{guide.pinned ? "Pinned · " : ""}{guide.title || guide.slug}
           </button>
         ))}
         <div className="mt-6 rounded-2xl border border-border p-3 text-sm">
@@ -168,8 +150,19 @@ export function KnowledgeDesk() {
         <div className="flex flex-wrap gap-4 text-sm font-semibold">
           <label className="inline-flex items-center gap-2"><input type="checkbox" checked={draft.published} onChange={(event) => setDraft({ ...draft, published: event.target.checked })} /> Published</label>
           <label className="inline-flex items-center gap-2"><input type="checkbox" checked={draft.featured} onChange={(event) => setDraft({ ...draft, featured: event.target.checked })} /> Featured</label>
+          <label className="inline-flex items-center gap-2"><input type="checkbox" checked={Boolean(draft.pinned)} onChange={(event) => setDraft({ ...draft, pinned: event.target.checked })} /> Pinned</label>
+          <label className="inline-flex items-center gap-2"><input type="checkbox" checked={Boolean(draft.archived)} onChange={(event) => setDraft({ ...draft, archived: event.target.checked })} /> Archived</label>
           <label className="inline-flex items-center gap-2"><input type="checkbox" checked={draft.popular} onChange={(event) => setDraft({ ...draft, popular: event.target.checked })} /> Popular</label>
         </div>
+        <label className="grid gap-1 text-sm font-semibold">SEO title
+          <input className={field} value={draft.seoTitle ?? ""} onChange={(event) => setDraft({ ...draft, seoTitle: event.target.value })} />
+        </label>
+        <label className="grid gap-1 text-sm font-semibold">SEO description
+          <textarea className={`${field} min-h-20 py-2`} value={draft.seoDescription ?? ""} onChange={(event) => setDraft({ ...draft, seoDescription: event.target.value })} />
+        </label>
+        <label className="grid gap-1 text-sm font-semibold">Publish at
+          <input className={field} type="datetime-local" value={draft.publishAt ?? ""} onChange={(event) => setDraft({ ...draft, publishAt: event.target.value })} />
+        </label>
         <label className="grid gap-1 text-sm font-semibold">Keywords, separated by commas
           <input className={field} value={draft.keywords.join(", ")} onChange={(event) => setDraft({ ...draft, keywords: event.target.value.split(",") })} />
         </label>
@@ -182,7 +175,9 @@ export function KnowledgeDesk() {
             <legend className="px-1 text-sm font-semibold">Section {index + 1}</legend>
             <input className={field} value={section.title} onChange={(event) => setDraft({ ...draft, sections: replaceSection(draft.sections, index, { ...section, title: event.target.value, id: slugify(event.target.value) || section.id }) })} />
             <textarea className={`${field} min-h-28 py-2`} value={section.paragraphs.join("\n\n")} onChange={(event) => setDraft({ ...draft, sections: replaceSection(draft.sections, index, { ...section, paragraphs: event.target.value.split(/\n\n+/).filter(Boolean) }) })} />
-            <input className={field} value={section.tip ?? ""} placeholder="Tip, optional" onChange={(event) => setDraft({ ...draft, sections: replaceSection(draft.sections, index, { ...section, tip: event.target.value }) })} />
+            <input className={field} value={section.video ?? ""} placeholder="YouTube link, optional" onChange={(event) => setDraft({ ...draft, sections: replaceSection(draft.sections, index, { ...section, video: event.target.value }) })} />
+            <textarea className={`${field} min-h-20 py-2`} value={(section.bullets ?? []).join("\n")} placeholder="Bullet list, one line each" onChange={(event) => setDraft({ ...draft, sections: replaceSection(draft.sections, index, { ...section, bullets: event.target.value.split("\n").map((line) => line.trim()).filter(Boolean) }) })} />
+            <input className={field} value={section.tip ?? ""} placeholder="Callout, optional" onChange={(event) => setDraft({ ...draft, sections: replaceSection(draft.sections, index, { ...section, tip: event.target.value }) })} />
             <input className={field} value={section.warning ?? ""} placeholder="Warning, optional" onChange={(event) => setDraft({ ...draft, sections: replaceSection(draft.sections, index, { ...section, warning: event.target.value }) })} />
             <textarea className={`${field} min-h-20 py-2`} value={(section.checklist ?? []).join("\n")} placeholder="Checklist, one line each" onChange={(event) => setDraft({ ...draft, sections: replaceSection(draft.sections, index, { ...section, checklist: event.target.value.split("\n").map((line) => line.trim()).filter(Boolean) }) })} />
           </fieldset>
@@ -196,7 +191,12 @@ export function KnowledgeDesk() {
         ))}
         <button type="button" className="text-sm font-semibold text-primary" onClick={() => setDraft({ ...draft, faqs: [...draft.faqs, { question: "", answer: "" }] })}>Add question</button>
         {notice ? <p className="text-sm">{notice}</p> : null}
-        <Button type="submit" disabled={pending}>{pending ? "Saving" : draft.published ? "Publish guide" : "Save draft"}</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={pending}>{pending ? "Saving" : draft.published ? "Publish guide" : "Save draft"}</Button>
+          <button type="button" className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => setDraft({ ...draft, slug: draft.slug ? `${draft.slug}-copy`.slice(0, 80) : "", title: draft.title ? `${draft.title} copy` : "", published: false })}>Duplicate</button>
+          <button type="button" className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => void removeGuide()}>Archive</button>
+          <a className="inline-flex min-h-11 items-center text-sm font-semibold text-primary" href={draft.slug ? `/knowledge/${draft.slug}` : "/knowledge"} target="_blank" rel="noreferrer">Preview</a>
+        </div>
       </form>
     </div>
   );

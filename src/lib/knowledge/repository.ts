@@ -49,7 +49,8 @@ export async function listGuides(includeDrafts: boolean) {
   }
 
   const all = [...bySlug.values()];
-  return includeDrafts ? all : all.filter((guide) => guide.published);
+  const now = Date.now();
+  return includeDrafts ? all : all.filter((guide) => guide.published && !guide.archived && (!guide.publishAt || new Date(guide.publishAt).getTime() <= now));
 }
 
 export async function getPublishedGuide(slug: string) {

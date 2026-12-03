@@ -119,6 +119,16 @@ export function GuideReader({ guide, related }: { guide: Guide; related: Guide[]
                   {section.cards.map((card) => <InfoCard key={card.name} card={card} />)}
                 </ul>
               ) : null}
+              {section.video && section.video.includes("youtube.com") ? (
+                <div className="mt-4 aspect-video max-w-2xl overflow-hidden rounded-2xl">
+                  <iframe className="h-full w-full" src={section.video.replace("watch?v=", "embed/").split("&")[0]} title={section.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+                </div>
+              ) : null}
+              {section.bullets?.length ? (
+                <ul className="mt-4 grid max-w-2xl list-disc gap-2 pl-5 text-sm leading-6">
+                  {section.bullets.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+              ) : null}
               {section.tip ? <p className="mt-4 max-w-2xl rounded-2xl bg-lavender px-4 py-3 text-sm leading-6"><span className="font-semibold">Tip. </span>{section.tip}</p> : null}
               {section.warning ? <p className="mt-4 max-w-2xl rounded-2xl border border-danger/30 bg-surface px-4 py-3 text-sm leading-6"><span className="font-semibold">Before you act. </span>{section.warning}</p> : null}
               {section.links?.length ? (

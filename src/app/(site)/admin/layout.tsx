@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AdminGate, AdminShell } from "@/components/admin/shell";
-import { isAdmin } from "@/lib/pickup/admin-auth";
+import { adminAccess } from "@/lib/admin/permissions";
 import { readSettings } from "@/lib/admin/settings";
 
 export const metadata: Metadata = {
@@ -9,7 +9,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  if (!(await isAdmin())) return <AdminGate />;
+  const access = await adminAccess();
+  if (!access.admin) return <AdminGate />;
   const settings = await readSettings();
-  return <AdminShell name={settings.platformName}>{children}</AdminShell>;
+  return <AdminShell name={settings.platformName} permissions={access.permissions} role={access.roleLabel}>{children}</AdminShell>;
 }

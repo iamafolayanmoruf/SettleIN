@@ -49,5 +49,9 @@ export async function isAdmin() {
   const supabase = await createSupabaseServer();
   if (!supabase) return false;
   const { data } = await supabase.auth.getUser();
-  return Boolean(data.user?.email_confirmed_at && isPlatformAdminEmail(data.user.email));
+  const email = data.user?.email?.trim().toLowerCase() ?? "";
+  if (data.user?.email_confirmed_at && isPlatformAdminEmail(email)) return true;
+  if (!email) return false;
+  const { data: staff } = await supabase.from("admin_staff").select("status").eq("email", email).maybeSingle();
+  return staff?.status === "active";
 }

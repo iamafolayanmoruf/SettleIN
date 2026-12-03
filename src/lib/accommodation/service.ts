@@ -1,3 +1,5 @@
+import { writeAudit } from "@/lib/admin/audit";
+import { notifyAdmins } from "@/lib/admin/notify";
 import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import { requestStatuses } from "./options";
 import { fileList, fileSave } from "./store";
@@ -104,7 +106,10 @@ export async function createAccommodationRequest(request: AccommodationRequest) 
   const supabase = await createSupabaseServer();
   if (supabase && isUuid(request.userId)) {
     const { error } = await supabase.from("accommodation_requests").insert(toRow(request));
-    if (!error) return request;
+    if (!error) {
+      await notifyAdmins({ kind: "accommodation", title: `Accommodation request from ${request.fullName}`, body: `${request.city} · ${request.accommodationType}`, href: "/admin/accommodation" });
+      return request;
+    }
   }
   await fileSave(request);
   return request;
@@ -140,7 +145,10 @@ export async function updateAccommodationRequest(id: string, patch: { status?: R
   if (admin) {
     const { data, error } = await admin.from("accommodation_requests").update(changes).eq("id", id).select("*").maybeSingle();
     if (error) throw new Error(error.message);
-    if (data) return fromRow(data as Row);
+    if (data) {
+      await writeAudit({ admin: "super-admin", action: "update-accommodation", target: id, ip: "server", status: "ok" });
+      return fromRow(data as Row);
+    }
   }
   const all = await fileList();
   const current = all.find((item) => item.id === id);
