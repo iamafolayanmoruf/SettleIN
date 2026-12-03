@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/marketing/theme";
 import type { AccountProfile } from "@/lib/auth/types";
 import { changePassword, deleteAccount, signOut, updateAccount } from "@/lib/auth/client";
+import { uploadProfilePhoto } from "@/lib/auth/driver-files";
 import { useRouter } from "next/navigation";
 import { SettlingAssistant } from "@/components/assistant/chat";
-import { individualTasks, loadBookings, loadChecklist, loadNotices, percent, saveChecklist, saveNotices, setBookingStatus, syncBookings, verificationSteps, type ChecklistItem, type Notice } from "@/lib/dashboard/model";
+import { DriverVerification } from "@/components/dashboard/driver-verification";
+import { individualTasks, loadBookings, loadChecklist, loadNotices, percent, saveChecklist, saveNotices, setBookingStatus, syncBookings, type ChecklistItem, type Notice } from "@/lib/dashboard/model";
 import { AppCard, BookingTable, CheckRow, EmptyMark } from "./individual-home";
 
 export function BookingsView({ account }: { account: AccountProfile }) {
@@ -271,33 +273,9 @@ export function ReviewsView() {
 }
 
 export function VerificationView({ account }: { account: AccountProfile }) {
-  const [ready, setReady] = useState(false);
-  const [steps, setSteps] = useState(verificationSteps.map((step) => ({ ...step, done: false })));
-  useEffect(() => {
-    const saved = window.localStorage.getItem(`settlingin.verify.${account.email}`);
-    if (saved) {
-      try {
-        const ids = JSON.parse(saved) as string[];
-        if (Array.isArray(ids)) setSteps(verificationSteps.map((step) => ({ ...step, done: ids.includes(step.id) })));
-      } catch {
-        /* ignore */
-      }
-    }
-    setReady(true);
-  }, [account.email]);
-  useEffect(() => {
-    if (!ready) return;
-    window.localStorage.setItem(`settlingin.verify.${account.email}`, JSON.stringify(steps.filter((step) => step.done).map((step) => step.id)));
-  }, [account.email, ready, steps]);
   return (
-    <PageTitle title="Verification" lead={`${percent(steps)}% of the checks you can mark yourself. SettlingIN still reviews them.`}>
-      <ul className="rounded-[1.75rem] border border-border bg-surface p-3">
-        {steps.map((step) => (
-          <li key={step.id}>
-            <CheckRow task={step} onToggle={() => setSteps((current) => current.map((item) => (item.id === step.id ? { ...item, done: !item.done } : item)))} />
-          </li>
-        ))}
-      </ul>
+    <PageTitle title="Verification" lead="Upload your driving licence, DBS certificate, and a picture of the vehicle. Add your National Insurance number, date of birth, postcode, profile photo, and the cities and areas you cover. SettlingIN still reviews them.">
+      <DriverVerification account={account} />
     </PageTitle>
   );
 }
@@ -326,6 +304,11 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
   const [firstName, setFirstName] = useState(account.firstName);
   const [lastName, setLastName] = useState(account.lastName);
   const [phone, setPhone] = useState(account.phone);
+  const [dateOfBirth, setDateOfBirth] = useState(account.dateOfBirth);
+  const [postcode, setPostcode] = useState(account.postcode);
+  const [cities, setCities] = useState(account.citiesCovered);
+  const [areas, setAreas] = useState(account.areasCovered);
+  const [avatarUrl, setAvatarUrl] = useState(account.avatarUrl);
   const [marketing, setMarketing] = useState(account.marketing);
   const [current, setCurrent] = useState("");
   const [nextPassword, setNextPassword] = useState("");
@@ -336,7 +319,16 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
   async function saveProfile(event: React.FormEvent) {
     event.preventDefault();
     setPending("profile");
-    const result = await updateAccount({ firstName, lastName, phone, marketing });
+    const result = await updateAccount({
+      firstName,
+      lastName,
+      phone,
+      marketing,
+      dateOfBirth,
+      postcode,
+      citiesCovered: account.accountType === "partner" ? cities : undefined,
+      areasCovered: account.accountType === "partner" ? areas : undefined,
+    });
     setPending("");
     setMessage(result.ok ? "Profile saved." : result.message);
   }
@@ -375,9 +367,42 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
       {message ? <p role="status" className="text-sm font-semibold">{message}</p> : null}
       <form onSubmit={saveProfile} className="grid gap-3 rounded-[1.75rem] border border-border bg-surface p-6">
         <h2 className="text-lg font-semibold">Personal information</h2>
+        <label className="grid gap-2 text-sm font-medium">
+          Profile photo
+          <span className="flex items-center gap-4">
+            <span className="grid h-16 w-16 place-items-center overflow-hidden rounded-full bg-card text-xs font-semibold">
+              {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : "Photo"}
+            </span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                setPending("photo");
+                void uploadProfilePhoto(account.id, file).then((photo) => {
+                  setPending("");
+                  if (!photo.ok) setMessage(photo.message);
+                  else {
+                    setAvatarUrl(photo.avatarUrl);
+                    setMessage("Profile photo saved.");
+                  }
+                });
+              }}
+            />
+          </span>
+        </label>
         <label className="grid gap-1 text-sm font-medium">First name<input className="min-h-12 rounded-2xl border border-border bg-background px-4" value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label>
         <label className="grid gap-1 text-sm font-medium">Last name<input className="min-h-12 rounded-2xl border border-border bg-background px-4" value={lastName} onChange={(event) => setLastName(event.target.value)} /></label>
         <label className="grid gap-1 text-sm font-medium">Phone<input className="min-h-12 rounded-2xl border border-border bg-background px-4" value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
+        <label className="grid gap-1 text-sm font-medium">Date of birth<input type="date" className="min-h-12 rounded-2xl border border-border bg-background px-4" value={dateOfBirth} onChange={(event) => setDateOfBirth(event.target.value)} /></label>
+        <label className="grid gap-1 text-sm font-medium">Postcode<input className="min-h-12 rounded-2xl border border-border bg-background px-4" value={postcode} onChange={(event) => setPostcode(event.target.value)} autoComplete="postal-code" placeholder="SW1A 1AA" /></label>
+        {account.accountType === "partner" ? (
+          <>
+            <label className="grid gap-1 text-sm font-medium">Cities you cover<input className="min-h-12 rounded-2xl border border-border bg-background px-4" value={cities} onChange={(event) => setCities(event.target.value)} placeholder="London, Manchester" /></label>
+            <label className="grid gap-1 text-sm font-medium">Areas you cover<input className="min-h-12 rounded-2xl border border-border bg-background px-4" value={areas} onChange={(event) => setAreas(event.target.value)} placeholder="Stratford, Canary Wharf" /></label>
+          </>
+        ) : null}
         <p className="text-sm text-muted">Email {account.email} · {account.emailVerified ? "Verified" : "Not verified yet"}</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={marketing} onChange={(event) => setMarketing(event.target.checked)} />Email me relocation updates</label>
         <button type="submit" disabled={pending === "profile"} className="min-h-12 w-fit rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{pending === "profile" ? "Saving…" : "Save profile"}</button>

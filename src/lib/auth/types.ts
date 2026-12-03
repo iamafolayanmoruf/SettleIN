@@ -13,6 +13,12 @@ export type AccountProfile = {
   accountType: AccountType;
   partnerRole: string;
   onboardingComplete: boolean;
+  dateOfBirth: string;
+  postcode: string;
+  avatarUrl: string;
+  citiesCovered: string;
+  areasCovered: string;
+  nationalInsurance: string;
 };
 
 export type AuthResult = { ok: true } | { ok: false; message: string; code?: "unverified" | "exists" | "invalid" };

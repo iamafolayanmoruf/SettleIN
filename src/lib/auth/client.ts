@@ -31,6 +31,12 @@ type ProfileRow = {
   account_type: string;
   partner_role: string;
   onboarding_complete: boolean;
+  date_of_birth?: string | null;
+  postcode?: string;
+  avatar_url?: string;
+  cities_covered?: string;
+  areas_covered?: string;
+  national_insurance?: string;
 };
 
 const missing = "Supabase is not connected yet. Add the project URL and anon key, then restart the site.";
@@ -68,6 +74,12 @@ function profileFrom(user: { id: string; email?: string; email_confirmed_at?: st
     accountType,
     partnerRole: row?.partner_role || text(metadata, "partner_role"),
     onboardingComplete: row?.onboarding_complete === true,
+    dateOfBirth: row?.date_of_birth ? String(row.date_of_birth).slice(0, 10) : "",
+    postcode: row?.postcode || "",
+    avatarUrl: row?.avatar_url || "",
+    citiesCovered: row?.cities_covered || "",
+    areasCovered: row?.areas_covered || "",
+    nationalInsurance: row?.national_insurance || "",
   };
 }
 
@@ -210,7 +222,7 @@ export async function changePendingEmail(nextEmail: string): Promise<AuthResult>
   return { ok: true };
 }
 
-export async function updateAccount(patch: Partial<Pick<AccountProfile, "firstName" | "otherName" | "lastName" | "phone" | "marketing">>): Promise<AuthResult> {
+export async function updateAccount(patch: Partial<Pick<AccountProfile, "firstName" | "otherName" | "lastName" | "phone" | "marketing" | "dateOfBirth" | "postcode" | "avatarUrl" | "citiesCovered" | "areasCovered" | "nationalInsurance">>): Promise<AuthResult> {
   const supabase = getSupabase();
   if (!supabase || !isSupabaseConfigured()) return { ok: false, message: missing };
   const { data } = await supabase.auth.getUser();
@@ -218,12 +230,18 @@ export async function updateAccount(patch: Partial<Pick<AccountProfile, "firstNa
   if (!user) return { ok: false, message: "Sign in again to save these details." };
   if (patch.firstName !== undefined && patch.firstName.trim().length < 1) return { ok: false, message: "Enter your first name." };
   if (patch.lastName !== undefined && patch.lastName.trim().length < 1) return { ok: false, message: "Enter your last name." };
-  const next: Record<string, string | boolean> = {};
+  const next: Record<string, string | boolean | null> = {};
   if (patch.firstName !== undefined) next.first_name = patch.firstName.trim();
   if (patch.otherName !== undefined) next.other_name = patch.otherName.trim();
   if (patch.lastName !== undefined) next.last_name = patch.lastName.trim();
   if (patch.phone !== undefined) next.phone = patch.phone.trim();
   if (patch.marketing !== undefined) next.marketing = patch.marketing;
+  if (patch.dateOfBirth !== undefined) next.date_of_birth = patch.dateOfBirth || null;
+  if (patch.postcode !== undefined) next.postcode = patch.postcode.trim().toUpperCase();
+  if (patch.avatarUrl !== undefined) next.avatar_url = patch.avatarUrl;
+  if (patch.citiesCovered !== undefined) next.cities_covered = patch.citiesCovered.trim();
+  if (patch.areasCovered !== undefined) next.areas_covered = patch.areasCovered.trim();
+  if (patch.nationalInsurance !== undefined) next.national_insurance = patch.nationalInsurance.replace(/\s+/g, "").toUpperCase();
   const { error } = await supabase.from("profiles").update(next).eq("id", user.id);
   if (error) return { ok: false, message: error.message };
   await supabase.auth.updateUser({

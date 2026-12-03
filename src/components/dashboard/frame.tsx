@@ -62,6 +62,7 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
   const partner = account.accountType === "partner";
   const items = partner ? partnerNav : individualNav;
   const [open, setOpen] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState(account.avatarUrl);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const notices = loadNotices(account.email);
   const unread = notices.filter((notice) => !notice.read).length;
@@ -70,6 +71,15 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
     setOpen(false);
     setNoticeOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    function onProfile(event: Event) {
+      const next = (event as CustomEvent<{ avatarUrl?: string }>).detail?.avatarUrl;
+      if (next) setAvatarUrl(next);
+    }
+    window.addEventListener("settlingin-profile", onProfile);
+    return () => window.removeEventListener("settlingin-profile", onProfile);
+  }, []);
 
   async function logout() {
     await signOut();
@@ -145,8 +155,8 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
             <Link href="/dashboard/settings" aria-label="Settings" className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface">
               <Settings className="h-4 w-4" />
             </Link>
-            <Link href="/dashboard/profile" className="grid h-11 w-11 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground" aria-label="Profile">
-              {initials(account)}
+            <Link href="/dashboard/profile" className="grid h-11 w-11 place-items-center overflow-hidden rounded-full bg-primary text-sm font-semibold text-primary-foreground" aria-label="Profile">
+              {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : initials(account)}
             </Link>
           </div>
         </header>

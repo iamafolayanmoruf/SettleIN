@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { AccountProfile } from "@/lib/auth/types";
-import { greeting, loadFlag, percent, saveFlag, todayLabel, verificationSteps } from "@/lib/dashboard/model";
+import { verificationProgress } from "@/components/dashboard/driver-verification";
+import { currentAccount } from "@/lib/auth/client";
+import { loadDriverDocuments } from "@/lib/auth/driver-files";
+import { greeting, loadFlag, saveFlag, todayLabel } from "@/lib/dashboard/model";
 import { AppCard, EmptyMark } from "./individual-home";
 
 const money = [
@@ -15,27 +18,22 @@ const money = [
 
 export function PartnerHome({ account }: { account: AccountProfile }) {
   const [online, setOnline] = useState(false);
-  const [steps, setSteps] = useState(verificationSteps.map((step) => ({ ...step, done: false })));
+  const [progress, setProgress] = useState(verificationProgress(account, {}));
 
   useEffect(() => {
     setOnline(loadFlag(account.email, "online"));
-    const saved = window.localStorage.getItem(`settlingin.verify.${account.email}`);
-    if (!saved) return;
-    try {
-      const ids = JSON.parse(saved) as string[];
-      if (Array.isArray(ids)) setSteps(verificationSteps.map((step) => ({ ...step, done: ids.includes(step.id) })));
-    } catch {
-      /* keep the empty list */
-    }
-  }, [account.email]);
+    void Promise.all([currentAccount(), loadDriverDocuments(account.id)]).then(([profile, rows]) => {
+      const docs: Record<string, { fileName: string; previewUrl: string }> = {};
+      for (const row of rows) docs[row.kind] = { fileName: row.fileName, previewUrl: row.previewUrl };
+      setProgress(verificationProgress(profile ?? account, docs));
+    });
+  }, [account]);
 
   function toggleOnline() {
     const next = !online;
     setOnline(next);
     saveFlag(account.email, "online", next);
   }
-
-  const progress = percent(steps);
 
   return (
     <div className="grid gap-8">
@@ -102,7 +100,7 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-card">
             <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
           </div>
-          <p className="mt-3 text-sm text-muted">{steps.filter((step) => step.done).length} of {steps.length} checks marked.</p>
+          <p className="mt-3 text-sm text-muted">Licence, DBS, vehicle picture, National Insurance, and the areas you cover.</p>
           <Link href="/dashboard/verification" className="mt-4 inline-flex text-sm font-semibold text-primary">
             Continue verification
           </Link>
