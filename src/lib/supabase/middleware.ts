@@ -4,7 +4,6 @@ import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { audienceRedirect } from "@/lib/auth/audience";
 import { safeReturnPath } from "@/lib/auth/return-path";
 import type { AccountType } from "@/lib/auth/types";
-import { grantAdminSession } from "@/lib/pickup/admin-auth";
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -54,12 +53,12 @@ export async function updateSession(request: NextRequest) {
       const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
       return redirectTo("/verify-email", requested ? `?next=${encodeURIComponent(requested)}` : "");
     }
-    if (isPlatformAdminEmail(user.email)) return grantAdminSession(redirectTo("/admin"));
+    if (isPlatformAdminEmail(user.email)) return redirectTo("/admin");
     const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
     return redirectTo(requested ?? "/dashboard");
   }
   if (verified && isPlatformAdminEmail(user?.email) && (path === "/dashboard" || path === "/get-started")) {
-    return grantAdminSession(redirectTo("/admin"));
+    return redirectTo("/admin");
   }
   if (verified && accountType) {
     const destination = audienceRedirect(path, accountType);

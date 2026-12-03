@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { currentAccount } from "@/lib/auth/client";
 import type { AccountProfile } from "@/lib/auth/types";
 import { DashboardFrame, DashboardSkeleton } from "./frame";
@@ -14,6 +15,10 @@ export function DashboardGate({ children }: { children: (account: AccountProfile
     void currentAccount().then((profile) => {
       if (!profile) {
         router.replace("/login?next=/dashboard");
+        return;
+      }
+      if (profile.emailVerified && isPlatformAdminEmail(profile.email)) {
+        window.location.assign("/admin");
         return;
       }
       setAccount(profile);
