@@ -1,5 +1,4 @@
 import { writeAudit } from "@/lib/admin/audit";
-import { notifyAdmins } from "@/lib/admin/notify";
 import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import { requestStatuses } from "./options";
 import { fileList, fileSave } from "./store";
@@ -106,10 +105,7 @@ export async function createAccommodationRequest(request: AccommodationRequest) 
   const supabase = await createSupabaseServer();
   if (supabase && isUuid(request.userId)) {
     const { error } = await supabase.from("accommodation_requests").insert(toRow(request));
-    if (!error) {
-      await notifyAdmins({ kind: "accommodation", title: `Accommodation request from ${request.fullName}`, body: `${request.city} · ${request.accommodationType}`, href: "/admin/accommodation" });
-      return request;
-    }
+    if (!error) return request;
   }
   await fileSave(request);
   return request;

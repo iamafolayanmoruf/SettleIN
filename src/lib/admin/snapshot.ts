@@ -81,6 +81,20 @@ export type AdminSnapshot = {
   serviceRequestMessage: string;
 };
 
+export const blankSnapshot: AdminSnapshot = {
+  accountsConnected: false,
+  users: [],
+  jobs: [],
+  accommodation: [],
+  assistance: [],
+  pickups: [],
+  guides: [],
+  threads: [],
+  directoryPartners: [],
+  serviceRequests: [],
+  serviceRequestMessage: "",
+};
+
 export async function loadDashboard(): Promise<AdminSnapshot> {
   const supabase = await createSupabaseServer();
   const [serviceDesk, directory, bookings, threads, homes] = await Promise.all([
@@ -348,6 +362,100 @@ export function inMonth(iso: string, now = new Date()) {
   if (!iso) return false;
   const date = new Date(iso);
   return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+}
+
+export type OverviewPoint = { label: string; value: number };
+
+export type AdminOverviewData = {
+  connected: boolean;
+  users: number;
+  activeUsers: number;
+  partners: number;
+  verifiedPartners: number;
+  pendingPartners: number;
+  newUsers: number;
+  newPartners: number;
+  requests: number;
+  openRequests: number;
+  completedRequests: number;
+  revenuePence: number;
+  monthRevenuePence: number;
+  aiToday: number;
+  userGrowth: OverviewPoint[];
+  partnerGrowth: OverviewPoint[];
+  revenueTrend: OverviewPoint[];
+  requestTrend: OverviewPoint[];
+  services: OverviewPoint[];
+  cities: OverviewPoint[];
+  aiTrend: OverviewPoint[];
+};
+
+export async function loadOverview(): Promise<AdminOverviewData> {
+  const supabase = await createSupabaseServer();
+  const listed = supabase ? await supabase.rpc("admin_overview") : { data: null };
+  const data = listed.data && typeof listed.data === "object" ? listed.data as Record<string, unknown> : null;
+  return {
+    connected: Boolean(data),
+    users: numberValue(data?.users),
+    activeUsers: numberValue(data?.activeUsers),
+    partners: numberValue(data?.partners),
+    verifiedPartners: numberValue(data?.verifiedPartners),
+    pendingPartners: numberValue(data?.pendingPartners),
+    newUsers: numberValue(data?.newUsers),
+    newPartners: numberValue(data?.newPartners),
+    requests: numberValue(data?.requests),
+    openRequests: numberValue(data?.openRequests),
+    completedRequests: numberValue(data?.completedRequests),
+    revenuePence: numberValue(data?.revenuePence),
+    monthRevenuePence: numberValue(data?.monthRevenuePence),
+    aiToday: numberValue(data?.aiToday),
+    userGrowth: monthPoints(data?.userMonths),
+    partnerGrowth: monthPoints(data?.partnerMonths),
+    revenueTrend: monthPoints(data?.revenueMonths),
+    requestTrend: monthPoints(data?.requestMonths),
+    services: [
+      { label: "Homes", value: kindCount(data?.kinds, "accommodation") },
+      { label: "Jobs", value: kindCount(data?.kinds, "job") },
+      { label: "Pickups", value: kindCount(data?.kinds, "pickup") },
+      { label: "Assist", value: kindCount(data?.kinds, "assistance") },
+      { label: "Lessons", value: kindCount(data?.kinds, "driving") },
+      { label: "Tickets", value: kindCount(data?.kinds, "support") },
+    ],
+    cities: cityPoints(data?.cities),
+    aiTrend: monthPoints(data?.aiMonths),
+  };
+}
+
+function numberValue(value: unknown) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function monthPoints(value: unknown): OverviewPoint[] {
+  const rows = Array.isArray(value) ? value : [];
+  const counts = new Map(rows.map((row) => {
+    const item = row as { month?: string; value?: number };
+    return [String(item.month ?? ""), numberValue(item.value)] as const;
+  }));
+  const now = new Date();
+  return Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - index), 1));
+    const key = date.toISOString().slice(0, 7);
+    return { label: key.slice(5), value: counts.get(key) ?? 0 };
+  });
+}
+
+function kindCount(value: unknown, kind: string) {
+  if (!value || typeof value !== "object") return 0;
+  return numberValue((value as Record<string, unknown>)[kind]);
+}
+
+function cityPoints(value: unknown): OverviewPoint[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((row) => {
+    const item = row as { label?: string; value?: number };
+    return { label: String(item.label ?? "").slice(0, 3), value: numberValue(item.value) };
+  }).filter((item) => item.label);
 }
 
 export function monthSeries(dates: string[], months = 6) {

@@ -89,7 +89,9 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [alerts, setAlerts] = useState<{ id: string; title: string; body: string; href: string; createdAt: string }[]>([]);
 
   useEffect(() => {
     let last = Date.now();
@@ -101,19 +103,19 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
     const timer = window.setInterval(() => {
       if (Date.now() - last > 30 * 60 * 1000) void logout();
     }, 60_000);
-    const refresh = window.setInterval(() => router.refresh(), 4000);
-    const notes = window.setInterval(() => {
-      void fetch("/api/admin/desk").then(async (response) => {
+    const loadAlerts = () => {
+      void fetch("/api/admin/notifications").then(async (response) => {
         if (!response.ok) return;
-        const body = await response.json();
-        const items = body.desk?.notifications ?? [];
-        setUnread(items.filter((item: { read?: boolean }) => !item.read).length);
+        const body = (await response.json()) as { unread?: number; notifications?: { id: string; title: string; body: string; href: string; createdAt: string }[] };
+        setUnread(body.unread ?? 0);
+        setAlerts(body.notifications ?? []);
       }).catch(() => undefined);
-    }, 20_000);
+    };
+    loadAlerts();
+    const notes = window.setInterval(loadAlerts, 15_000);
     return () => {
       events.forEach((event) => window.removeEventListener(event, mark));
       window.clearInterval(timer);
-      window.clearInterval(refresh);
       window.clearInterval(notes);
     };
   }, [router]);
@@ -171,9 +173,28 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
           <Link href="/dashboard" className="inline-flex min-h-10 items-center rounded-full border border-border px-3 text-sm font-semibold">
             Member dashboard
           </Link>
-          <Link href="/admin/notifications" className="inline-flex min-h-10 items-center rounded-full border border-border px-3 text-sm font-semibold">
-            Alerts{unread ? ` ${unread}` : ""}
-          </Link>
+          <div className="relative">
+            <button type="button" aria-expanded={alertsOpen} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border px-3 text-sm font-semibold" onClick={() => setAlertsOpen((value) => !value)}>
+              <Bell className="h-4 w-4" aria-hidden="true" />
+              Alerts{unread ? ` ${unread}` : ""}
+            </button>
+            {alertsOpen ? (
+              <div className="absolute right-0 z-40 mt-2 w-80 rounded-3xl border border-border bg-surface p-4 shadow-[0_24px_60px_-36px_rgba(16,35,58,0.45)]">
+                <p className="font-semibold">New requests</p>
+                <ul className="mt-3 grid max-h-80 gap-3 overflow-y-auto">
+                  {alerts.length === 0 ? <li className="text-sm text-muted">No requests yet. A new accommodation, job, pickup, lesson, assistance, or ticket request appears here.</li> : alerts.map((alert) => (
+                    <li key={alert.id}>
+                      <Link href={alert.href || "/admin/notifications"} className="block text-sm leading-6" onClick={() => setAlertsOpen(false)}>
+                        <span className="font-semibold">{alert.title}</span>
+                        {alert.body ? <span className="mt-1 block text-muted">{alert.body}</span> : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/admin/notifications" className="mt-3 inline-flex text-sm font-semibold text-primary" onClick={() => setAlertsOpen(false)}>View all</Link>
+              </div>
+            ) : null}
+          </div>
           <ThemeToggle />
           <button type="button" onClick={() => void logout()} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border px-3 text-sm font-semibold">
             <LogOut className="h-4 w-4" aria-hidden="true" />
