@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ServiceKind, ServiceRequest } from "@/lib/requests/shared";
 import { requestIsOpen, requestKindLabel } from "@/lib/requests/shared";
 
@@ -53,7 +53,7 @@ export function RequestChat({ request, ended = false, onSend, onClose }: { reque
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={pending !== "" || draft.trim().length === 0} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">{pending === "send" ? "Sending…" : "Send"}</button>
-            {onClose ? <button type="button" disabled={pending !== ""} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold" onClick={() => { setPending("close"); void onClose().finally(() => setPending("")); }}>{pending === "close" ? "Moving…" : "Done"}</button> : null}
+            {onClose ? <button type="button" disabled={pending !== ""} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold" onClick={() => { setPending("close"); void onClose().finally(() => setPending("")); }}>{pending === "close" ? "Ending…" : "End chat"}</button> : null}
           </div>
         </form>
       ) : null}
@@ -66,16 +66,20 @@ export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: S
   const [selected, setSelected] = useState("");
   const [message, setMessage] = useState(hint);
   const [pending, setPending] = useState(false);
+  const ended = useRef(new Set<string>());
+  const ticket = useRef(0);
 
   async function load() {
+    const mine = ++ticket.current;
     const response = await fetch(kind ? `/api/admin/requests?kind=${kind}` : "/api/admin/requests");
     const body = (await response.json()) as { requests?: ServiceRequest[]; message?: string };
+    if (mine !== ticket.current) return;
     if (!response.ok) {
       if (requests.length === 0) setMessage(body.message || "Requests could not be loaded.");
       return;
     }
-    setRequests((body.requests ?? []).filter((item) => requestIsOpen(item.status)));
-    if (body.message) setMessage(body.message);
+    setRequests((body.requests ?? []).filter((item) => requestIsOpen(item.status) && !ended.current.has(item.id)));
+    if (body.message && ended.current.size === 0) setMessage(body.message);
   }
 
   useEffect(() => {
@@ -103,26 +107,31 @@ export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: S
 
   async function closeChat() {
     if (!current) return;
+    const id = current.id;
     setPending(true);
     const response = await fetch("/api/admin/requests", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: current.id, action: "close" }),
+      body: JSON.stringify({ id, action: "close" }),
     });
     const body = (await response.json()) as { message?: string };
     setPending(false);
-    setMessage(body.message || (response.ok ? "Chat ended." : "The chat could not be ended."));
-    if (response.ok) {
-      setSelected("");
-      await load();
+    if (!response.ok) {
+      setMessage(body.message || "The chat could not be ended.");
+      return;
     }
+    ended.current.add(id);
+    ticket.current += 1;
+    setRequests((items) => items.filter((item) => item.id !== id));
+    setSelected("");
+    setMessage("Chat ended. It has left this page and is in Past Request Inbox.");
   }
 
   return (
     <div className="grid gap-4">
       <header>
         <h1 className="text-3xl font-semibold tracking-[-0.04em]">{title}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">New requests appear here. When the work is finished, Done takes it off this page and keeps it in Past Request Inbox.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">New requests appear here. End chat removes it from this page and keeps it in Past Request Inbox.</p>
       </header>
       {message && requests.length > 0 ? <p className="text-sm font-semibold">{message}</p> : null}
       {pending ? <p className="text-sm text-muted">Saving…</p> : null}
