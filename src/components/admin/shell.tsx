@@ -11,7 +11,6 @@ import {
   HandHelping,
   House,
   LayoutDashboard,
-  LifeBuoy,
   LogOut,
   Menu,
   MessageSquare,
@@ -61,7 +60,7 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
     items: [
       { href: "/admin/guides", label: "Guides", icon: BookOpen },
       { href: "/admin/assistant", label: "SettlingAI", icon: Sparkles },
-      { href: "/admin/messages", label: "Messages", icon: MessageSquare },
+      { href: "/admin/messages", label: "Ticket", icon: MessageSquare },
       { href: "/admin/notifications", label: "Notifications", icon: Bell },
       { href: "/admin/reviews", label: "Reviews", icon: Star },
     ],
@@ -77,7 +76,6 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
   {
     title: "Trust",
     items: [
-      { href: "/admin/support", label: "Support", icon: LifeBuoy },
       { href: "/admin/settings", label: "Settings", icon: Settings },
       { href: "/admin/audit", label: "Audit logs", icon: ClipboardList },
       { href: "/admin/profile", label: "Profile", icon: UserRound },

@@ -39,7 +39,7 @@ export function AdminSection({
   if (section === "assistant") return <Assistant snapshot={snapshot} settings={settings} />;
   if (section === "messages") return (
     <div className="grid gap-10">
-      <RequestDesk kind="support" title="Messages" initial={snapshot.serviceRequests.filter((item) => item.kind === "support" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage || "A new ticket appears here with the member’s message. Reply in the chat, then end it when the ticket is finished."} />
+      <RequestDesk kind="support" title="Ticket" initial={snapshot.serviceRequests.filter((item) => item.kind === "support" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage || "A new ticket appears here with the member’s message. Reply in the chat, then end it when the ticket is finished."} />
       <AdminDesk view="messages" superAdmin={superAdmin} />
     </div>
   );
