@@ -8,5 +8,5 @@ export function publicOrigin() {
 }
 
 export function authCallbackUrl() {
-  return `${publicOrigin()}/auth/callback`;
+  return `${liveSite}/auth/callback`;
 }
