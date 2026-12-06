@@ -20,7 +20,11 @@ export async function DELETE() {
   if (!user?.email) return Response.json({ message: "Sign in again to delete this account." }, { status: 401 });
   await removeFiles(supabase, user.id);
   const deleted = await supabase.rpc("delete_own_account");
-  if (deleted.error) return Response.json({ message: "The account could not be deleted. Sign in again and retry." }, { status: 500 });
+  if (deleted.error) {
+    const detail = deleted.error.message;
+    const message = /sign in again|already gone|could not be removed/i.test(detail) ? detail : "The account could not be deleted. Sign in again and retry.";
+    return Response.json({ message }, { status: 500 });
+  }
   await Promise.all([
     removeAssistanceForAccount(user.id, user.email).catch(() => undefined),
     removeBookingsForEmail(user.email).catch(() => undefined),

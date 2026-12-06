@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/marketing/theme";
 import type { AccountProfile } from "@/lib/auth/types";
-import { changePassword, deleteAccount, signOut, updateAccount } from "@/lib/auth/client";
+import { changePassword, signOut, updateAccount } from "@/lib/auth/client";
+import { DeleteAccountForm } from "./delete-account";
 import { loadDriverDocuments, uploadProfilePhoto } from "@/lib/auth/driver-files";
 import { useRouter } from "next/navigation";
 import { SettlingAssistant } from "@/components/assistant/chat";
@@ -229,6 +230,7 @@ export function SettingsView({ account }: { account: AccountProfile }) {
       </div>
       <button type="button" className="min-h-12 rounded-full bg-card px-5 text-sm font-semibold" onClick={() => void signOut().then(() => router.push("/login"))}>Logout</button>
       <p className="text-sm text-muted">{account.email}</p>
+      <DeleteAccountForm />
     </PageTitle>
   );
 }
@@ -327,7 +329,6 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
   const [marketing, setMarketing] = useState(account.marketing);
   const [current, setCurrent] = useState("");
   const [nextPassword, setNextPassword] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState("");
 
@@ -358,23 +359,6 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
       setCurrent("");
       setNextPassword("");
     }
-  }
-
-  async function removeAccount(event: React.FormEvent) {
-    event.preventDefault();
-    setPending("delete");
-    if (!confirmDelete) {
-      setPending("");
-      setMessage("Tick the box to confirm you want this account deleted.");
-      return;
-    }
-    const result = await deleteAccount();
-    if (!result.ok) {
-      setPending("");
-      setMessage(result.message);
-      return;
-    }
-    window.location.assign("/login?deleted=1");
   }
 
   return (
@@ -434,12 +418,7 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
         <h2 className="text-lg font-semibold">Connected devices</h2>
         <p className="mt-2 text-sm leading-6 text-muted">This browser is signed in. Sign out of other browsers from each device. A device list arrives with the mobile app.</p>
       </section>
-      <form onSubmit={removeAccount} className="grid gap-3 rounded-[1.75rem] border border-danger/40 bg-surface p-6">
-        <h2 className="text-lg font-semibold">Delete account</h2>
-        <p className="text-sm text-muted">This deletes the account and the profile, documents, bookings, requests, and messages stored for it. This cannot be undone.</p>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={confirmDelete} onChange={(event) => setConfirmDelete(event.target.checked)} />I want this account deleted</label>
-        <button type="submit" disabled={pending === "delete"} className="min-h-12 w-fit rounded-full bg-danger px-5 text-sm font-semibold text-white">{pending === "delete" ? "Deleting…" : "Delete account"}</button>
-      </form>
+      <DeleteAccountForm />
     </div>
   );
 }
