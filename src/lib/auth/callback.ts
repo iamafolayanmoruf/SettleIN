@@ -33,19 +33,24 @@ export async function finishAuthCallback(request: Request) {
   const { data } = await supabase.auth.getUser();
   const user = data.user;
   if (!user) return NextResponse.redirect(`${origin}/login`);
+  const provider = typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : "email";
+  const social = provider === "google" || provider.startsWith("custom:");
   if (type === "recovery" || url.searchParams.get("next") === "/reset-password") {
     return NextResponse.redirect(`${origin}/reset-password`);
   }
-  if (!user.email_confirmed_at) return NextResponse.redirect(`${origin}/verify-email`);
+  if (!user.email_confirmed_at && !social) return NextResponse.redirect(`${origin}/verify-email`);
 
   const metadata = user.user_metadata ?? {};
   const text = (key: string) => (typeof metadata[key] === "string" ? metadata[key] : "");
+  const fullName = text("full_name") || text("name");
+  const firstName = text("first_name") || text("given_name") || fullName.split(" ")[0] || "";
+  const lastName = text("last_name") || text("family_name") || fullName.split(" ").slice(1).join(" ");
   await supabase.from("profiles").upsert(
     {
       id: user.id,
-      first_name: text("first_name"),
+      first_name: firstName,
       other_name: text("other_name"),
-      last_name: text("last_name"),
+      last_name: lastName,
       phone: text("phone"),
       country_iso: text("country_iso") || "GB",
       marketing: metadata.marketing === true,
@@ -57,14 +62,13 @@ export async function finishAuthCallback(request: Request) {
   const { data: profile } = await supabase.from("profiles").select("account_type, onboarding_complete").eq("id", user.id).maybeSingle();
   const accountType = profile?.account_type === "partner" || metadata.account_type === "partner" ? "partner" : "individual";
   const ready = accountType === "partner" || profile?.onboarding_complete === true;
-  const provider = typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : "email";
-  const emailConfirmation = type === "signup" || type === "email" || type === "email_change" || provider === "email";
+  const emailConfirmation = !social && (type === "signup" || type === "email" || type === "email_change" || provider === "email");
   if (emailConfirmation) {
     await supabase.auth.signOut();
     return NextResponse.redirect(`${origin}/email-confirmed`);
   }
   const requested = accountType === "individual" ? safeReturnPath(text("return_to")) : null;
   const next = isPlatformAdminEmail(user.email) ? "/admin" : (requested ?? (ready ? "/dashboard" : "/get-started"));
-  const redirect = NextResponse.redirect(`${origin}/email-confirmed?next=${encodeURIComponent(next)}`);
+  const redirect = NextResponse.redirect(`${origin}${next}`);
   return isPlatformAdminEmail(user.email) ? grantAdminSession(redirect) : redirect;
 }

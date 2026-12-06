@@ -169,9 +169,10 @@ export async function signIn(emailInput: string, password: string): Promise<Auth
 export async function signInWithSocial(provider: SocialProvider): Promise<AuthResult> {
   const supabase = getSupabase();
   if (!supabase || !isSupabaseConfigured()) return { ok: false, message: missing };
+  const providerId = provider === "google" ? "custom:google" : provider;
   const { error } = await supabase.auth.signInWithOAuth({
-    provider,
-    options: { redirectTo: callbackUrl() },
+    provider: providerId as SocialProvider,
+    options: { redirectTo: callbackUrl(), scopes: provider === "google" ? "openid email profile" : undefined },
   });
   if (error) return { ok: false, message: error.message };
   return { ok: true };
