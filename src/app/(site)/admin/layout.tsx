@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const access = await adminAccess();
-  if (!access.admin) return <AdminGate />;
+  if (!access.admin) return <AdminGate email={access.email} />;
   const settings = await readSettings();
   return <AdminShell name={settings.platformName} permissions={access.permissions} role={access.roleLabel}>{children}</AdminShell>;
 }

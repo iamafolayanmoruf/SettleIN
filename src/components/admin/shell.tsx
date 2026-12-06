@@ -187,43 +187,21 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
   );
 }
 
-export function AdminGate() {
-  const router = useRouter();
-  const [key, setKey] = useState("");
-  const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
-
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    setPending(true);
-    setError("");
-    const response = await fetch("/api/pickup/admin/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key }),
-    });
-    setPending(false);
-    if (!response.ok) {
-      setError("That admin key does not match.");
-      return;
-    }
-    router.refresh();
-  }
-
+export function AdminGate({ email = "" }: { email?: string }) {
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-5">
-      <form onSubmit={onSubmit} className="w-full max-w-md rounded-[1.75rem] border border-border bg-surface p-6">
+      <section className="w-full max-w-md rounded-[1.75rem] border border-border bg-surface p-6">
         <p className="text-sm font-semibold text-primary">SettlingIN</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-[-0.04em]">Admin</h1>
-        <p className="mt-2 text-sm leading-6 text-muted">Enter the admin access key. Sign in with the SettlingIN admin email as well, or customer requests stay hidden.</p>
-        <label className="mt-5 block text-sm font-semibold" htmlFor="admin-key">Access key</label>
-        <input id="admin-key" type="password" value={key} onChange={(event) => setKey(event.target.value)} autoComplete="current-password" className="mt-2 min-h-12 w-full rounded-2xl border border-border bg-background px-4" />
-        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
-        <button type="submit" disabled={pending} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-          {pending ? "Checking" : "Open the dashboard"}
-        </button>
-        <Link href="/login?next=/admin" className="mt-4 block text-center text-sm font-semibold text-primary">Sign in with the admin email</Link>
-      </form>
+        <p className="mt-2 text-sm leading-6 text-muted">
+          {email
+            ? `${email} is signed in, and this account is not an admin. Sign out, then sign in with insettle7@gmail.com.`
+            : "Sign in with insettle7@gmail.com. That account opens the admin dashboard. There is no separate access key."}
+        </p>
+        <Link href="/login?next=/admin" className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+          Sign in with the admin email
+        </Link>
+      </section>
     </main>
   );
 }
