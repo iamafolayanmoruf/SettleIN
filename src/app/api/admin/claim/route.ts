@@ -1,10 +1,16 @@
 import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { clientIp, writeAudit } from "@/lib/admin/audit";
+import { adminAccess } from "@/lib/admin/permissions";
 import { grantAdminSession } from "@/lib/pickup/admin-auth";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
+
+export async function GET() {
+  const access = await adminAccess();
+  return NextResponse.json({ admin: access.admin });
+}
 
 export async function POST(request: Request) {
   const supabase = await createSupabaseServer();

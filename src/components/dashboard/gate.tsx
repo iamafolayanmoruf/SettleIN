@@ -17,13 +17,6 @@ export function DashboardGate({ children }: { children: (account: AccountProfile
         router.replace("/login?next=/dashboard");
         return;
       }
-      if (profile.emailVerified) {
-        const claim = await fetch("/api/admin/claim", { method: "POST" });
-        if (claim.ok) {
-          window.location.assign("/admin");
-          return;
-        }
-      }
       if (profile.accountType === "partner" && !["approved", "more_info", "expired"].includes(profile.verificationStatus)) {
         router.replace("/partner/onboarding");
         return;

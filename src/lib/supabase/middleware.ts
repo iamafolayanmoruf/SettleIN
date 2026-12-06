@@ -82,7 +82,7 @@ export async function updateSession(request: NextRequest) {
     const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
     return redirectTo(requested ?? "/dashboard");
   }
-  if (verified && (path === "/dashboard" || path === "/get-started") && await opensAdmin(supabase, user?.email)) {
+  if (verified && path === "/get-started" && await opensAdmin(supabase, user?.email)) {
     return redirectTo("/admin");
   }
   if (verified && accountType) {

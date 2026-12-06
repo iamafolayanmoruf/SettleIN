@@ -138,6 +138,7 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
             {greeting()} · {todayLabel()}
           </p>
           <div className="ml-auto flex items-center gap-2">
+            <AdminDashboardLink />
             <ThemeToggle />
             <div className="relative">
               <button type="button" aria-label={unread ? `${unread} unread notifications` : "Notifications"} aria-expanded={noticeOpen} onClick={() => {
@@ -184,6 +185,19 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
       <AssistantDock account={account} />
     </div>
   );
+}
+
+function AdminDashboardLink() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    void fetch("/api/admin/claim").then(async (response) => {
+      if (!response.ok) return;
+      const body = (await response.json()) as { admin?: boolean };
+      setShow(body.admin === true);
+    }).catch(() => undefined);
+  }, []);
+  if (!show) return null;
+  return <Link href="/admin" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Admin dashboard</Link>;
 }
 
 export function DashboardSkeleton() {

@@ -80,7 +80,6 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
     items: [
       { href: "/admin/support", label: "Support", icon: LifeBuoy },
       { href: "/admin/settings", label: "Settings", icon: Settings },
-      { href: "/admin/roles", label: "Roles", icon: Shield },
       { href: "/admin/audit", label: "Audit logs", icon: ClipboardList },
       { href: "/admin/profile", label: "Profile", icon: UserRound },
     ],
@@ -170,6 +169,9 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
             <label className="sr-only" htmlFor="admin-search">Search the admin</label>
             <input id="admin-search" name="q" placeholder="Search users, bookings, guides" className="min-h-10 w-full rounded-full border border-border bg-surface pr-4 pl-9 text-sm" />
           </form>
+          <Link href="/dashboard" className="inline-flex min-h-10 items-center rounded-full border border-border px-3 text-sm font-semibold">
+            Member dashboard
+          </Link>
           <Link href="/admin/notifications" className="inline-flex min-h-10 items-center rounded-full border border-border px-3 text-sm font-semibold">
             Alerts{unread ? ` ${unread}` : ""}
           </Link>

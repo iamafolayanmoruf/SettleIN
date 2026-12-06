@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { grantsFor, permissionLabels, roles, type Permission } from "@/lib/admin/rbac";
@@ -21,6 +22,7 @@ export function AdminRoleSelect({
   role: string;
   status: string;
 }) {
+  const router = useRouter();
   const owner = isPlatformAdminEmail(email);
   const saved = owner ? "super" : status === "active" ? role : "";
   const [value, setValue] = useState(saved);
@@ -51,7 +53,8 @@ export function AdminRoleSelect({
     const body = (await response.json().catch(() => null)) as { message?: string } | null;
     setPending(false);
     setMessage(body?.message || (response.ok ? "Saved." : "That role could not be saved."));
-    if (!response.ok) setValue(saved);
+    if (response.ok) router.refresh();
+    else setValue(saved);
   }
 
   if (!email) return <span className="text-muted">No email</span>;
@@ -75,8 +78,8 @@ export function RoleAccessCard({ email, name, role, status }: { email: string; n
   return (
     <section className="grid gap-3 rounded-2xl border border-border bg-surface p-4">
       <div>
-        <h2 className="text-lg font-semibold">Admin access</h2>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Choose a role to let this account open the admin dashboard. They keep their own password. Each role only sees and changes the sections listed for it.</p>
+        <h2 className="text-lg font-semibold">Make this user an admin</h2>
+        <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Choose a role and they can open only those parts of the admin dashboard. They sign in with the password they already have. Choose Member to remove admin access.</p>
       </div>
       <AdminRoleSelect email={email} name={name} role={role} status={status} />
       {current ? <p className="text-sm leading-6 text-muted">{roleTitle(current)} can open: {allowed.map((item) => permissionLabels[item as Permission]).join(", ")}.</p> : <p className="text-sm text-muted">This account is not an admin.</p>}

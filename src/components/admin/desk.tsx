@@ -3,14 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { DeskData } from "@/lib/admin/desk";
-import { grantsFor, permissionLabels, roles, type Permission } from "@/lib/admin/rbac";
-import { AdminRoleSelect } from "./role-select";
 import { adminWhen } from "@/lib/admin/format";
 import { DataTable, Empty, Panel } from "./ui";
 
 const field = "min-h-11 w-full rounded-2xl border border-border bg-background px-3 text-sm font-normal";
 
-export function AdminDesk({ view, superAdmin }: { view: "messages" | "reports" | "support" | "roles" | "notifications" | "profile" | "audit"; superAdmin: boolean }) {
+export function AdminDesk({ view, superAdmin }: { view: "messages" | "reports" | "support" | "notifications" | "profile" | "audit"; superAdmin: boolean }) {
   const [desk, setDesk] = useState<DeskData | null>(null);
   const [message, setMessage] = useState("");
 
@@ -42,7 +40,6 @@ export function AdminDesk({ view, superAdmin }: { view: "messages" | "reports" |
       {view === "messages" ? <Broadcasts desk={desk} onSend={(payload) => void run(payload)} /> : null}
       {view === "reports" ? <Reports desk={desk} onSave={(payload) => void run(payload)} /> : null}
       {view === "support" ? <Support desk={desk} onSave={(payload) => void run(payload)} /> : null}
-      {view === "roles" ? <Staff desk={desk} superAdmin={superAdmin} onSave={(payload) => void run(payload)} /> : null}
       {view === "profile" ? <Profile desk={desk} /> : null}
       {view === "audit" ? <AuditLog desk={desk} superAdmin={superAdmin} onArchive={(id) => void run({ action: "archive-audit", id })} /> : null}
     </div>
@@ -214,62 +211,6 @@ function TicketCard({ ticket, onSave }: { ticket: DeskData["tickets"][number]; o
         <button type="button" className="min-h-10 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => onSave({ action: "merge-ticket", id: ticket.id, into })}>Merge</button>
       </div>
     </form>
-  );
-}
-
-function Staff({ desk, superAdmin, onSave }: { desk: DeskData; superAdmin: boolean; onSave: (payload: Record<string, unknown>) => void }) {
-  const [email, setEmail] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [role, setRole] = useState("support");
-  const [title, setTitle] = useState("");
-  const [department, setDepartment] = useState("");
-  const [phone, setPhone] = useState("");
-  return (
-    <div className="grid gap-4">
-      <h1 className="text-3xl font-semibold tracking-[-0.04em]">Roles and permissions</h1>
-      <p className="max-w-2xl text-sm leading-6 text-muted">The owner account is Super Admin. Choose any member or partner and give them a role. They sign in with their existing password and only see the sections that role allows.</p>
-      {superAdmin ? (
-        <form className="grid gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); onSave({ action: "staff", email, fullName, role, title, department, phone }); }}>
-          <input className={field} value={fullName} onChange={(event) => setFullName(event.target.value)} placeholder="Full name" required />
-          <input className={field} type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email" required />
-          <input className={field} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Job title" />
-          <input className={field} value={department} onChange={(event) => setDepartment(event.target.value)} placeholder="Department" />
-          <input className={field} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Phone" />
-          <select className={field} value={role} onChange={(event) => setRole(event.target.value)}>
-            {roles.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
-          <button type="submit" className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Save admin</button>
-        </form>
-      ) : <p className="text-sm text-muted">Only the super admin can add or remove admins.</p>}
-      <Panel title="Admins">
-        {desk.staff.length === 0 ? <Empty>No extra admin accounts yet.</Empty> : (
-          <ul className="grid gap-3">
-            {desk.staff.map((person) => (
-              <li key={person.email} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span className="grid gap-2">
-                  <span><span className="font-semibold">{person.fullName || person.email}</span> · {person.status}{person.title ? ` · ${person.title}` : ""}{person.department ? ` · ${person.department}` : ""}</span>
-                  {superAdmin ? <AdminRoleSelect email={person.email} name={person.fullName || person.email} role={person.role} status={person.status} /> : <span>{person.role}</span>}
-                </span>
-                {superAdmin ? (
-                  <span className="flex gap-2">
-                    <button type="button" className="font-semibold text-primary" onClick={() => onSave({ action: "staff-status", email: person.email, status: person.status === "active" ? "suspended" : "active" })}>{person.status === "active" ? "Suspend" : "Reactivate"}</button>
-                    <button type="button" className="font-semibold text-primary" onClick={() => onSave({ action: "reset-admin", email: person.email })}>Reset password</button>
-                    <button type="button" className="font-semibold text-danger" onClick={() => window.confirm(`Remove ${person.email}?`) && onSave({ action: "staff-status", email: person.email, status: "deleted" })}>Delete</button>
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
-      <Panel title="What each role can open">
-        <ul className="grid gap-2 text-sm text-muted">
-          {roles.map((role) => (
-            <li key={role.id}><span className="font-semibold text-foreground">{role.label}:</span> {grantsFor(role.id).map((item) => permissionLabels[item as Permission]).join(", ")}.</li>
-          ))}
-        </ul>
-      </Panel>
-    </div>
   );
 }
 

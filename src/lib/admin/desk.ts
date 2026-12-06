@@ -136,8 +136,8 @@ export async function staffByEmail(email: string) {
 
 export async function saveStaff(input: { email: string; fullName: string; role: string; title: string; department: string; phone: string }, actor: { email: string; super: boolean }) {
   if (!actor.super) return "Only a super admin can change roles.";
-  const admin = createServiceClient();
-  if (!admin) return "The Supabase service role is not configured.";
+  const admin = createServiceClient() ?? (await createSupabaseServer());
+  if (!admin) return "Sign in with the owner account, then save the role again.";
   const email = input.email.trim().toLowerCase();
   if (!email.includes("@")) return "Enter the admin's email address.";
   if (isPlatformAdminEmail(email) && input.role !== "super") return "The owner account stays Super Admin.";
@@ -151,5 +151,5 @@ export async function saveStaff(input: { email: string; fullName: string; role: 
     phone: input.phone.slice(0, 40),
     status: "active",
   });
-  return error ? "The admin record could not be saved." : "";
+  return error ? "The role could not be saved. Sign in with the owner account and try again." : "";
 }

@@ -44,7 +44,7 @@ export function AdminSection({
   if (section === "reports") return <AdminDesk view="reports" superAdmin={superAdmin} />;
   if (section === "support") return <AdminDesk view="support" superAdmin={superAdmin} />;
   if (section === "settings") return <SettingsForm settings={settings} />;
-  if (section === "roles") return <AdminDesk view="roles" superAdmin={superAdmin} />;
+  if (section === "roles") return <Page title="Admin roles" body="Open Users, choose a person, and set their admin role on their profile. That role is what they can open in this dashboard." />;
   if (section === "audit") return <AdminDesk view="audit" superAdmin={superAdmin} />;
   if (section === "profile") return <AdminDesk view="profile" superAdmin={superAdmin} />;
   if (section === "search") return <Search snapshot={snapshot} query={q} />;
