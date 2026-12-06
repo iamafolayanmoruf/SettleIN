@@ -83,7 +83,7 @@ function Broadcasts({ desk, onSend }: { desk: DeskData; onSend: (payload: Record
   const [scheduledFor, setScheduledFor] = useState("");
   return (
     <div className="grid gap-4">
-      <h1 className="text-3xl font-semibold tracking-[-0.04em]">Messages</h1>
+      <h1 className="text-3xl font-semibold tracking-[-0.04em]">Announcements</h1>
       <form className="grid gap-3 rounded-2xl border border-border bg-surface p-4" onSubmit={(event) => { event.preventDefault(); onSend({ action: "broadcast", audience, filter, subject, message, scheduledFor }); }}>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 text-sm font-semibold">Audience

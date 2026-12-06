@@ -37,7 +37,12 @@ export function AdminSection({
   if (section === "support-team") return <RequestDesk kind="support" title="Support team" initial={snapshot.serviceRequests.filter((item) => item.kind === "support" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage} />;
   if (section === "guides") return <Guides snapshot={snapshot} />;
   if (section === "assistant") return <Assistant snapshot={snapshot} settings={settings} />;
-  if (section === "messages") return <AdminDesk view="messages" superAdmin={superAdmin} />;
+  if (section === "messages") return (
+    <div className="grid gap-10">
+      <RequestDesk kind="support" title="Messages" initial={snapshot.serviceRequests.filter((item) => item.kind === "support" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage || "A new ticket appears here with the member’s message. Reply in the chat, then end it when the ticket is finished."} />
+      <AdminDesk view="messages" superAdmin={superAdmin} />
+    </div>
+  );
   if (section === "notifications") return <AdminDesk view="notifications" superAdmin={superAdmin} />;
   if (section === "reviews") return <Page title="Reviews" body="No reviews have been submitted. Approve, hide, delete, and reply will appear on each review when members leave one. Nothing is invented here." />;
   if (section === "payments") return <Payments snapshot={snapshot} settings={settings} />;

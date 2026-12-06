@@ -36,8 +36,8 @@ export function SupportTickets({ account }: { account: AccountProfile }) {
   return (
     <div className="grid gap-8">
       <header>
-        <h1 className="text-3xl font-semibold tracking-[-0.04em]">Support team</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Open a ticket and the support team will reply here. Your name and email come from your account.</p>
+        <h1 className="text-3xl font-semibold tracking-[-0.04em]">Open Ticket</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Send a ticket to the support team. Your name and email come from your account, and the reply arrives in this chat.</p>
       </header>
       <form onSubmit={(event) => void submit(event)} className="grid gap-4 rounded-[1.5rem] border border-border bg-surface p-5">
         <label className="grid gap-1 text-sm font-medium">Name

@@ -144,6 +144,7 @@ export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: S
                   <p className="text-sm font-semibold">{item.fullName || "Member"}</p>
                   <p className="text-sm text-muted">{item.email || "No email"}</p>
                   <p className="mt-1 text-xs font-semibold text-primary">{item.title}</p>
+                  {item.summary ? <p className="mt-1 line-clamp-3 text-sm leading-6">{item.summary}</p> : null}
                 </button>
               </li>
             ))}

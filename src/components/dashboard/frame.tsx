@@ -40,7 +40,7 @@ const individualNav: Item[] = [
   { href: "/dashboard/career", label: "My Career", icon: Briefcase },
   { href: "/dashboard/checklist", label: "Settlement Checklist", icon: ClipboardList },
   { href: "/dashboard/services", label: "Services", icon: Sparkles },
-  { href: "/dashboard/support", label: "Support team", icon: LifeBuoy },
+  { href: "/dashboard/support", label: "Open Ticket", icon: LifeBuoy },
   { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
   { href: "/dashboard/profile", label: "Profile", icon: UserRound },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },

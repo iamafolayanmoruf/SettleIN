@@ -20,7 +20,7 @@ const desks: Record<ServiceKind, string> = {
   job: "/admin/jobs",
   assistance: "/admin/assistance",
   driving: "/admin/driving",
-  support: "/admin/support-team",
+  support: "/admin/messages",
 };
 
 type MessageRow = {
