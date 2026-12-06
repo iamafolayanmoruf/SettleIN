@@ -122,7 +122,7 @@ export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: S
     <div className="grid gap-4">
       <header>
         <h1 className="text-3xl font-semibold tracking-[-0.04em]">{title}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">New requests appear here. When the work is finished, Done takes it off this page and keeps it in Bookings.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">New requests appear here. When the work is finished, Done takes it off this page and keeps it in Past Request Inbox.</p>
       </header>
       {message && requests.length > 0 ? <p className="text-sm font-semibold">{message}</p> : null}
       {pending ? <p className="text-sm text-muted">Saving…</p> : null}

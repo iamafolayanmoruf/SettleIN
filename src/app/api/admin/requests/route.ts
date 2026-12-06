@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   if (body?.action === "close") {
     const closed = await supabase.rpc("close_service_request", { request_id: id, token });
     if (closed.error) return Response.json({ message: closed.error.message }, { status: 400 });
-    return Response.json({ ok: true, message: "Chat ended. It is now in Bookings." });
+    return Response.json({ ok: true, message: "Request finished. It is now in Past Request Inbox." });
   }
   if (!reply) return Response.json({ message: "Write a message before sending it." }, { status: 400 });
   const replied = await supabase.rpc("send_request_message", { request_id: id, message: reply, token, author_name: adminName });

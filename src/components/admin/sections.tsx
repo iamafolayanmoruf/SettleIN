@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { services } from "@/content/site";
 import type { AuditEntry } from "@/lib/admin/audit";
 import type { AdminSettings } from "@/lib/admin/settings";
 import { inMonth, money, monthSeries, type AdminSnapshot } from "@/lib/admin/snapshot";
@@ -32,10 +31,9 @@ export function AdminSection({
   if (section === "partners") return <Partners snapshot={snapshot} />;
   if (section === "verification") return <VerificationDesk />;
   if (section === "bookings") return <BookingChats />;
-  if (section === "jobs") return <RequestDesk kind="job" title="Job requests" initial={snapshot.serviceRequests.filter((item) => item.kind === "job" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage} />;
+  if (section === "jobs") return <RequestDesk kind="job" title="Job Request" initial={snapshot.serviceRequests.filter((item) => item.kind === "job" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage} />;
   if (section === "driving") return <RequestDesk kind="driving" title="Driving lessons" initial={snapshot.serviceRequests.filter((item) => item.kind === "driving" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage} />;
   if (section === "assistance") return <RequestDesk kind="assistance" title="Personal assistance" initial={snapshot.serviceRequests.filter((item) => item.kind === "assistance" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage} />;
-  if (section === "services") return <Services />;
   if (section === "guides") return <Guides snapshot={snapshot} />;
   if (section === "assistant") return <Assistant snapshot={snapshot} settings={settings} />;
   if (section === "messages") return <AdminDesk view="messages" superAdmin={superAdmin} />;
@@ -103,17 +101,6 @@ function Partners({ snapshot }: { snapshot: AdminSnapshot }) {
       <Panel title="Directory records">
         <p className="mb-3 text-sm leading-6 text-muted">These names are the matching directory used for accommodation requests. They are not verified businesses and they have no earnings on file.</p>
         <DataTable columns={["Name", "Category", "Cities"]} rows={snapshot.directoryPartners.map((partner) => [partner.name, partner.kind, partner.cities.join(", ") || "Any city"])} />
-      </Panel>
-    </div>
-  );
-}
-
-function Services() {
-  return (
-    <div className="grid gap-4">
-      <h1 className="text-3xl font-semibold tracking-[-0.04em]">Services</h1>
-      <Panel title="Catalogue">
-        <DataTable columns={["Service", "Group"]} rows={services.map((service) => [service.title, service.group])} />
       </Panel>
     </div>
   );

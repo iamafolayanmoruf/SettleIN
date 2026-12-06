@@ -51,8 +51,8 @@ export function BookingChats() {
   return (
     <div className="grid gap-4">
       <header>
-        <h1 className="text-3xl font-semibold tracking-[-0.04em]">Bookings</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Ended chats land here. Filter by full name, date, or email to open one again.</p>
+        <h1 className="text-3xl font-semibold tracking-[-0.04em]">Past Request Inbox</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Finished requests land here. Filter by full name, date, or email to open one again.</p>
       </header>
       <div className="grid gap-3 sm:grid-cols-3">
         <input value={name} onChange={(event) => setName(event.target.value)} aria-label="Filter by full name" placeholder="Full name" className="min-h-12 rounded-2xl border border-border bg-surface px-4" />
