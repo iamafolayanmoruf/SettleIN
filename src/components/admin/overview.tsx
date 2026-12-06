@@ -42,7 +42,7 @@ export function AdminOverview({ snapshot }: { snapshot: AdminSnapshot }) {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Total users" value={String(users.length)} hint={snapshot.accountsConnected ? "Individual accounts" : "Service role not connected"} />
         <Stat label="Active users" value={String(users.filter((user) => user.status === "active").length)} />
-        <Stat label="Total partners" value={String(partnerAccounts.length + snapshot.directoryPartners.length)} hint={`${partnerAccounts.length} accounts, ${snapshot.directoryPartners.length} directory records`} />
+        <Stat label="Total partners" value={String(partnerAccounts.length)} hint={partnerAccounts.length === 0 ? "No partner has signed up yet" : "Partner accounts"} />
         <Stat label="Verified partners" value={String(partnerAccounts.filter((user) => user.verification === "approved").length)} hint="Verification complete" />
         <Stat label="Under review" value={String(partnerAccounts.filter((user) => user.verification === "pending").length)} />
         <Stat label="Total bookings" value={String(Math.max(queued, snapshot.pickups.length + snapshot.accommodation.length + snapshot.jobs.length + snapshot.assistance.length))} hint="Pickups, homes, jobs, and assistance" />
