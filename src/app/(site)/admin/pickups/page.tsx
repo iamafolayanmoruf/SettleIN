@@ -15,7 +15,7 @@ export default async function AdminPickupsPage() {
   const listed = await listAdminServiceRequests("pickup");
   return (
     <div className="grid gap-10">
-      <RequestDesk kind="pickup" title="Airport pickup" initial={listed.requests} hint={listed.message} />
+      <RequestDesk kind="pickup" title="Airport pickup requests" initial={listed.requests} hint={listed.message} />
       <AdminBookings />
     </div>
   );

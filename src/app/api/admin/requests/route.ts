@@ -7,7 +7,7 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-const kinds = new Set(["accommodation", "pickup", "job", "assistance"]);
+const kinds = new Set(["accommodation", "pickup", "job", "assistance", "driving", "closed"]);
 
 export async function GET(request: Request) {
   const gate = await requirePermission("bookings");
@@ -23,19 +23,26 @@ export async function POST(request: Request) {
   const supabase = await createSupabaseServer();
   if (!supabase) return Response.json({ message: "The admin session has expired." }, { status: 401 });
   await supabase.auth.getUser();
-  const body = (await request.json().catch(() => null)) as { id?: string; reply?: string; status?: string } | null;
+  const body = (await request.json().catch(() => null)) as { id?: string; reply?: string; action?: string } | null;
   const id = body?.id?.trim() ?? "";
   const reply = body?.reply?.trim().slice(0, 2000) ?? "";
-  const status = body?.status ?? "replied";
   if (!id) return Response.json({ message: "Choose a request." }, { status: 400 });
-  if (!reply) return Response.json({ message: "Write a reply before sending it." }, { status: 400 });
   const token = adminToken();
   if (token) await supabase.rpc("remember_admin_token", { token });
-  const replied = await supabase.rpc("reply_service_request", { request_id: id, message: reply, next_status: status === "completed" ? "completed" : status === "in_progress" ? "in_progress" : "replied", token });
+  const { data: auth } = await supabase.auth.getUser();
+  const profile = auth.user ? await supabase.from("profiles").select("first_name, last_name").eq("id", auth.user.id).maybeSingle() : { data: null };
+  const adminName = [profile.data?.first_name, profile.data?.last_name].filter(Boolean).join(" ") || gate.access.email || "SettlingIN";
+  if (body?.action === "close") {
+    const closed = await supabase.rpc("close_service_request", { request_id: id, token });
+    if (closed.error) return Response.json({ message: closed.error.message }, { status: 400 });
+    return Response.json({ ok: true, message: "Chat ended. It is now in Bookings." });
+  }
+  if (!reply) return Response.json({ message: "Write a message before sending it." }, { status: 400 });
+  const replied = await supabase.rpc("send_request_message", { request_id: id, message: reply, token, author_name: adminName });
   if (replied.error) return Response.json({ message: replied.error.message }, { status: 400 });
   const email = typeof replied.data === "string" ? replied.data : "";
-  if (email) await sendPartnerMail(email, "SettlingIN replied to your request", `${reply}\n\nOpen My bookings in your account to continue.`);
-  return Response.json({ ok: true, message: email ? "Reply sent. The user can see it in their account." : "Reply saved." });
+  if (email) await sendPartnerMail(email, "SettlingIN replied to your request", `${adminName}: ${reply}\n\nOpen My bookings in your account to read the chat.`);
+  return Response.json({ ok: true, message: "Reply sent. The user can see it in their account." });
 }
 
 export type { ServiceKind };

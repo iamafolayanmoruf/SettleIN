@@ -8,6 +8,7 @@ import { AdminDesk } from "./desk";
 import { SettingsForm } from "./settings-form";
 import { UserActions } from "./user-actions";
 import { RequestDesk } from "./request-desk";
+import { BookingChats } from "./booking-chats";
 import { VerificationDesk } from "./verification-desk";
 
 export function AdminSection({
@@ -29,10 +30,10 @@ export function AdminSection({
   if (section === "users") return <Users snapshot={snapshot} />;
   if (section === "partners") return <Partners snapshot={snapshot} />;
   if (section === "verification") return <VerificationDesk />;
-  if (section === "bookings") return <Bookings snapshot={snapshot} />;
-  if (section === "jobs") return <RequestDesk kind="job" title="Job requests" initial={snapshot.serviceRequests.filter((item) => item.kind === "job")} hint={snapshot.serviceRequestMessage} />;
-  if (section === "driving") return <Page title="Driving lessons" body="No driving lesson requests have been submitted. When a member books a lesson, it will appear here for assignment." />;
-  if (section === "assistance") return <RequestDesk kind="assistance" title="Personal assistance" initial={snapshot.serviceRequests.filter((item) => item.kind === "assistance")} hint={snapshot.serviceRequestMessage} />;
+  if (section === "bookings") return <BookingChats />;
+  if (section === "jobs") return <RequestDesk kind="job" title="Job requests" initial={snapshot.serviceRequests.filter((item) => item.kind === "job" && item.status !== "closed")} hint={snapshot.serviceRequestMessage} />;
+  if (section === "driving") return <RequestDesk kind="driving" title="Driving lessons" initial={snapshot.serviceRequests.filter((item) => item.kind === "driving" && item.status !== "closed")} hint={snapshot.serviceRequestMessage} />;
+  if (section === "assistance") return <RequestDesk kind="assistance" title="Personal assistance" initial={snapshot.serviceRequests.filter((item) => item.kind === "assistance" && item.status !== "closed")} hint={snapshot.serviceRequestMessage} />;
   if (section === "services") return <Services />;
   if (section === "guides") return <Guides snapshot={snapshot} />;
   if (section === "assistant") return <Assistant snapshot={snapshot} settings={settings} />;
@@ -101,24 +102,6 @@ function Partners({ snapshot }: { snapshot: AdminSnapshot }) {
       <Panel title="Directory records">
         <p className="mb-3 text-sm leading-6 text-muted">These names are the matching directory used for accommodation requests. They are not verified businesses and they have no earnings on file.</p>
         <DataTable columns={["Name", "Category", "Cities"]} rows={snapshot.directoryPartners.map((partner) => [partner.name, partner.kind, partner.cities.join(", ") || "Any city"])} />
-      </Panel>
-    </div>
-  );
-}
-
-function Bookings({ snapshot }: { snapshot: AdminSnapshot }) {
-  const rows = [
-    ...snapshot.pickups.map((item) => [item.reference || item.id, item.passenger, "Airport pickup", item.arrival, item.destination, item.status, money(item.totalPence)]),
-    ...snapshot.accommodation.map((item) => [item.id, item.fullName, "Accommodation", item.moveInDate, item.city, item.status, "—"]),
-    ...snapshot.jobs.map((item) => [item.id, item.userId.slice(0, 8), "Job support", short(item.createdAt), item.city, "submitted", "—"]),
-    ...snapshot.assistance.map((item) => [item.id.slice(0, 8), item.email, "Personal assistance", item.date || short(item.createdAt), item.city, "submitted", "—"]),
-  ];
-  return (
-    <div className="grid gap-4">
-      <RequestDesk title="Customer requests" initial={snapshot.serviceRequests} hint={snapshot.serviceRequestMessage} />
-      <h1 className="text-3xl font-semibold tracking-[-0.04em]">Bookings</h1>
-      <Panel title="Every request">
-        {rows.length === 0 ? <Empty>No bookings yet.</Empty> : <DataTable columns={["Reference", "Customer", "Service", "Date", "Place", "Status", "Price"]} rows={rows} />}
       </Panel>
     </div>
   );

@@ -2,19 +2,68 @@
 
 import { useEffect, useState } from "react";
 import type { ServiceKind, ServiceRequest } from "@/lib/requests/shared";
+import { requestKindLabel } from "@/lib/requests/shared";
 
-const labels: Record<string, string> = {
-  submitted: "New",
-  in_progress: "In progress",
-  replied: "Replied",
-  completed: "Completed",
-};
+function when(value: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value.slice(0, 16).replace("T", " ");
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(date);
+}
+
+export function RequestChat({ request, ended = false, onSend, onClose }: { request: ServiceRequest; ended?: boolean; onSend?: (message: string) => Promise<void>; onClose?: () => Promise<void> }) {
+  const [draft, setDraft] = useState("");
+  const [pending, setPending] = useState("");
+  const name = request.fullName || "Member";
+  const messages = request.messages.length > 0 ? request.messages : [{ id: "opening", role: "user" as const, name, body: request.summary || request.title, createdAt: request.createdAt }];
+
+  async function send(event: React.FormEvent) {
+    event.preventDefault();
+    if (!onSend || !draft.trim()) return;
+    setPending("send");
+    try {
+      await onSend(draft.trim());
+      setDraft("");
+    } finally {
+      setPending("");
+    }
+  }
+
+  return (
+    <section className="grid gap-4 rounded-[1.5rem] border border-border bg-surface p-5">
+      <header>
+        <h2 className="text-lg font-semibold">{name}</h2>
+        <p className="text-sm text-muted">{request.email || "No email on the request"}</p>
+        <p className="mt-1 text-xs font-semibold text-primary">{requestKindLabel(request.kind)} · {when(request.createdAt)}</p>
+      </header>
+      <ol className="grid max-h-[28rem] gap-3 overflow-y-auto">
+        {messages.map((message) => (
+          <li key={message.id || message.createdAt} className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "admin" ? "ml-auto bg-primary text-primary-foreground" : "bg-card"}`}>
+            <p className="text-xs font-semibold">{message.name}</p>
+            <p className="mt-1">{message.body}</p>
+            <p className={`mt-1 text-[11px] ${message.role === "admin" ? "text-primary-foreground/80" : "text-muted"}`}>{when(message.createdAt)}</p>
+          </li>
+        ))}
+      </ol>
+      {ended ? <p className="text-sm text-muted">This chat has ended. It stays here for reference.</p> : null}
+      {onSend ? (
+        <form onSubmit={(event) => void send(event)} className="grid gap-3">
+          <label className="grid gap-1 text-sm font-medium">Reply
+            <textarea className="min-h-24 rounded-xl border border-border bg-background px-3 py-2" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a reply" />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={pending !== "" || draft.trim().length === 0} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">{pending === "send" ? "Sending…" : "Send"}</button>
+            {onClose ? <button type="button" disabled={pending !== ""} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold" onClick={() => { setPending("close"); void onClose().finally(() => setPending("")); }}>End chat</button> : null}
+          </div>
+        </form>
+      ) : null}
+    </section>
+  );
+}
 
 export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: ServiceKind; title: string; initial?: ServiceRequest[]; hint?: string }) {
-  const [requests, setRequests] = useState<ServiceRequest[]>(initial);
+  const [requests, setRequests] = useState<ServiceRequest[]>(initial.filter((item) => item.status !== "closed"));
   const [selected, setSelected] = useState("");
-  const [reply, setReply] = useState("");
-  const [status, setStatus] = useState("replied");
   const [message, setMessage] = useState(hint);
   const [pending, setPending] = useState(false);
 
@@ -22,12 +71,11 @@ export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: S
     const response = await fetch(kind ? `/api/admin/requests?kind=${kind}` : "/api/admin/requests");
     const body = (await response.json()) as { requests?: ServiceRequest[]; message?: string };
     if (!response.ok) {
-      if (initial.length === 0) setMessage(body.message || "Requests could not be loaded.");
+      if (requests.length === 0) setMessage(body.message || "Requests could not be loaded.");
       return;
     }
-    const next = body.requests ?? [];
-    if (next.length > 0 || initial.length === 0) setRequests(next);
-    if (body.message && next.length === 0) setMessage(body.message);
+    setRequests((body.requests ?? []).filter((item) => item.status !== "closed"));
+    if (body.message) setMessage(body.message);
   }
 
   useEffect(() => {
@@ -36,21 +84,34 @@ export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: S
 
   const current = requests.find((item) => item.id === selected) ?? requests[0] ?? null;
 
-  async function send(event: React.FormEvent) {
-    event.preventDefault();
+  async function send(text: string) {
     if (!current) return;
     setPending(true);
-    setMessage("");
     const response = await fetch("/api/admin/requests", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: current.id, reply, status }),
+      body: JSON.stringify({ id: current.id, reply: text }),
     });
     const body = (await response.json()) as { message?: string };
     setPending(false);
     setMessage(body.message || (response.ok ? "Reply sent." : "The reply could not be sent."));
+    if (!response.ok) throw new Error(body.message || "The reply could not be sent.");
+    await load();
+  }
+
+  async function closeChat() {
+    if (!current) return;
+    setPending(true);
+    const response = await fetch("/api/admin/requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: current.id, action: "close" }),
+    });
+    const body = (await response.json()) as { message?: string };
+    setPending(false);
+    setMessage(body.message || (response.ok ? "Chat ended." : "The chat could not be ended."));
     if (response.ok) {
-      setReply("");
+      setSelected("");
       await load();
     }
   }
@@ -59,40 +120,24 @@ export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: S
     <div className="grid gap-4">
       <header>
         <h1 className="text-3xl font-semibold tracking-[-0.04em]">{title}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Every request sent by a member is listed here. Write a reply and the member sees it in My bookings, with a link to continue.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Open a request to chat. The member’s name and email stay at the top. End chat moves it to Bookings and takes it off this list.</p>
       </header>
       {message && requests.length > 0 ? <p className="text-sm font-semibold">{message}</p> : null}
-      {requests.length === 0 ? <p className="rounded-[1.5rem] border border-border bg-surface p-5 text-sm text-muted">{message || "No requests yet."}</p> : (
-        <div className="grid gap-4 lg:grid-cols-[1fr_0.9fr]">
-          <ul className="grid gap-2">
+      {pending ? <p className="text-sm text-muted">Saving…</p> : null}
+      {requests.length === 0 ? <p className="rounded-[1.5rem] border border-border bg-surface p-5 text-sm text-muted">{message || "No open requests."}</p> : (
+        <div className="grid gap-4 lg:grid-cols-[0.8fr_1.2fr]">
+          <ul className="grid content-start gap-2">
             {requests.map((item) => (
               <li key={item.id}>
-                <button type="button" onClick={() => { setSelected(item.id); setReply(item.adminReply); setStatus(item.adminReply ? item.status : "replied"); }} className={`w-full rounded-2xl border p-4 text-left ${current?.id === item.id ? "border-primary bg-lavender" : "border-border bg-surface"}`}>
-                  <p className="text-sm font-semibold">{item.title} · {item.email || "Member"}</p>
-                  <p className="mt-1 text-sm text-muted">{item.summary || "No details"}</p>
-                  <p className="mt-1 text-xs font-semibold text-primary">{labels[item.status] || item.status}{item.adminReply ? " · Reply saved" : ""}</p>
+                <button type="button" onClick={() => setSelected(item.id)} className={`w-full rounded-2xl border p-4 text-left ${current?.id === item.id ? "border-primary bg-lavender" : "border-border bg-surface"}`}>
+                  <p className="text-sm font-semibold">{item.fullName || "Member"}</p>
+                  <p className="text-sm text-muted">{item.email || "No email"}</p>
+                  <p className="mt-1 text-xs font-semibold text-primary">{item.title}</p>
                 </button>
               </li>
             ))}
           </ul>
-          {current ? (
-            <form onSubmit={(event) => void send(event)} className="grid gap-3 self-start rounded-[1.5rem] border border-border bg-surface p-5">
-              <h2 className="text-lg font-semibold">{current.title}</h2>
-              <p className="text-sm text-muted">{current.email || "No email on the request"} · {current.createdAt.slice(0, 16).replace("T", " ")}</p>
-              <p className="text-sm leading-6">{current.summary}</p>
-              <label className="grid gap-1 text-sm font-medium">Status
-                <select className="min-h-11 rounded-xl border border-border bg-background px-3" value={status} onChange={(event) => setStatus(event.target.value)}>
-                  <option value="in_progress">In progress</option>
-                  <option value="replied">Replied</option>
-                  <option value="completed">Completed</option>
-                </select>
-              </label>
-              <label className="grid gap-1 text-sm font-medium">Reply to the user
-                <textarea className="min-h-28 rounded-xl border border-border bg-background px-3 py-2" value={reply} onChange={(event) => setReply(event.target.value)} placeholder="Tell them what to do next" />
-              </label>
-              <button type="submit" disabled={pending} className="min-h-11 w-fit rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">{pending ? "Sending…" : "Send reply"}</button>
-            </form>
-          ) : null}
+          {current ? <RequestChat request={current} onSend={send} onClose={closeChat} /> : null}
         </div>
       )}
     </div>

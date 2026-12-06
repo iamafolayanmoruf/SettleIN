@@ -78,7 +78,7 @@ export const drivingGuide: Guide = {
         "Ask for the lesson type you need: a beginner course, a refresher, automatic or manual, or a shorter intensive block. A proper instructor is DVSA-approved and shows the price before you pay.",
       ],
       warning: "Do not pay a social-media instructor who will not show an ADI registration. SettlingIN does not sit the test for you.",
-      links: [{ label: "Contact support", href: "/contact" }],
+      links: [{ label: "Request driving lessons", href: "/driving-lessons" }],
     },
     {
       id: "tips",
@@ -94,7 +94,7 @@ export const drivingGuide: Guide = {
     { question: "Can SettlingIN say if my licence is valid?", answer: "No. That answer is on GOV.UK for the country that issued it. We can point you to the page and explain the usual order of steps." },
   ],
   services: [
-    { href: "/contact", title: "Contact Support", body: "Ask for help finding an instructor near you." },
+    { href: "/driving-lessons", title: "Request lessons", body: "Tell SettlingIN your city and the kind of lesson you need." },
     { href: "/dashboard/assistant", title: "Ask SettlingAI", body: "The order of the tests. It will not judge your licence." },
     { href: "/knowledge/buses-and-trains", title: "Public transport", body: "For the months before you can drive." },
   ],

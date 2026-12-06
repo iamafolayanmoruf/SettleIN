@@ -30,7 +30,7 @@ export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const verified = Boolean(user?.email_confirmed_at);
   const accountType = user ? await accountKind(supabase, user) : null;
-  const isProtected = path.startsWith("/dashboard") || path.startsWith("/accommodation") || path.startsWith("/recruitment") || path.startsWith("/airport-pickup") || path.startsWith("/assistance");
+  const isProtected = path.startsWith("/dashboard") || path.startsWith("/accommodation") || path.startsWith("/recruitment") || path.startsWith("/airport-pickup") || path.startsWith("/assistance") || path.startsWith("/driving-lessons");
   const isAuthPage = path === "/login" || path === "/create-account";
 
   const redirectTo = (pathname: string, search = "") => {

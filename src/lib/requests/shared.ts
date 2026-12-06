@@ -1,21 +1,41 @@
-export type ServiceKind = "accommodation" | "pickup" | "job" | "assistance";
+export type ServiceKind = "accommodation" | "pickup" | "job" | "assistance" | "driving";
+
+export type RequestMessage = {
+  id: string;
+  role: "user" | "admin";
+  name: string;
+  body: string;
+  createdAt: string;
+};
 
 export type ServiceRequest = {
   id: string;
   userId: string;
   email: string;
+  fullName: string;
   kind: ServiceKind;
   title: string;
   summary: string;
   status: string;
   adminReply: string;
   repliedAt: string;
+  closedAt: string;
   createdAt: string;
+  messages: RequestMessage[];
 };
 
 export function continueHref(kind: ServiceKind) {
   if (kind === "accommodation") return "/accommodation";
   if (kind === "pickup") return "/airport-pickup";
   if (kind === "job") return "/recruitment";
+  if (kind === "driving") return "/driving-lessons";
   return "/assistance";
+}
+
+export function requestKindLabel(kind: ServiceKind) {
+  if (kind === "accommodation") return "Accommodation";
+  if (kind === "pickup") return "Airport pickup";
+  if (kind === "job") return "Job request";
+  if (kind === "driving") return "Driving lesson";
+  return "Personal assistance";
 }

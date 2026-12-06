@@ -14,11 +14,15 @@ export async function listAdminServiceRequests(kind = "") {
   }
   if (!listed.error && Array.isArray(listed.data)) {
     const requests = listed.data.map((row) => fromServiceRow(row as Parameters<typeof fromServiceRow>[0]));
-    if (requests.length === 0) return { requests, message: "No requests yet. New accommodation, pickup, job, and assistance requests appear here." };
+    if (requests.length === 0) return { requests, message: kind === "closed" ? "No ended chats yet." : "No open requests yet." };
     return { requests, message: "" };
   }
-  let query = supabase.from("service_requests").select("*").order("created_at", { ascending: false });
-  if (kind) query = query.eq("kind", kind);
+  let query = supabase.from("service_requests").select("*, request_messages(id, author_role, author_name, body, created_at)").order("created_at", { ascending: false });
+  if (kind === "closed") query = query.eq("status", "closed");
+  else {
+    query = query.neq("status", "closed");
+    if (kind) query = query.eq("kind", kind);
+  }
   const { data, error } = await query;
   if (error) return { requests: [] as ServiceRequest[], message: listed.error?.message || error.message };
   const requests = (data ?? []).map((row) => fromServiceRow(row as Parameters<typeof fromServiceRow>[0]));
