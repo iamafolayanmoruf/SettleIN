@@ -106,6 +106,6 @@ export async function recordServiceRequest(input: { id: string; userId: string; 
     status: "submitted",
   });
   if (error && !/duplicate|unique/i.test(error.message)) return { ok: false as const, message: error.message };
-  if (!error) await notifyAdmins({ kind: input.kind, title: `${input.title || title} from ${input.fullName || input.email}`, body: input.summary, href: desks[input.kind] });
+  if (!error) await notifyAdmins({ kind: input.kind, title: `${input.title || title} from ${input.fullName || input.email}`, body: input.summary, href: desks[input.kind], requestId: input.id });
   return { ok: true as const, message: "" };
 }

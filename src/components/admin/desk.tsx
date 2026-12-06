@@ -48,7 +48,7 @@ export function AdminDesk({ view, superAdmin }: { view: "messages" | "reports" |
 
 function Notifications({ desk, onRead }: { desk: DeskData; onRead: () => void }) {
   const [kind, setKind] = useState("all");
-  const rows = desk.notifications.filter((item) => kind === "all" || item.kind === kind);
+  const rows = desk.notifications.filter((item) => !item.read && (kind === "all" || item.kind === kind));
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -59,7 +59,7 @@ function Notifications({ desk, onRead }: { desk: DeskData; onRead: () => void })
         {["all", "accommodation", "pickup", "support", "report", "account", "broadcast"].map((item) => <option key={item} value={item}>{item}</option>)}
       </select>
       <Panel title="Live queue">
-        {rows.length === 0 ? <Empty>No notifications yet. New accommodation requests, pickups, tickets, and reports appear here.</Empty> : (
+        {rows.length === 0 ? <Empty>Nothing is waiting. A finished request or ticket leaves this list.</Empty> : (
           <ul className="grid gap-2">
             {rows.map((item) => (
               <li key={item.id} className="rounded-2xl border border-border px-3 py-2 text-sm">

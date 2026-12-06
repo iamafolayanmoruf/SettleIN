@@ -125,6 +125,7 @@ export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: S
     setRequests((items) => items.filter((item) => item.id !== id));
     setSelected("");
     setMessage("Chat ended. It has left this page and is in Past Request Inbox.");
+    window.dispatchEvent(new Event("settlingin-admin-alerts"));
   }
 
   return (

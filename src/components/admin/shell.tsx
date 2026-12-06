@@ -114,16 +114,19 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
     const loadAlerts = () => {
       void fetch("/api/admin/notifications").then(async (response) => {
         if (!response.ok) return;
-        const body = (await response.json()) as { unread?: number; open?: Record<string, number>; notifications?: { id: string; title: string; body: string; href: string; createdAt: string }[] };
-        setUnread(body.unread ?? 0);
-        setWaiting(body.open ?? {});
+        const body = (await response.json()) as { open?: Record<string, number>; notifications?: { id: string; title: string; body: string; href: string; createdAt: string }[] };
+        const open = body.open ?? {};
+        setUnread(Object.values(open).reduce((sum, count) => sum + count, 0));
+        setWaiting(open);
         setAlerts(body.notifications ?? []);
       }).catch(() => undefined);
     };
     loadAlerts();
+    window.addEventListener("settlingin-admin-alerts", loadAlerts);
     const notes = window.setInterval(loadAlerts, 15_000);
     return () => {
       events.forEach((event) => window.removeEventListener(event, mark));
+      window.removeEventListener("settlingin-admin-alerts", loadAlerts);
       window.clearInterval(timer);
       window.clearInterval(notes);
     };
@@ -194,7 +197,7 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
               <div className="absolute right-0 z-40 mt-2 w-80 rounded-3xl border border-border bg-surface p-4 shadow-[0_24px_60px_-36px_rgba(16,35,58,0.45)]">
                 <p className="font-semibold">New requests</p>
                 <ul className="mt-3 grid max-h-80 gap-3 overflow-y-auto">
-                  {alerts.length === 0 ? <li className="text-sm text-muted">No requests yet. A new accommodation, job, pickup, lesson, assistance, or ticket request appears here.</li> : alerts.map((alert) => (
+                  {alerts.length === 0 ? <li className="text-sm text-muted">Nothing is waiting. Finished requests and tickets stay in Past Request Inbox.</li> : alerts.map((alert) => (
                     <li key={alert.id}>
                       <Link href={alert.href || "/admin/notifications"} className="block text-sm leading-6" onClick={() => setAlertsOpen(false)}>
                         <span className="font-semibold">{alert.title}</span>

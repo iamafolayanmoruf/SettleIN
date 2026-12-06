@@ -28,6 +28,7 @@ export async function PUT(request: Request) {
   if (error) return Response.json({ message: "The search could not be saved." }, { status: 500 });
   const email = (await session.supabase.auth.getUser()).data.user?.email?.toLowerCase() ?? "";
   let freshJob = "";
+  let freshId = "";
   for (const search of searches) {
     if (!search || typeof search !== "object") continue;
     const item = search as { id?: string; city?: string; area?: string; postcode?: string; jobTypes?: string[]; experience?: string };
@@ -42,8 +43,11 @@ export async function PUT(request: Request) {
       summary,
       status: "submitted",
     });
-    if (!inserted.error) freshJob = summary;
+    if (!inserted.error) {
+      freshJob = summary;
+      freshId = String(item.id).slice(0, 80);
+    }
   }
-  if (freshJob) await session.supabase.rpc("notify_admins", { kind: "job", title: `Job request from ${email}`, body: freshJob, href: "/admin/jobs" });
+  if (freshJob) await session.supabase.rpc("notify_admins", { kind: "job", title: `Job request from ${email}`, body: freshJob, href: "/admin/jobs", request_id: freshId });
   return Response.json({ searches, saved });
 }
