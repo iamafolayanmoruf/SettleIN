@@ -88,6 +88,11 @@ export function RegisterForm() {
       <p className="mt-2 text-sm leading-6 text-muted">
         It takes less than a minute. We email you a link to verify your address. Partners choose a service now, then complete verification before the dashboard opens.
       </p>
+      {search.get("notice") === "google" ? (
+        <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">
+          This Google account does not have a SettlingIN account yet. Create an account below, then you can sign in with Google.
+        </p>
+      ) : null}
       <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-card p-1" role="radiogroup" aria-label="Account type">
         {(
           [
@@ -246,7 +251,7 @@ export function RegisterForm() {
           {pending ? "Creating your account" : "Create My Account"}
         </Button>
       </form>
-      <SocialSignIn />
+      <SocialSignIn intent="signup" />
       <p className="mt-6 text-center text-sm text-muted">
         Already have an account?{" "}
         <Link href={returnTo ? `/login?next=${encodeURIComponent(returnTo)}` : "/login"} className="font-semibold text-primary">

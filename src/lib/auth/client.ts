@@ -166,13 +166,15 @@ export async function signIn(emailInput: string, password: string): Promise<Auth
   return { ok: true };
 }
 
-export async function signInWithSocial(provider: SocialProvider): Promise<AuthResult> {
+export async function signInWithSocial(provider: SocialProvider, intent: "login" | "signup" = "login"): Promise<AuthResult> {
   const supabase = getSupabase();
   if (!supabase || !isSupabaseConfigured()) return { ok: false, message: missing };
   const providerId = provider === "google" ? "custom:google" : provider;
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `settlingin_google_intent=${intent}; Max-Age=900; Path=/; SameSite=Lax${secure}`;
   const { error } = await supabase.auth.signInWithOAuth({
     provider: providerId as SocialProvider,
-    options: { redirectTo: callbackUrl(), scopes: provider === "google" ? "openid email profile" : undefined },
+    options: { redirectTo: `${callbackUrl()}?intent=${intent}`, scopes: provider === "google" ? "openid email profile" : undefined },
   });
   if (error) return { ok: false, message: error.message };
   return { ok: true };

@@ -10,7 +10,7 @@ const providers: { id: SocialProvider; label: string }[] = [
   { id: "azure", label: "Microsoft" },
 ];
 
-export function SocialSignIn() {
+export function SocialSignIn({ intent = "login" }: { intent?: "login" | "signup" }) {
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState<SocialProvider | null>(null);
 
@@ -30,7 +30,7 @@ export function SocialSignIn() {
             onClick={() => {
               setPending(provider.id);
               setMessage("");
-              void signInWithSocial(provider.id).then((result) => {
+              void signInWithSocial(provider.id, intent).then((result) => {
                 setPending(null);
                 if (!result.ok) setMessage(result.message);
               });

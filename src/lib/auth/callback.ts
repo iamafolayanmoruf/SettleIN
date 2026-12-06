@@ -1,9 +1,11 @@
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import type { EmailOtpType } from "@supabase/supabase-js";
+import type { EmailOtpType, User } from "@supabase/supabase-js";
 import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { safeReturnPath } from "@/lib/auth/return-path";
+import { sendWelcomeEmail } from "@/lib/auth/welcome-mail";
 import { grantAdminSession } from "@/lib/pickup/admin-auth";
-import { createSupabaseServer } from "@/lib/supabase/server";
 
 const otpTypes: EmailOtpType[] = ["signup", "invite", "magiclink", "recovery", "email_change", "email"];
 
@@ -13,32 +15,67 @@ export async function finishAuthCallback(request: Request) {
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type");
-  const supabase = await createSupabaseServer();
-  if (!supabase) return NextResponse.redirect(`${origin}/login?error=supabase`);
+  const cookieStore = await cookies();
+  const pending: { name: string; value: string; options: CookieOptions }[] = [];
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const redirectTo = (pathname: string) => {
+    const response = NextResponse.redirect(`${origin}${pathname}`);
+    pending.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+    response.cookies.set("settlingin_google_intent", "", { path: "/", maxAge: 0 });
+    return response;
+  };
+  if (!supabaseUrl || !supabaseKey) return redirectTo("/login?error=supabase");
+  const supabase = createServerClient(supabaseUrl, supabaseKey, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value, options }) => {
+          pending.push({ name, value, options });
+          try {
+            cookieStore.set(name, value, options);
+          } catch {
+            /* The redirect response carries the cookies. */
+          }
+        });
+      },
+    },
+  });
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
       const retry = /code verifier|flow state/i.test(error.message);
-      if (retry) return NextResponse.redirect(`${origin}/login?error=google`);
-      return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(error.message)}`);
+      if (retry) return redirectTo("/login?error=google");
+      return redirectTo(`/login?error=${encodeURIComponent(error.message)}`);
     }
   } else if (tokenHash && type && otpTypes.includes(type as EmailOtpType)) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as EmailOtpType });
-    if (error) return NextResponse.redirect(`${origin}/verify-email?error=${encodeURIComponent(error.message)}`);
+    if (error) return redirectTo(`/verify-email?error=${encodeURIComponent(error.message)}`);
   } else {
-    return NextResponse.redirect(`${origin}/verify-email?error=${encodeURIComponent("That verification link is missing its code.")}`);
+    const providerError = url.searchParams.get("error_description") || url.searchParams.get("error");
+    if (providerError) return redirectTo(`/login?error=${encodeURIComponent(providerError)}`);
+    return redirectTo(`/verify-email?error=${encodeURIComponent("That verification link is missing its code.")}`);
   }
 
   const { data } = await supabase.auth.getUser();
   const user = data.user;
-  if (!user) return NextResponse.redirect(`${origin}/login`);
+  if (!user) return redirectTo("/login");
   const provider = typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : "email";
   const social = provider === "google" || provider.startsWith("custom:");
-  if (type === "recovery" || url.searchParams.get("next") === "/reset-password") {
-    return NextResponse.redirect(`${origin}/reset-password`);
+  const intent = googleIntent(request);
+  const createdNow = social && isFreshAccount(user);
+  if (social && intent !== "signup" && createdNow) {
+    await supabase.rpc("rollback_new_google_account");
+    await supabase.auth.signOut();
+    return redirectTo("/create-account?notice=google");
   }
-  if (!user.email_confirmed_at && !social) return NextResponse.redirect(`${origin}/verify-email`);
+  if (type === "recovery" || url.searchParams.get("next") === "/reset-password") {
+    return redirectTo("/reset-password");
+  }
+  if (!user.email_confirmed_at && !social) return redirectTo("/verify-email");
 
   const metadata = user.user_metadata ?? {};
   const text = (key: string) => (typeof metadata[key] === "string" ? metadata[key] : "");
@@ -65,10 +102,26 @@ export async function finishAuthCallback(request: Request) {
   const emailConfirmation = !social && (type === "signup" || type === "email" || type === "email_change" || provider === "email");
   if (emailConfirmation) {
     await supabase.auth.signOut();
-    return NextResponse.redirect(`${origin}/email-confirmed`);
+    return redirectTo("/email-confirmed");
   }
-  const requested = accountType === "individual" ? safeReturnPath(text("return_to")) : null;
-  const next = isPlatformAdminEmail(user.email) ? "/admin" : (requested ?? (ready ? "/dashboard" : "/get-started"));
-  const redirect = NextResponse.redirect(`${origin}${next}`);
+  if (social && intent === "signup" && createdNow && user.email && user.user_metadata?.welcome_sent !== true) {
+    const sent = await sendWelcomeEmail({ name: firstName, email: user.email });
+    if (sent.sent) await supabase.auth.updateUser({ data: { welcome_sent: true } });
+  }
+  const requested = social ? null : accountType === "individual" ? safeReturnPath(text("return_to")) : null;
+  const next = isPlatformAdminEmail(user.email) ? "/admin" : social ? "/dashboard" : (requested ?? (ready ? "/dashboard" : "/get-started"));
+  const redirect = redirectTo(next);
   return isPlatformAdminEmail(user.email) ? grantAdminSession(redirect) : redirect;
+}
+
+function googleIntent(request: Request): "login" | "signup" {
+  const query = new URL(request.url).searchParams.get("intent");
+  if (query === "signup" || query === "login") return query;
+  const match = (request.headers.get("cookie") ?? "").match(/(?:^|; )settlingin_google_intent=(signup|login)(?:;|$)/);
+  return match?.[1] === "signup" ? "signup" : "login";
+}
+
+function isFreshAccount(user: User) {
+  const created = Date.parse(user.created_at);
+  return Number.isFinite(created) && Date.now() - created < 2 * 60 * 1000;
 }
