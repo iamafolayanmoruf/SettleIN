@@ -3,6 +3,8 @@ import { requestStatuses } from "@/lib/accommodation/options";
 import { listAccommodationRequests, updateAccommodationRequest } from "@/lib/accommodation/service";
 import type { RequestStatus } from "@/lib/accommodation/types";
 import { requirePermission } from "@/lib/admin/permissions";
+import { adminToken } from "@/lib/pickup/admin-auth";
+import { createSupabaseServer } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +34,12 @@ export async function PATCH(request: Request) {
       partnerName: body.partnerName,
       internalNotes: body.internalNotes,
     });
+    if (saved.status === "completed" || saved.status === "cancelled") {
+      const supabase = await createSupabaseServer();
+      const token = adminToken();
+      if (supabase && token) await supabase.rpc("remember_admin_token", { token });
+      if (supabase) await supabase.rpc("close_service_request", { request_id: saved.id, token });
+    }
     return Response.json({ request: saved });
   } catch (error) {
     const message = error instanceof Error ? error.message : "The request could not be updated.";

@@ -1,4 +1,6 @@
 import { requirePermission } from "@/lib/admin/permissions";
+import { adminToken } from "@/lib/pickup/admin-auth";
+import { createSupabaseServer } from "@/lib/supabase/server";
 import { verifiedDrivers } from "@/lib/pickup/drivers";
 import { listBookings, saveBooking } from "@/lib/pickup/store";
 import type { PickupBooking } from "@/lib/pickup/types";
@@ -30,5 +32,11 @@ export async function POST(request: Request) {
     driver: driver ? { ...driver, etaMinutes: 15 } : status === "pending_driver" || status === "cancelled" ? null : current.driver,
   };
   await saveBooking(next);
+  if (status === "completed" || status === "cancelled") {
+    const supabase = await createSupabaseServer();
+    const token = adminToken();
+    if (supabase && token) await supabase.rpc("remember_admin_token", { token });
+    if (supabase) await supabase.rpc("close_service_request", { request_id: next.id, token });
+  }
   return Response.json({ booking: next });
 }

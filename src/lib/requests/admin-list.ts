@@ -20,9 +20,9 @@ export async function listAdminServiceRequests(kind = "", options?: { messages?:
   }
   const columns = messages ? "*, request_messages(id, author_role, author_name, body, created_at)" : "id, user_id, email, full_name, kind, title, summary, status, admin_reply, replied_at, closed_at, created_at";
   let query = supabase.from("service_requests").select(columns).order("created_at", { ascending: false });
-  if (kind === "closed") query = query.eq("status", "closed");
+  if (kind === "closed") query = query.in("status", ["closed", "completed", "cancelled"]);
   else {
-    query = query.neq("status", "closed");
+    query = query.not("status", "in", "(closed,completed,cancelled)");
     if (kind) query = query.eq("kind", kind);
   }
   const { data, error } = await query;

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ServiceKind, ServiceRequest } from "@/lib/requests/shared";
-import { requestKindLabel } from "@/lib/requests/shared";
+import { requestIsOpen, requestKindLabel } from "@/lib/requests/shared";
 
 function when(value: string) {
   if (!value) return "";
@@ -53,7 +53,7 @@ export function RequestChat({ request, ended = false, onSend, onClose }: { reque
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={pending !== "" || draft.trim().length === 0} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">{pending === "send" ? "Sending…" : "Send"}</button>
-            {onClose ? <button type="button" disabled={pending !== ""} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold" onClick={() => { setPending("close"); void onClose().finally(() => setPending("")); }}>End chat</button> : null}
+            {onClose ? <button type="button" disabled={pending !== ""} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold" onClick={() => { setPending("close"); void onClose().finally(() => setPending("")); }}>{pending === "close" ? "Moving…" : "Done"}</button> : null}
           </div>
         </form>
       ) : null}
@@ -62,7 +62,7 @@ export function RequestChat({ request, ended = false, onSend, onClose }: { reque
 }
 
 export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: ServiceKind; title: string; initial?: ServiceRequest[]; hint?: string }) {
-  const [requests, setRequests] = useState<ServiceRequest[]>(initial.filter((item) => item.status !== "closed"));
+  const [requests, setRequests] = useState<ServiceRequest[]>(initial.filter((item) => requestIsOpen(item.status)));
   const [selected, setSelected] = useState("");
   const [message, setMessage] = useState(hint);
   const [pending, setPending] = useState(false);
@@ -74,12 +74,14 @@ export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: S
       if (requests.length === 0) setMessage(body.message || "Requests could not be loaded.");
       return;
     }
-    setRequests((body.requests ?? []).filter((item) => item.status !== "closed"));
+    setRequests((body.requests ?? []).filter((item) => requestIsOpen(item.status)));
     if (body.message) setMessage(body.message);
   }
 
   useEffect(() => {
     void load();
+    const timer = window.setInterval(() => void load(), 8000);
+    return () => window.clearInterval(timer);
   }, [kind]);
 
   const current = requests.find((item) => item.id === selected) ?? requests[0] ?? null;
@@ -120,7 +122,7 @@ export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: S
     <div className="grid gap-4">
       <header>
         <h1 className="text-3xl font-semibold tracking-[-0.04em]">{title}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Open a request to chat. The member’s name and email stay at the top. End chat moves it to Bookings and takes it off this list.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">New requests appear here. When the work is finished, Done takes it off this page and keeps it in Bookings.</p>
       </header>
       {message && requests.length > 0 ? <p className="text-sm font-semibold">{message}</p> : null}
       {pending ? <p className="text-sm text-muted">Saving…</p> : null}

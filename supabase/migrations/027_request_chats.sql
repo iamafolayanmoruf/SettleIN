@@ -155,9 +155,9 @@ begin
         ), '[]'::jsonb) else '[]'::jsonb end as messages
       from public.service_requests as request
       where case
-        when filter = 'closed' then request.status = 'closed'
-        when filter = '' then request.status <> 'closed'
-        else request.kind = filter and request.status <> 'closed'
+        when filter = 'closed' then request.status in ('closed', 'completed', 'cancelled')
+        when filter = '' then request.status not in ('closed', 'completed', 'cancelled')
+        else request.kind = filter and request.status not in ('closed', 'completed', 'cancelled')
       end
       order by request.created_at desc
       limit 200
@@ -274,6 +274,13 @@ begin
     )
     on conflict (id) do nothing;
     perform public.notify_admins('pickup', 'Airport pickup from ' || coalesce(nullif(label, ''), 'a passenger'), place, '/admin/pickups');
+  end if;
+  if coalesce(payload->>'status', '') in ('completed', 'cancelled') then
+    update public.service_requests
+    set status = 'closed',
+        closed_at = coalesce(closed_at, now())
+    where id = booking_id
+      and status not in ('closed', 'completed', 'cancelled');
   end if;
 end;
 $$;

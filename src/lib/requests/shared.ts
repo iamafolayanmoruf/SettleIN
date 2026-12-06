@@ -24,6 +24,12 @@ export type ServiceRequest = {
   messages: RequestMessage[];
 };
 
+const finished = new Set(["closed", "completed", "cancelled"]);
+
+export function requestIsOpen(status: string) {
+  return !finished.has(status);
+}
+
 export function continueHref(kind: ServiceKind) {
   if (kind === "accommodation") return "/accommodation";
   if (kind === "pickup") return "/airport-pickup";
