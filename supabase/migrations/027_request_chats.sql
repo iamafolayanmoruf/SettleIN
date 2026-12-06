@@ -113,7 +113,9 @@ create trigger open_request_chat
   after insert on public.service_requests
   for each row execute function public.open_request_chat();
 
-create or replace function public.admin_read_service_requests(filter text default '', token text default '')
+drop function if exists public.admin_read_service_requests(text, text);
+
+create or replace function public.admin_read_service_requests(filter text default '', token text default '', include_messages boolean default true)
 returns jsonb
 language plpgsql
 stable
@@ -140,7 +142,7 @@ begin
         request.replied_at,
         request.closed_at,
         request.created_at,
-        coalesce((
+        case when include_messages then coalesce((
           select jsonb_agg(jsonb_build_object(
             'id', message.id,
             'author_role', message.author_role,
@@ -150,7 +152,7 @@ begin
           ) order by message.created_at)
           from public.request_messages as message
           where message.request_id = request.id
-        ), '[]'::jsonb) as messages
+        ), '[]'::jsonb) else '[]'::jsonb end as messages
       from public.service_requests as request
       where case
         when filter = 'closed' then request.status = 'closed'
@@ -276,11 +278,11 @@ begin
 end;
 $$;
 
-revoke all on function public.admin_read_service_requests(text, text) from public, anon, authenticated;
+revoke all on function public.admin_read_service_requests(text, text, boolean) from public, anon, authenticated;
 revoke all on function public.send_request_message(text, text, text, text) from public, anon, authenticated;
 revoke all on function public.close_service_request(text, text) from public, anon, authenticated;
 revoke all on function public.save_pickup_booking(text, jsonb) from public, anon, authenticated;
-grant execute on function public.admin_read_service_requests(text, text) to anon, authenticated;
+grant execute on function public.admin_read_service_requests(text, text, boolean) to anon, authenticated;
 grant execute on function public.send_request_message(text, text, text, text) to anon, authenticated;
 grant execute on function public.close_service_request(text, text) to anon, authenticated;
 grant execute on function public.save_pickup_booking(text, jsonb) to anon, authenticated;

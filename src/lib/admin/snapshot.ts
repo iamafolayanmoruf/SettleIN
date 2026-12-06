@@ -6,7 +6,7 @@ import { listBookings } from "@/lib/pickup/store";
 import { loadAccountSummaries } from "@/lib/admin/accounts";
 import { listAdminServiceRequests } from "@/lib/requests/admin-list";
 import { type ServiceRequest } from "@/lib/requests/store";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 
 export type AdminUser = {
   id: string;
@@ -81,6 +81,114 @@ export type AdminSnapshot = {
   serviceRequestMessage: string;
 };
 
+export async function loadDashboard(): Promise<AdminSnapshot> {
+  const supabase = await createSupabaseServer();
+  const [serviceDesk, directory, bookings, threads, homes] = await Promise.all([
+    listAdminServiceRequests("", { messages: false }).catch(() => ({ requests: [] as ServiceRequest[], message: "" })),
+    supabase ? supabase.rpc("admin_account_directory") : Promise.resolve({ data: null, error: { message: "offline" } }),
+    listBookings().catch(() => []),
+    supabase ? supabase.from("assistant_threads").select("id, title, updated_at").order("updated_at", { ascending: false }).limit(100) : Promise.resolve({ data: [] as { id: string; title: string; updated_at: string }[] }),
+    supabase ? supabase.from("accommodation_requests").select("id, city, status, created_at") : Promise.resolve({ data: [] as { id: string; city: string; status: string; created_at: string }[] }),
+  ]);
+  const directoryRows = typeof directory.data === "string" ? JSON.parse(directory.data) as unknown : directory.data;
+  const rows = Array.isArray(directoryRows) ? directoryRows as Record<string, unknown>[] : [];
+  const users = rows.map(userFromDirectory);
+  const requests = serviceDesk.requests;
+  const jobs = requests.filter((item) => item.kind === "job").map((item) => ({
+    id: item.id,
+    userId: item.userId,
+    city: item.summary,
+    area: "",
+    postcode: "",
+    jobTypes: [item.title],
+    experience: item.status,
+    rightToWork: item.email,
+    createdAt: item.createdAt,
+  }));
+  return {
+    accountsConnected: !directory.error,
+    users,
+    jobs,
+    serviceRequests: requests,
+    serviceRequestMessage: serviceDesk.message,
+    accommodation: (homes.data ?? []).map((row) => ({
+      id: String(row.id),
+      userId: "",
+      fullName: "",
+      email: "",
+      phone: "",
+      city: String(row.city ?? ""),
+      area: "",
+      postcodeDistrict: "",
+      accommodationType: "",
+      budget: "",
+      moveInDate: "",
+      stayLength: "",
+      occupants: "",
+      furnished: "",
+      billsIncluded: false,
+      student: false,
+      university: "",
+      pets: "no" as const,
+      parking: "no" as const,
+      roommate: "no" as const,
+      notes: "",
+      status: (row.status || "submitted") as AdminSnapshot["accommodation"][number]["status"],
+      partnerId: "",
+      partnerName: "",
+      internalNotes: "",
+      createdAt: String(row.created_at ?? ""),
+    })),
+    assistance: requests.filter((item) => item.kind === "assistance").map((item) => ({
+      id: item.id,
+      userId: item.userId,
+      email: item.email,
+      city: item.summary,
+      task: item.title,
+      date: "",
+      notes: item.adminReply,
+      createdAt: item.createdAt,
+    })),
+    pickups: bookings.map((booking) => ({
+      id: booking.id,
+      reference: booking.reference,
+      passenger: `${booking.passenger.firstName} ${booking.passenger.lastName}`.trim(),
+      email: booking.passenger.email,
+      airport: booking.flight.airportLabel,
+      arrival: `${booking.flight.arrivalDate} ${booking.flight.arrivalTime}`.trim(),
+      flightNumber: booking.flight.flightNumber,
+      destination: booking.destination.label || booking.destination.city,
+      driver: booking.driver?.name || "",
+      status: booking.status,
+      totalPence: booking.totalPence,
+      paidAt: booking.paidAt,
+      createdAt: booking.createdAt,
+    })),
+    guides: [],
+    threads: (threads.data ?? []).map((thread) => ({ id: thread.id, title: thread.title ?? "", updatedAt: thread.updated_at, messages: 0 })),
+    directoryPartners: partners.map((partner) => ({ id: partner.id, name: partner.name, kind: partner.kind, cities: partner.cities })),
+  };
+}
+
+function userFromDirectory(row: Record<string, unknown>): AdminUser {
+  const name = [row.first_name, row.last_name].filter((part) => typeof part === "string" && part).join(" ");
+  const status = row.account_status === "suspended" || row.account_status === "banned" ? "suspended" : "active";
+  return {
+    id: String(row.id ?? ""),
+    name: name || String(row.email ?? ""),
+    email: String(row.email ?? ""),
+    phone: String(row.phone ?? ""),
+    city: String(row.city ?? ""),
+    registeredAt: String(row.created_at ?? ""),
+    lastLogin: String(row.last_sign_in_at ?? ""),
+    verified: Boolean(row.email_confirmed_at),
+    status,
+    accountType: row.account_type === "partner" ? "partner" : "individual",
+    partnerRole: String(row.partner_role ?? ""),
+    verification: String(row.verification_status ?? ""),
+  };
+}
+
 export async function loadSnapshot(): Promise<AdminSnapshot> {
   const [accommodation, assistance, bookings, guides, remote, serviceDesk] = await Promise.all([
     listAccommodationRequests().catch(() => []),
@@ -88,7 +196,7 @@ export async function loadSnapshot(): Promise<AdminSnapshot> {
     listBookings().catch(() => []),
     listGuides(true).catch(() => []),
     loadRemote().catch(() => ({ connected: false, users: [] as AdminUser[], jobs: [] as AdminJob[], threads: [] as AdminThread[] })),
-    listAdminServiceRequests().catch(() => ({ requests: [] as ServiceRequest[], message: "" })),
+    listAdminServiceRequests("", { messages: false }).catch(() => ({ requests: [] as ServiceRequest[], message: "" })),
   ]);
   const serviceJobs = serviceDesk.requests.filter((item) => item.kind === "job");
   const jobs = remote.jobs.length > 0 ? remote.jobs : serviceJobs.map((item) => ({
