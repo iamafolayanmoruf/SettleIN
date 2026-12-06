@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:0;background:#e7eef8;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#e7eef8;padding:32px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:28px;overflow:hidden;">
+            <tr>
+              <td style="background:#0b63f3;padding:22px 32px;">
+                <p style="margin:0;font-family:Arial,sans-serif;font-size:14px;font-weight:700;letter-spacing:0.16em;color:#ffffff;">SETTLINGIN</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:36px 32px 28px;font-family:Georgia,serif;color:#10233a;">
+                <p style="margin:0 0 18px;width:56px;height:56px;border-radius:28px;background:#e8f8f1;text-align:center;line-height:56px;font-family:Arial,sans-serif;font-size:26px;color:#0f9f6e;">&#10003;</p>
+                <h1 style="margin:0 0 12px;font-size:32px;line-height:1.15;font-weight:700;">Confirm your email</h1>
+                <p style="margin:0 0 24px;font-family:Arial,sans-serif;font-size:16px;line-height:1.7;color:#516175;">Welcome to SettlingIN. Confirm {{ .Email }} and your account will be approved. You will then land on the sign-in page, where you enter this email and your password.</p>
+                <p style="margin:0 0 28px;">
+                  <a href="https://settle-in-pi.vercel.app/auth/callback?token_hash={{ .TokenHash }}&amp;type=signup" style="display:inline-block;background:#0b63f3;color:#ffffff;font-family:Arial,sans-serif;font-size:16px;font-weight:700;text-decoration:none;border-radius:999px;padding:16px 28px;">Confirm my email</a>
+                </p>
+                <p style="margin:0;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#516175;">If the button does not open, copy this link into your browser:<br><a href="https://settle-in-pi.vercel.app/auth/callback?token_hash={{ .TokenHash }}&amp;type=signup" style="color:#0b63f3;word-break:break-all;">https://settle-in-pi.vercel.app/auth/callback?token_hash={{ .TokenHash }}&amp;type=signup</a></p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:0 32px 32px;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#516175;">
+                If you did not create a SettlingIN account, you can ignore this email. Questions go to <a href="mailto:hello@settlingin.uk" style="color:#0b63f3;">hello@settlingin.uk</a>.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

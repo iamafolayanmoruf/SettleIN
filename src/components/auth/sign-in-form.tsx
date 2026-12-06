@@ -74,7 +74,7 @@ export function SignInForm() {
     <div className="rounded-[1.75rem] border border-border bg-surface p-6 shadow-[0_24px_70px_-36px_rgba(16,35,58,0.45)] sm:p-8">
       <h2 className="font-heading text-3xl font-semibold tracking-[-0.04em]">Welcome back</h2>
       <p className="mt-2 text-sm leading-6 text-muted">Sign in to continue your settlement plan.</p>
-      {justConfirmed ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Your email has been confirmed. Enter your email and password to sign in.</p> : null}
+      {justConfirmed ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Your email is confirmed and your account is approved. Sign in with your email and password.</p> : null}
       {search.get("error") === "google" ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Google sign-in did not finish. Click Google again on this page.</p> : null}
       {search.get("error") && search.get("error") !== "google" ? <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm leading-6 text-danger">{search.get("error")}</p> : null}
       {justDeleted ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Your account has been deleted, along with the profile, documents, and requests stored for it.</p> : null}

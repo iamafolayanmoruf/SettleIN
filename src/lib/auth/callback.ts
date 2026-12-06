@@ -102,7 +102,7 @@ export async function finishAuthCallback(request: Request) {
   const emailConfirmation = !social && (type === "signup" || type === "email" || type === "email_change" || provider === "email");
   if (emailConfirmation) {
     await supabase.auth.signOut();
-    return redirectTo("/email-confirmed");
+    return redirectTo("/login?confirmed=1");
   }
   if (social && intent === "signup" && createdNow && user.email && user.user_metadata?.welcome_sent !== true) {
     const sent = await sendWelcomeEmail({ name: firstName, email: user.email });
