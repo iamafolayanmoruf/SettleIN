@@ -23,6 +23,7 @@ export function BookingChats() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [date, setDate] = useState("");
+  const [kind, setKind] = useState("");
   const [selected, setSelected] = useState("");
   const [message, setMessage] = useState("Loading ended chats…");
 
@@ -44,17 +45,25 @@ export function BookingChats() {
     const person = (item.fullName || "").toLowerCase();
     const mail = (item.email || "").toLowerCase();
     const on = day(item.closedAt || item.createdAt);
-    return person.includes(name.trim().toLowerCase()) && mail.includes(email.trim().toLowerCase()) && (!date || on === date);
-  }), [requests, name, email, date]);
+    return person.includes(name.trim().toLowerCase()) && mail.includes(email.trim().toLowerCase()) && (!date || on === date) && (!kind || item.kind === kind);
+  }), [requests, name, email, date, kind]);
   const current = visible.find((item) => item.id === selected) ?? null;
 
   return (
     <div className="grid gap-4">
       <header>
         <h1 className="text-3xl font-semibold tracking-[-0.04em]">Past Request Inbox</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Finished requests land here. Filter by full name, date, or email to open one again.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Finished requests land here. Filter by request type, full name, date, or email to open one again.</p>
       </header>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <select value={kind} onChange={(event) => { setKind(event.target.value); setSelected(""); }} aria-label="Filter by request type" className="min-h-12 rounded-2xl border border-border bg-surface px-4">
+          <option value="">All requests</option>
+          <option value="accommodation">Accommodation Request</option>
+          <option value="job">Job Request</option>
+          <option value="pickup">Airport Pickup Request</option>
+          <option value="driving">Driving Lesson</option>
+          <option value="assistance">Personal assistant</option>
+        </select>
         <input value={name} onChange={(event) => setName(event.target.value)} aria-label="Filter by full name" placeholder="Full name" className="min-h-12 rounded-2xl border border-border bg-surface px-4" />
         <input value={email} onChange={(event) => setEmail(event.target.value)} aria-label="Filter by email" placeholder="Email" className="min-h-12 rounded-2xl border border-border bg-surface px-4" />
         <input value={date} onChange={(event) => setDate(event.target.value)} aria-label="Filter by date" type="date" className="min-h-12 rounded-2xl border border-border bg-surface px-4" />

@@ -34,6 +34,15 @@ import { signOut } from "@/lib/auth/client";
 import { canPath, type Permission } from "@/lib/admin/rbac";
 import { cn } from "@/lib/utils";
 
+const deskKind: Record<string, string> = {
+  "/admin/accommodation": "accommodation",
+  "/admin/jobs": "job",
+  "/admin/pickups": "pickup",
+  "/admin/driving": "driving",
+  "/admin/assistance": "assistance",
+  "/admin/messages": "support",
+};
+
 const groups: { title: string; items: { href: string; label: string; icon: LucideIcon }[] }[] = [
   { title: "Platform", items: [{ href: "/admin", label: "Dashboard", icon: LayoutDashboard }] },
   {
@@ -89,6 +98,7 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
   const [open, setOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [waiting, setWaiting] = useState<Record<string, number>>({});
   const [alerts, setAlerts] = useState<{ id: string; title: string; body: string; href: string; createdAt: string }[]>([]);
 
   useEffect(() => {
@@ -104,8 +114,9 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
     const loadAlerts = () => {
       void fetch("/api/admin/notifications").then(async (response) => {
         if (!response.ok) return;
-        const body = (await response.json()) as { unread?: number; notifications?: { id: string; title: string; body: string; href: string; createdAt: string }[] };
+        const body = (await response.json()) as { unread?: number; open?: Record<string, number>; notifications?: { id: string; title: string; body: string; href: string; createdAt: string }[] };
         setUnread(body.unread ?? 0);
+        setWaiting(body.open ?? {});
         setAlerts(body.notifications ?? []);
       }).catch(() => undefined);
     };
@@ -135,11 +146,13 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
           <ul className="mt-1 grid gap-0.5">
             {items.map((item) => {
               const active = item.href === "/admin" ? pathname === "/admin" : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const count = waiting[deskKind[item.href] ?? ""] ?? 0;
               return (
                 <li key={item.href}>
                   <Link href={item.href} onClick={() => setOpen(false)} className={cn("flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold", active ? "bg-lavender text-primary" : "hover:bg-card")}>
                     <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {item.label}
+                    <span className="min-w-0 flex-1">{item.label}</span>
+                    {count > 0 ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white">{count > 99 ? "99+" : count}</span> : null}
                   </Link>
                 </li>
               );
@@ -172,9 +185,10 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
             Member dashboard
           </Link>
           <div className="relative">
-            <button type="button" aria-expanded={alertsOpen} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border px-3 text-sm font-semibold" onClick={() => setAlertsOpen((value) => !value)}>
+            <button type="button" aria-expanded={alertsOpen} className="relative inline-flex min-h-10 items-center gap-2 rounded-full border border-border px-3 text-sm font-semibold" onClick={() => setAlertsOpen((value) => !value)}>
               <Bell className="h-4 w-4" aria-hidden="true" />
-              Alerts{unread ? ` ${unread}` : ""}
+              Alerts
+              {unread > 0 ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white">{unread > 99 ? "99+" : unread}</span> : null}
             </button>
             {alertsOpen ? (
               <div className="absolute right-0 z-40 mt-2 w-80 rounded-3xl border border-border bg-surface p-4 shadow-[0_24px_60px_-36px_rgba(16,35,58,0.45)]">
