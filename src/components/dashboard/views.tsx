@@ -91,7 +91,7 @@ export function BookingsView({ account }: { account: AccountProfile }) {
 export function ChecklistView({ account }: { account: AccountProfile }) {
   const [tasks, setTasks] = useState<ChecklistItem[]>([]);
   useEffect(() => {
-    const done = [account.emailVerified ? "email" : "", account.phone ? "profile" : ""].filter(Boolean);
+    const done = ["profile", account.emailVerified ? "email" : ""].filter(Boolean);
     setTasks(loadChecklist(account.email, individualTasks, done));
   }, [account]);
   useEffect(() => {

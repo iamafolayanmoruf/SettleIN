@@ -1,34 +1,47 @@
 "use client";
 
-import { Bot, Briefcase, CalendarDays, Car, ClipboardList, Home, Sparkles } from "lucide-react";
+import { Bot, Briefcase, Car, FileText, GraduationCap, Home, Plane, Shield, Sparkles, Users, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { VerifyBanner } from "@/components/dashboard/verify-banner";
 import type { AccountProfile } from "@/lib/auth/types";
-import { greeting, individualTasks, loadChecklist, percent, saveChecklist, syncBookings, todayLabel, type ChecklistItem, type DashBooking } from "@/lib/dashboard/model";
+import { individualTasks, loadChecklist, saveChecklist, syncBookings, type ChecklistItem, type DashBooking } from "@/lib/dashboard/model";
 import { starterPrompts } from "@/lib/assistant/types";
 import { currentAccount } from "@/lib/auth/client";
+import { loadAccountNotices, type AccountNotice } from "@/lib/partner/notices";
+import { continueHref, requestKindLabel, type ServiceRequest } from "@/lib/requests/shared";
 
-const actions = [
-  { href: "/airport-pickup", title: "Airport Pickup", body: "A named driver at the terminal.", icon: Car },
-  { href: "/accommodation", title: "Find Accommodation", body: "A first stay, then a longer home.", icon: Home },
-  { href: "/recruitment", title: "Find Recruitment Agency", body: "Tell us the work you want. We reply within 24 hours.", icon: Briefcase },
-  { href: "/dashboard/assistant", title: "Ask SettlingAI", body: "Plain answers for the first month.", icon: Bot },
-  { href: "/dashboard/checklist", title: "Settlement Checklist", body: "The steps, in an order that holds.", icon: ClipboardList },
-  { href: "/services", title: "Book a Service", body: "Help for the parts you want done.", icon: CalendarDays },
+const quickActions = [
+  { href: "/accommodation", title: "Find Accommodation", icon: Home, tint: "bg-sky-50 text-sky-600" },
+  { href: "/recruitment", title: "Find Jobs", icon: Briefcase, tint: "bg-violet-50 text-violet-600" },
+  { href: "/airport-pickup", title: "Airport Pickup", icon: Plane, tint: "bg-blue-50 text-blue-600" },
+  { href: "/dashboard/assistant", title: "Ask SettlingAI", icon: Bot, tint: "bg-indigo-50 text-indigo-600" },
+  { href: "/recruitment", title: "CV Assistance", icon: FileText, tint: "bg-amber-50 text-amber-600" },
+  { href: "/assistance", title: "Personal Assistant", icon: Users, tint: "bg-emerald-50 text-emerald-600" },
+  { href: "/driving-lessons", title: "Driving Licence Guide", icon: Car, tint: "bg-lime-50 text-lime-700" },
+  { href: "/knowledge", title: "Knowledge Centre", icon: GraduationCap, tint: "bg-teal-50 text-teal-600" },
+  { href: "/blog", title: "Join Community", icon: Users, tint: "bg-fuchsia-50 text-fuchsia-600" },
+  { href: "/dashboard/support", title: "Get Support", icon: Shield, tint: "bg-green-50 text-green-600" },
 ];
 
 export function IndividualHome({ account }: { account: AccountProfile }) {
-  const reduce = useReducedMotion();
   const [tasks, setTasks] = useState<ChecklistItem[]>([]);
   const [bookings, setBookings] = useState<DashBooking[]>([]);
   const [profile, setProfile] = useState(account);
+  const [notices, setNotices] = useState<AccountNotice[]>([]);
+  const [requests, setRequests] = useState<ServiceRequest[]>([]);
+  const [question, setQuestion] = useState("");
 
   useEffect(() => {
-    const done = [profile.emailVerified ? "email" : "", profile.phone ? "profile" : ""].filter(Boolean);
+    const done = ["profile", profile.emailVerified ? "email" : ""].filter(Boolean);
     setTasks(loadChecklist(profile.email, individualTasks, done));
     void syncBookings(profile.email).then(setBookings);
+    void loadAccountNotices().then(setNotices);
+    void fetch("/api/requests").then(async (response) => {
+      if (!response.ok) return;
+      const body = (await response.json()) as { requests?: ServiceRequest[] };
+      setRequests(body.requests ?? []);
+    }).catch(() => undefined);
   }, [profile]);
 
   useEffect(() => {
@@ -36,130 +49,187 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
     saveChecklist(profile.email, tasks);
   }, [profile.email, tasks]);
 
-  const progress = percent(tasks);
+  const profileChecks = [
+    { label: "Email Verified", done: profile.emailVerified },
+    { label: "Phone Number", done: Boolean(profile.phone) },
+    { label: "Upload Profile Picture", done: Boolean(profile.avatarUrl) },
+    { label: "Add Address", done: Boolean(profile.postcode) },
+    { label: "Nationality", done: Boolean(profile.countryIso) },
+  ];
+  const progress = Math.round((profileChecks.filter((item) => item.done).length / profileChecks.length) * 100);
+  const requestRows = requests.map((item) => ({
+    id: item.id,
+    service: requestKindLabel(item.kind),
+    status: item.status.replaceAll("_", " "),
+    partner: "SettlingIN",
+    date: requestDate(item.createdAt),
+    href: continueHref(item.kind),
+    open: !["closed", "completed", "cancelled"].includes(item.status),
+  }));
+  const bookingRows = bookings.map((booking) => ({
+    id: booking.id,
+    service: booking.service,
+    status: booking.status,
+    partner: booking.airport || "SettlingIN",
+    date: booking.date,
+    href: "/dashboard/bookings",
+    open: booking.status !== "Trip Completed" && booking.status !== "Cancelled" && booking.status !== "Completed",
+  }));
+  const rows = [...requestRows, ...bookingRows.filter((booking) => !requestRows.some((item) => item.id === booking.id))];
+  const upcoming = rows.filter((row) => row.open);
+  const name = profile.firstName || "there";
 
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
       {profile.emailVerified ? null : (
-        <VerifyBanner
-          email={profile.email}
-          onUpdated={async () => {
-            const next = await currentAccount();
-            if (next) setProfile(next);
-          }}
-        />
+        <div className="xl:col-span-2">
+          <VerifyBanner email={profile.email} onUpdated={async () => { const next = await currentAccount(); if (next) setProfile(next); }} />
+        </div>
       )}
-      <header>
-        <p className="text-sm font-semibold text-primary">{greeting()}</p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-[-0.045em] md:text-5xl">Welcome back, {profile.firstName || "there"}</h1>
-        <p className="mt-2 text-muted">{todayLabel()}</p>
-      </header>
-      <section className="rounded-[1.75rem] bg-primary p-6 text-primary-foreground shadow-[0_24px_60px_-36px_rgba(11,99,243,0.8)] sm:p-8">
-        <p className="text-sm font-medium text-primary-foreground/80">Your UK Settlement Journey</p>
-        <p className="mt-3 text-5xl font-semibold tracking-tight">{progress}% complete</p>
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/25">
-          <div className="h-full rounded-full bg-white" style={{ width: `${progress}%` }} />
-        </div>
-        <p className="mt-4 max-w-xl text-sm leading-6 text-primary-foreground/90">Complete your profile and bookings to unlock your personalised relocation plan.</p>
-        <Link href="/dashboard/profile" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-white px-5 text-sm font-semibold text-primary">
-          Complete Profile
-        </Link>
-      </section>
-
-      <section>
-        <h2 className="text-xl font-semibold">Quick actions</h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {actions.map((action, index) => (
-            <motion.li key={action.title} initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : index * 0.04 }}>
-              <Link href={action.href} className="flex h-full flex-col rounded-[1.35rem] border border-border bg-surface p-5 shadow-[0_16px_40px_-32px_rgba(16,35,58,0.7)] transition duration-200 hover:-translate-y-1">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-lavender text-primary">
-                  <action.icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="mt-4 font-semibold">{action.title}</span>
-                <span className="mt-1 text-sm leading-6 text-muted">{action.body}</span>
-              </Link>
-            </motion.li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="rounded-[1.75rem] border border-border bg-surface p-6">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold">My bookings</h2>
-          <Link href="/dashboard/bookings" className="text-sm font-semibold text-primary">
-            View all
-          </Link>
-        </div>
-        <BookingTable bookings={bookings.slice(0, 3)} />
-      </section>
-
-      <section className="rounded-[1.75rem] border border-border bg-surface p-6">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-semibold">Settlement checklist</h2>
-            <p className="mt-1 text-sm text-muted">{progress}% complete</p>
+      <div className="grid content-start gap-4">
+        <section className="relative overflow-hidden rounded-3xl bg-[#123a73] text-white">
+          <img src="/marketing/hero-arrivals.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />
+          <div className="relative grid gap-4 p-6 sm:p-8">
+            <div>
+              <h1 className="text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">Welcome back, {name}!</h1>
+              <p className="mt-2 text-sm text-white/90">Let&apos;s continue your journey of settling into the UK.</p>
+            </div>
+            <div className="max-w-xl rounded-2xl bg-white/15 p-4 backdrop-blur">
+              <div className="flex items-center justify-between gap-3 text-sm font-semibold">
+                <span>Profile Completion: {progress}%</span>
+                <Link href="/dashboard/profile" className="inline-flex min-h-10 items-center rounded-full bg-[#2f6bff] px-4 text-sm font-semibold">Complete Profile</Link>
+              </div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/30"><div className="h-full rounded-full bg-[#3d8bfd]" style={{ width: `${progress}%` }} /></div>
+            </div>
           </div>
-          <Link href="/dashboard/checklist" className="text-sm font-semibold text-primary">
-            Open checklist
-          </Link>
+        </section>
+
+        <section className="rounded-3xl border border-[#e6edf5] bg-white p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-semibold"><Zap className="h-4 w-4 text-[#2f6bff]" /> Quick Actions</h2>
+          </div>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {quickActions.map((action) => (
+              <li key={action.title}>
+                <Link href={action.href} className="grid h-full justify-items-center gap-2 rounded-2xl border border-[#eef2f7] bg-[#fbfcfe] px-2 py-4 text-center text-xs font-semibold hover:border-[#c9dbff]">
+                  <span className={`grid h-10 w-10 place-items-center rounded-2xl ${action.tint}`}><action.icon className="h-5 w-5" /></span>
+                  {action.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+          <section className="rounded-3xl border border-[#e6edf5] bg-white p-4">
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">My Requests</h2><Link href="/dashboard/bookings" className="text-xs font-semibold text-[#2f6bff]">View All</Link></div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[32rem] text-left text-sm">
+                <thead className="text-xs text-[#6b7c90]"><tr><th className="py-2 font-medium">Service</th><th className="font-medium">Status</th><th className="font-medium">Partner</th><th className="font-medium">Date</th><th className="font-medium">Action</th></tr></thead>
+                <tbody>
+                  {rows.slice(0, 4).map((row) => (
+                    <tr key={row.id} className="border-t border-[#f0f4f8]">
+                      <td className="py-3 font-medium">{row.service}</td>
+                      <td><StatusPill status={row.status} /></td>
+                      <td className="text-[#52657c]">{row.partner}</td>
+                      <td className="text-[#52657c]">{row.date}</td>
+                      <td><Link href={row.href} className="font-semibold text-[#2f6bff]">View</Link></td>
+                    </tr>
+                  ))}
+                  {rows.length === 0 ? <tr><td colSpan={5} className="py-6 text-sm text-[#6b7c90]">No requests yet. Use Quick Actions to start one.</td></tr> : null}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section className="rounded-3xl border border-[#e6edf5] bg-white p-4">
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Upcoming Appointments</h2><Link href="/dashboard/bookings" className="text-xs font-semibold text-[#2f6bff]">View All</Link></div>
+            <ul className="grid gap-3">
+              {upcoming.slice(0, 3).map((row) => (
+                <li key={row.id} className="flex items-center justify-between gap-3 rounded-2xl bg-[#f7f9fc] px-3 py-3">
+                  <span><span className="block text-sm font-semibold">{row.service}</span><span className="block text-xs text-[#6b7c90]">{row.date}</span></span>
+                  <span className="rounded-full bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700">Upcoming</span>
+                </li>
+              ))}
+              {upcoming.length === 0 ? <li className="text-sm text-[#6b7c90]">No upcoming appointments.</li> : null}
+            </ul>
+          </section>
         </div>
-        <ul className="mt-4 grid gap-1">
-          {tasks.slice(0, 4).map((task) => (
-            <li key={task.id}>
-              <CheckRow task={task} onToggle={() => setTasks((current) => current.map((item) => (item.id === task.id ? { ...item, done: !item.done } : item)))} />
-            </li>
-          ))}
-        </ul>
-      </section>
 
-      <section>
-        <h2 className="text-xl font-semibold">Recommended for {profile.firstName || "you"}</h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {[
-            ["/airport-pickup", "Airport Pickup", "Book the ride before you fly."],
-            ["/services#moving", "Student accommodation", "A bed that matches your first city."],
-            ["/services#working", "Career support", "A UK CV and roles you are allowed to do."],
-            ["/blog/open-a-uk-bank-account", "Banking guide", "What to take to a starter account."],
-          ].map(([href, title, body]) => (
-            <li key={title}>
-              <Link href={href} className="block h-full rounded-[1.35rem] border border-border bg-surface p-5 transition hover:-translate-y-1">
-                <p className="font-semibold">{title}</p>
-                <p className="mt-2 text-sm leading-6 text-muted">{body}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="rounded-[1.75rem] border border-border bg-surface p-6">
-        <h2 className="text-xl font-semibold">Notifications</h2>
-        <ul className="mt-4 grid gap-3">
-          {["Complete your profile to unlock more recommendations.", "New accommodation matches appear once your city is saved.", "Your airport pickup updates will show here after you book."].map((item) => (
-            <li key={item} className="rounded-2xl bg-card px-4 py-3 text-sm leading-6">
-              {item}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="rounded-[1.75rem] bg-lavender p-6">
-        <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-          <Sparkles className="h-4 w-4" aria-hidden="true" />
-          SettlingAI
+        <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+          <section className="rounded-3xl bg-gradient-to-r from-[#efe9ff] to-[#f7f4ff] p-5">
+            <h2 className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-[#6d4aff]" /> Ask SettlingAI</h2>
+            <p className="mt-1 text-sm text-[#5c6d80]">What would you like help with today?</p>
+            <form className="mt-4 flex gap-2" action="/dashboard/assistant">
+              <input name="q" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask anything..." className="min-h-11 flex-1 rounded-full border border-white bg-white px-4 text-sm" />
+              <button type="submit" className="grid h-11 w-11 place-items-center rounded-full bg-[#6d4aff] text-white" aria-label="Ask">→</button>
+            </form>
+            <p className="mt-3 text-xs text-[#6b7c90]">Try asking:</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {starterPrompts.slice(0, 3).map((prompt) => <Link key={prompt} href={`/dashboard/assistant?q=${encodeURIComponent(prompt)}`} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#3d4f68]">{prompt}</Link>)}
+            </div>
+          </section>
+          <section className="rounded-3xl border border-[#e6edf5] bg-white p-4">
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Recommended For You</h2><Link href="/knowledge" className="text-xs font-semibold text-[#2f6bff]">View All</Link></div>
+            <ul className="grid gap-3 sm:grid-cols-3">
+              {[
+                ["/accommodation", "Apartments", "Homes for your first city.", "/marketing/guide-home.jpg"],
+                ["/recruitment", "Jobs", "Roles you can apply for.", "/marketing/guide-letter.jpg"],
+                ["/knowledge", "Transport", "How to get around.", "/marketing/guide-bus.jpg"],
+              ].map(([href, title, body, image]) => (
+                <li key={title}><Link href={href} className="block"><img src={image} alt="" className="h-20 w-full rounded-xl object-cover" /><p className="mt-2 text-xs font-semibold">{title}</p><p className="text-[11px] text-[#6b7c90]">{body}</p></Link></li>
+              ))}
+            </ul>
+          </section>
         </div>
-        <p className="mt-3 text-2xl font-semibold tracking-tight">Ask a first-month question.</p>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          {starterPrompts.slice(0, 4).map((prompt) => (
-            <Link key={prompt} href={`/dashboard/assistant?q=${encodeURIComponent(prompt)}`} className="rounded-2xl bg-surface px-4 py-3 text-left text-sm font-semibold transition hover:-translate-y-0.5">
-              {prompt}
-            </Link>
-          ))}
-        </div>
-      </section>
+      </div>
 
-      <AppCard audience="The app keeps notifications, bookings, and SettlingAI with you after you land." />
+      <aside className="grid content-start gap-4">
+        <section className="rounded-3xl border border-[#e6edf5] bg-white p-4">
+          <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Your Notifications</h2><Link href="/dashboard/notifications" className="text-xs font-semibold text-[#2f6bff]">View All</Link></div>
+          <ul className="grid gap-3">
+            {notices.slice(0, 4).map((notice) => <li key={notice.id} className="text-sm"><p className="font-medium">{notice.title}</p><p className="text-xs text-[#6b7c90]">{notice.body}</p></li>)}
+            {notices.length === 0 ? <li className="text-sm text-[#6b7c90]">Welcome to SettlingIN. Your updates will appear here.</li> : null}
+          </ul>
+        </section>
+        <section className="rounded-3xl border border-[#e6edf5] bg-white p-4">
+          <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Your Journey</h2><Link href="/dashboard/checklist" className="text-xs font-semibold text-[#2f6bff]">View Details</Link></div>
+          <ol className="grid gap-2">
+            {tasks.map((task, index) => (
+              <li key={task.id}>
+                <button type="button" onClick={() => setTasks((current) => current.map((item) => (item.id === task.id ? { ...item, done: !item.done } : item)))} className="flex w-full items-center gap-2 text-left text-sm">
+                  <span className={`grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold ${task.done ? "bg-emerald-500 text-white" : "bg-[#e8eef6] text-[#52657c]"}`}>{task.done ? "✓" : index + 1}</span>
+                  <span className={task.done ? "text-[#1b2b41]" : "text-[#52657c]"}>{task.label}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section className="rounded-3xl border border-[#e6edf5] bg-white p-4">
+          <h2 className="text-sm font-semibold">Profile Completion Checklist</h2>
+          <div className="my-4 grid place-items-center">
+            <div className="grid h-24 w-24 place-items-center rounded-full" style={{ background: `conic-gradient(#22c55e ${progress * 3.6}deg, #e8eef6 0)` }}>
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-white text-lg font-extrabold">{progress}%</span>
+            </div>
+          </div>
+          <ul className="grid gap-2 text-sm">
+            {profileChecks.map((item) => <li key={item.label} className="flex items-center gap-2"><span className={item.done ? "text-emerald-500" : "text-[#c5d0dc]"}>{item.done ? "✓" : "○"}</span>{item.label}</li>)}
+          </ul>
+        </section>
+      </aside>
     </div>
   );
+}
+
+function requestDate(value: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" }).format(date);
+}
+
+function StatusPill({ status }: { status: string }) {
+  const tone = /complete|confirm|picked/i.test(status) ? "bg-emerald-50 text-emerald-700" : /cancel/i.test(status) ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700";
+  return <span className={`rounded-full px-2 py-1 text-[11px] font-semibold ${tone}`}>{status}</span>;
 }
 
 export function BookingTable({ bookings, actions }: { bookings: DashBooking[]; actions?: (booking: DashBooking) => ReactNode }) {
