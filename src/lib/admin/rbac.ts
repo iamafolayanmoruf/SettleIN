@@ -17,6 +17,23 @@ export const permissions = [
 
 export type Permission = (typeof permissions)[number];
 
+export const permissionLabels: Record<Permission, string> = {
+  users: "Users",
+  partners: "Partners",
+  verification: "Partner verification",
+  bookings: "Bookings and requests",
+  articles: "Guides and services",
+  assistant: "SettlingAI",
+  broadcasts: "Messages",
+  payments: "Payments and pricing",
+  analytics: "Analytics",
+  support: "Support",
+  reports: "Reports and reviews",
+  roles: "Roles",
+  settings: "Settings",
+  audit: "Audit logs",
+};
+
 export const roles = [
   { id: "super", label: "Super Admin" },
   { id: "operations", label: "Operations Manager" },

@@ -2,18 +2,20 @@ import { partners } from "@/lib/accommodation/partners";
 import { requestStatuses } from "@/lib/accommodation/options";
 import { listAccommodationRequests, updateAccommodationRequest } from "@/lib/accommodation/service";
 import type { RequestStatus } from "@/lib/accommodation/types";
-import { isAdmin } from "@/lib/pickup/admin-auth";
+import { requirePermission } from "@/lib/admin/permissions";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!(await isAdmin())) return Response.json({ message: "The accommodation desk is locked." }, { status: 401 });
+  const gate = await requirePermission("bookings");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const requests = await listAccommodationRequests();
   return Response.json({ requests, partners });
 }
 
 export async function PATCH(request: Request) {
-  if (!(await isAdmin())) return Response.json({ message: "The accommodation desk is locked." }, { status: 401 });
+  const gate = await requirePermission("bookings");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const body = (await request.json().catch(() => null)) as {
     id?: string;
     status?: RequestStatus;

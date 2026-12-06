@@ -5,12 +5,13 @@ import { useMemo, useState } from "react";
 import type { AccountSummary } from "@/lib/admin/accounts";
 import { adminWhen, initials, pounds } from "@/lib/admin/format";
 import { partnerCategories } from "@/lib/partner/model";
+import { AdminRoleSelect, roleTitle } from "./role-select";
 
 type Kind = "user" | "partner";
 
 const pageSize = 20;
 
-export function AccountTable({ kind, connected, accounts, statusLabel }: { kind: Kind; connected: boolean; accounts: AccountSummary[]; statusLabel?: string }) {
+export function AccountTable({ kind, connected, accounts, statusLabel, assignRoles = false }: { kind: Kind; connected: boolean; accounts: AccountSummary[]; statusLabel?: string; assignRoles?: boolean }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [verified, setVerified] = useState("all");
@@ -116,7 +117,7 @@ export function AccountTable({ kind, connected, accounts, statusLabel }: { kind:
               {visible.map((account) => (
                 <tr key={account.id} className="border-b border-border/70 last:border-0">
                   {columns.map((column) => (
-                    <td key={column.key} className="px-3 py-3 align-middle">{cell(kind, account, column.key)}</td>
+                    <td key={column.key} className="px-3 py-3 align-middle">{cell(kind, account, column.key, assignRoles)}</td>
                   ))}
                 </tr>
               ))}
@@ -152,6 +153,7 @@ const userColumns = [
   { key: "aiUses", label: "AI" },
   { key: "tickets", label: "Tickets" },
   { key: "referral", label: "Referral" },
+  { key: "adminRole", label: "Admin role" },
 ];
 
 const partnerColumns = [
@@ -170,10 +172,11 @@ const partnerColumns = [
   { key: "verification", label: "Verification" },
   { key: "hidden", label: "Listing" },
   { key: "status", label: "Status" },
+  { key: "adminRole", label: "Admin role" },
   { key: "actions", label: "Actions" },
 ];
 
-function cell(kind: Kind, account: AccountSummary, key: string) {
+function cell(kind: Kind, account: AccountSummary, key: string, assignRoles: boolean) {
   if (key === "name" || key === "businessName") {
     const href = kind === "user" ? `/admin/users/${account.id}` : `/admin/partners/${account.id}`;
     const label = key === "businessName" ? account.businessName || "No business name" : account.name;
@@ -183,6 +186,10 @@ function cell(kind: Kind, account: AccountSummary, key: string) {
         {label}
       </Link>
     );
+  }
+  if (key === "adminRole") {
+    if (!assignRoles) return account.adminStatus === "active" && account.adminRole ? roleTitle(account.adminRole) : "Member";
+    return <AdminRoleSelect email={account.email} name={account.name} role={account.adminRole} status={account.adminStatus} />;
   }
   if (key === "actions" && kind === "partner") return <PartnerActions account={account} />;
   if (key === "partnerRole") return roleLabel(account.partnerRole);
@@ -287,6 +294,7 @@ function plain(account: AccountSummary, key: string) {
   if (key === "earningsPence") return pounds(account.earningsPence);
   if (key === "hidden") return account.hidden ? "Hidden" : account.featured ? "Featured" : "Listed";
   if (key === "reviews" || key === "tickets" || key === "actions") return "";
+  if (key === "adminRole") return account.adminStatus === "active" && account.adminRole ? roleTitle(account.adminRole) : "Member";
   if (key === "verification") return verificationWord(account.verification);
   if (key === "status") return statusWord(account.status);
   if (key === "partnerRole") return roleLabel(account.partnerRole);

@@ -2,7 +2,6 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { currentAccount } from "@/lib/auth/client";
 import type { AccountProfile } from "@/lib/auth/types";
 import { DashboardFrame, DashboardSkeleton } from "./frame";
@@ -13,14 +12,17 @@ export function DashboardGate({ children }: { children: (account: AccountProfile
   const [account, setAccount] = useState<AccountProfile | null | undefined>(undefined);
 
   useEffect(() => {
-    void currentAccount().then((profile) => {
+    void currentAccount().then(async (profile) => {
       if (!profile) {
         router.replace("/login?next=/dashboard");
         return;
       }
-      if (profile.emailVerified && isPlatformAdminEmail(profile.email)) {
-        window.location.assign("/admin");
-        return;
+      if (profile.emailVerified) {
+        const claim = await fetch("/api/admin/claim", { method: "POST" });
+        if (claim.ok) {
+          window.location.assign("/admin");
+          return;
+        }
       }
       if (profile.accountType === "partner" && !["approved", "more_info", "expired"].includes(profile.verificationStatus)) {
         router.replace("/partner/onboarding");

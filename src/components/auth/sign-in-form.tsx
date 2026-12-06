@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { currentAccount, rememberReturnPath, signIn, signOut } from "@/lib/auth/client";
 import { safeReturnPath } from "@/lib/auth/return-path";
 import { fieldErrors, signInSchema } from "@/lib/auth/schema";
@@ -33,8 +32,8 @@ export function SignInForm() {
     }
     void currentAccount().then(async (account) => {
       if (!account?.emailVerified) return;
-      if (isPlatformAdminEmail(account.email)) {
-        await fetch("/api/admin/claim", { method: "POST" });
+      const claim = await fetch("/api/admin/claim", { method: "POST" });
+      if (claim.ok) {
         window.location.assign("/admin");
         return;
       }
@@ -62,8 +61,8 @@ export function SignInForm() {
       return;
     }
     rememberReturnPath(null);
-    if (isPlatformAdminEmail(email)) {
-      await fetch("/api/admin/claim", { method: "POST" });
+    const claim = await fetch("/api/admin/claim", { method: "POST" });
+    if (claim.ok) {
       window.location.assign("/admin");
       return;
     }

@@ -1,7 +1,7 @@
 import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { sendPartnerMail } from "@/lib/partner/mail";
 import { clientIp, writeAudit } from "@/lib/admin/audit";
-import { isAdmin } from "@/lib/pickup/admin-auth";
+import { requirePermission } from "@/lib/admin/permissions";
 import { createSupabaseServer, createServiceClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
@@ -17,7 +17,8 @@ const textFields = new Set([
 const flags = new Set(["phone_verified", "ai_disabled", "suspicious", "featured", "hidden_from_search"]);
 
 export async function POST(request: Request) {
-  if (!(await isAdmin())) return NextResponse.json({ message: "The admin session has expired." }, { status: 401 });
+  const gate = await requirePermission(["users", "partners"]);
+  if (gate.error) return NextResponse.json({ message: gate.error.message }, { status: gate.error.status });
   const body = (await request.json().catch(() => null)) as {
     action?: string;
     userId?: string;
@@ -35,6 +36,10 @@ export async function POST(request: Request) {
   const session = await createSupabaseServer();
   const db = admin ?? session;
   if (!db) return NextResponse.json({ message: "The admin session has expired." }, { status: 401 });
+  const kind = await db.from("profiles").select("account_type").eq("id", userId).maybeSingle();
+  const partnerAccount = kind.data?.account_type === "partner";
+  if (partnerAccount && !gate.access.permissions.includes("partners")) return NextResponse.json({ message: "Your role cannot change partner accounts." }, { status: 403 });
+  if (!partnerAccount && !gate.access.permissions.includes("users")) return NextResponse.json({ message: "Your role cannot change member accounts." }, { status: 403 });
   const records = db;
   const actor = await actorEmail();
   const ip = clientIp(request);

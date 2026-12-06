@@ -1,11 +1,12 @@
 import { clientIp, writeAudit } from "@/lib/admin/audit";
 import { readSettings, writeSettings, type AdminSettings } from "@/lib/admin/settings";
-import { isAdmin } from "@/lib/pickup/admin-auth";
+import { requirePermission } from "@/lib/admin/permissions";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  if (!(await isAdmin())) return Response.json({ message: "The admin session has expired." }, { status: 401 });
+  const gate = await requirePermission("settings");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const body = (await request.json().catch(() => null)) as Partial<AdminSettings> | null;
   const current = await readSettings();
   const next: AdminSettings = {

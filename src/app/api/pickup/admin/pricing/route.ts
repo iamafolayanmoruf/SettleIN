@@ -1,16 +1,18 @@
-import { isAdmin } from "@/lib/pickup/admin-auth";
+import { requirePermission } from "@/lib/admin/permissions";
 import { readPricing, writePricing } from "@/lib/pickup/store";
 import type { PricingConfig } from "@/lib/pickup/types";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!(await isAdmin())) return Response.json({ message: "Sign in to the pricing desk first." }, { status: 401 });
+  const gate = await requirePermission("payments");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   return Response.json({ pricing: await readPricing() });
 }
 
 export async function PUT(request: Request) {
-  if (!(await isAdmin())) return Response.json({ message: "Sign in to the pricing desk first." }, { status: 401 });
+  const gate = await requirePermission("payments");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const body = (await request.json().catch(() => null)) as PricingConfig | null;
   if (!body || !validPricing(body)) return Response.json({ message: "Check the fare numbers and try again." }, { status: 400 });
   await writePricing(normalise(body));

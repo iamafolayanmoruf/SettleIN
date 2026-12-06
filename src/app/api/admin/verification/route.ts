@@ -1,12 +1,13 @@
 import { sendPartnerMail } from "@/lib/partner/mail";
 import { categoryLabel } from "@/lib/partner/model";
-import { isAdmin } from "@/lib/pickup/admin-auth";
+import { adminAccess } from "@/lib/admin/permissions";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 async function adminClient() {
-  if (!(await isAdmin())) return null;
+  const access = await adminAccess();
+  if (!access.admin || !access.permissions.includes("verification")) return null;
   return createSupabaseServer();
 }
 

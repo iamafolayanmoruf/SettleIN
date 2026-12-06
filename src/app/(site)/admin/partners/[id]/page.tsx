@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { AccountProfile } from "@/components/admin/account-profile";
 import { loadAccountDossier } from "@/lib/admin/accounts";
+import { staffByEmail } from "@/lib/admin/desk";
 import { adminAccess, canPath } from "@/lib/admin/permissions";
 
 export const dynamic = "force-dynamic";
@@ -11,5 +12,6 @@ export default async function AdminPartnerProfilePage({ params, searchParams }: 
   const { id } = await params;
   const account = await loadAccountDossier(id);
   if (!account || account.summary.accountType !== "partner") notFound();
-  return <AccountProfile account={account} tab={(await searchParams).tab ?? "overview"} kind="partner" />;
+  const staff = await staffByEmail(account.summary.email);
+  return <AccountProfile account={account} tab={(await searchParams).tab ?? "overview"} kind="partner" assignRoles={access.super} adminRole={staff?.role ?? ""} adminStatus={staff?.status ?? ""} />;
 }

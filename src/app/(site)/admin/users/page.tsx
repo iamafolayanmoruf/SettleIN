@@ -23,7 +23,7 @@ export default async function AdminUsersPage() {
   ].sort((a, b) => b[0].localeCompare(a[0]));
   return (
     <div className="grid gap-4">
-      <LiveAccounts kind="user" connected={connected} accounts={members} />
+      <LiveAccounts kind="user" connected={connected} accounts={members} assignRoles={access.super} />
       <Panel title="Live activity">
         <p className="mb-3 text-sm leading-6 text-muted">Requests on the site appear here as they are saved. This list refreshes with the dashboard.</p>
         {activity.length === 0 ? <p className="text-sm text-muted">Nothing has been submitted yet.</p> : <DataTable columns={["When", "Person", "Service", "Place", "Status"]} rows={activity} />}

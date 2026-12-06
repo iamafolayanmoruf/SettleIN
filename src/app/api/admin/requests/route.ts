@@ -1,5 +1,5 @@
 import { sendPartnerMail } from "@/lib/partner/mail";
-import { isAdmin } from "@/lib/pickup/admin-auth";
+import { requirePermission } from "@/lib/admin/permissions";
 import { listAdminServiceRequests } from "@/lib/requests/admin-list";
 import { adminToken } from "@/lib/pickup/admin-auth";
 import type { ServiceKind } from "@/lib/requests/store";
@@ -10,14 +10,16 @@ export const dynamic = "force-dynamic";
 const kinds = new Set(["accommodation", "pickup", "job", "assistance"]);
 
 export async function GET(request: Request) {
-  if (!(await isAdmin())) return Response.json({ message: "Sign in as an admin to see requests." }, { status: 401 });
+  const gate = await requirePermission("bookings");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const kind = new URL(request.url).searchParams.get("kind") ?? "";
   const listed = await listAdminServiceRequests(kinds.has(kind) ? kind : "");
   return Response.json({ requests: listed.requests, message: listed.message });
 }
 
 export async function POST(request: Request) {
-  if (!(await isAdmin())) return Response.json({ message: "Sign in as an admin to reply." }, { status: 401 });
+  const gate = await requirePermission("bookings");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const supabase = await createSupabaseServer();
   if (!supabase) return Response.json({ message: "The admin session has expired." }, { status: 401 });
   await supabase.auth.getUser();

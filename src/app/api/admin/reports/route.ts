@@ -1,10 +1,11 @@
-import { isAdmin } from "@/lib/pickup/admin-auth";
+import { requirePermission } from "@/lib/admin/permissions";
 import { loadSnapshot } from "@/lib/admin/snapshot";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  if (!(await isAdmin())) return Response.json({ message: "The admin session has expired." }, { status: 401 });
+  const gate = await requirePermission("reports");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const type = new URL(request.url).searchParams.get("type") || "users";
   const snapshot = await loadSnapshot();
   const rows = reportRows(type, snapshot);

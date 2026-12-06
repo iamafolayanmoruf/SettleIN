@@ -125,12 +125,23 @@ async function deliverBroadcast(admin: Client, row: { id: string; audience: stri
   return matched.length;
 }
 
-export async function saveStaff(input: { email: string; fullName: string; role: string; title: string; department: string; phone: string }, actorEmail: string) {
-  if (!isPlatformAdminEmail(actorEmail)) return "Only the super admin can change roles.";
+export async function staffByEmail(email: string) {
+  const admin = createServiceClient() ?? (await createSupabaseServer());
+  const normalised = email.trim().toLowerCase();
+  if (!admin || !normalised) return null;
+  const { data } = await admin.from("admin_staff").select("email, full_name, role, title, department, phone, status").eq("email", normalised).maybeSingle();
+  if (!data) return null;
+  return { email: data.email as string, fullName: data.full_name as string, role: data.role as string, title: data.title as string, department: data.department as string, phone: data.phone as string, status: data.status as string };
+}
+
+export async function saveStaff(input: { email: string; fullName: string; role: string; title: string; department: string; phone: string }, actor: { email: string; super: boolean }) {
+  if (!actor.super) return "Only a super admin can change roles.";
   const admin = createServiceClient();
   if (!admin) return "The Supabase service role is not configured.";
   const email = input.email.trim().toLowerCase();
   if (!email.includes("@")) return "Enter the admin's email address.";
+  if (isPlatformAdminEmail(email) && input.role !== "super") return "The owner account stays Super Admin.";
+  if (email === actor.email.trim().toLowerCase() && !isPlatformAdminEmail(email)) return "You cannot change your own admin role.";
   const { error } = await admin.from("admin_staff").upsert({
     email,
     full_name: input.fullName.slice(0, 80),

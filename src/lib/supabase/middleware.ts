@@ -76,13 +76,13 @@ export async function updateSession(request: NextRequest) {
       const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
       return redirectTo("/verify-email", requested ? `?next=${encodeURIComponent(requested)}` : "");
     }
-    if (isPlatformAdminEmail(user.email)) return redirectTo("/admin");
+    if (await opensAdmin(supabase, user.email)) return redirectTo("/admin");
     if (partnerLocked) return redirectTo("/partner/onboarding");
     if (partnerStatus === "expired") return redirectTo("/dashboard/verification");
     const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
     return redirectTo(requested ?? "/dashboard");
   }
-  if (verified && isPlatformAdminEmail(user?.email) && (path === "/dashboard" || path === "/get-started")) {
+  if (verified && (path === "/dashboard" || path === "/get-started") && await opensAdmin(supabase, user?.email)) {
     return redirectTo("/admin");
   }
   if (verified && accountType) {
@@ -95,6 +95,14 @@ export async function updateSession(request: NextRequest) {
     }
   }
   return response;
+}
+
+async function opensAdmin(supabase: ReturnType<typeof createServerClient>, email: string | null | undefined) {
+  if (isPlatformAdminEmail(email)) return true;
+  const normalised = email?.trim().toLowerCase() ?? "";
+  if (!normalised) return false;
+  const { data } = await supabase.from("admin_staff").select("status").eq("email", normalised).maybeSingle();
+  return data?.status === "active";
 }
 
 async function accountKind(supabase: ReturnType<typeof createServerClient>, user: { id: string; user_metadata?: Record<string, unknown> }): Promise<AccountType> {

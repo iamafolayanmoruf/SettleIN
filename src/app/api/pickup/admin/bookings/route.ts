@@ -1,4 +1,4 @@
-import { isAdmin } from "@/lib/pickup/admin-auth";
+import { requirePermission } from "@/lib/admin/permissions";
 import { verifiedDrivers } from "@/lib/pickup/drivers";
 import { listBookings, saveBooking } from "@/lib/pickup/store";
 import type { PickupBooking } from "@/lib/pickup/types";
@@ -8,13 +8,15 @@ export const dynamic = "force-dynamic";
 const statuses = ["pending_driver", "driver_assigned", "en_route", "picked_up", "completed", "cancelled"] as const;
 
 export async function GET() {
-  if (!(await isAdmin())) return Response.json({ message: "The bookings desk is locked." }, { status: 401 });
+  const gate = await requirePermission("bookings");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const bookings = (await listBookings()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return Response.json({ bookings, drivers: verifiedDrivers() });
 }
 
 export async function POST(request: Request) {
-  if (!(await isAdmin())) return Response.json({ message: "The bookings desk is locked." }, { status: 401 });
+  const gate = await requirePermission("bookings");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const body = (await request.json().catch(() => null)) as { id?: string; driverName?: string; status?: PickupBooking["status"] } | null;
   const bookings = await listBookings();
   const current = bookings.find((booking) => booking.id === body?.id);

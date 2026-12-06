@@ -34,6 +34,8 @@ export type AccountSummary = {
   featured: boolean;
   hidden: boolean;
   earningsPence: number;
+  adminRole: string;
+  adminStatus: string;
 };
 
 export type AccountRequest = {
@@ -637,6 +639,8 @@ function toSummary(row: ProfileRow, user: User | undefined, counts: { requests: 
     featured: row.featured === true,
     hidden: row.hidden_from_search === true,
     earningsPence: counts.earningsPence,
+    adminRole: text(row, "admin_role"),
+    adminStatus: text(row, "admin_status"),
   };
 }
 

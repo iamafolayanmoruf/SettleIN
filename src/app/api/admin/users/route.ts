@@ -1,11 +1,12 @@
 import { clientIp, writeAudit } from "@/lib/admin/audit";
-import { isAdmin } from "@/lib/pickup/admin-auth";
+import { requirePermission } from "@/lib/admin/permissions";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  if (!(await isAdmin())) return Response.json({ message: "The admin session has expired." }, { status: 401 });
+  const gate = await requirePermission("users");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const body = (await request.json().catch(() => null)) as { action?: string; userId?: string; email?: string } | null;
   const action = body?.action;
   const userId = body?.userId ?? "";

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { DeskData } from "@/lib/admin/desk";
-import { roles } from "@/lib/admin/rbac";
+import { grantsFor, permissionLabels, roles, type Permission } from "@/lib/admin/rbac";
+import { AdminRoleSelect } from "./role-select";
 import { adminWhen } from "@/lib/admin/format";
 import { DataTable, Empty, Panel } from "./ui";
 
@@ -226,7 +227,7 @@ function Staff({ desk, superAdmin, onSave }: { desk: DeskData; superAdmin: boole
   return (
     <div className="grid gap-4">
       <h1 className="text-3xl font-semibold tracking-[-0.04em]">Roles and permissions</h1>
-      <p className="max-w-2xl text-sm leading-6 text-muted">The owner account is Super Admin. Other admins use their SettlingIN login. They only see the sections their role allows. Two-factor authentication is not switched on yet.</p>
+      <p className="max-w-2xl text-sm leading-6 text-muted">The owner account is Super Admin. Choose any member or partner and give them a role. They sign in with their existing password and only see the sections that role allows.</p>
       {superAdmin ? (
         <form className="grid gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); onSave({ action: "staff", email, fullName, role, title, department, phone }); }}>
           <input className={field} value={fullName} onChange={(event) => setFullName(event.target.value)} placeholder="Full name" required />
@@ -245,7 +246,10 @@ function Staff({ desk, superAdmin, onSave }: { desk: DeskData; superAdmin: boole
           <ul className="grid gap-3">
             {desk.staff.map((person) => (
               <li key={person.email} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span><span className="font-semibold">{person.fullName || person.email}</span> · {person.role} · {person.status} · {person.title} {person.department}</span>
+                <span className="grid gap-2">
+                  <span><span className="font-semibold">{person.fullName || person.email}</span> · {person.status}{person.title ? ` · ${person.title}` : ""}{person.department ? ` · ${person.department}` : ""}</span>
+                  {superAdmin ? <AdminRoleSelect email={person.email} name={person.fullName || person.email} role={person.role} status={person.status} /> : <span>{person.role}</span>}
+                </span>
                 {superAdmin ? (
                   <span className="flex gap-2">
                     <button type="button" className="font-semibold text-primary" onClick={() => onSave({ action: "staff-status", email: person.email, status: person.status === "active" ? "suspended" : "active" })}>{person.status === "active" ? "Suspend" : "Reactivate"}</button>
@@ -259,13 +263,10 @@ function Staff({ desk, superAdmin, onSave }: { desk: DeskData; superAdmin: boole
         )}
       </Panel>
       <Panel title="What each role can open">
-        <ul className="grid gap-1 text-sm text-muted">
-          <li>Super Admin: every section, including roles, settings, and audit archive.</li>
-          <li>Operations: users, partners, verification, bookings, support, reports.</li>
-          <li>Support: tickets and reports. Support managers can also message users.</li>
-          <li>Partner manager: partners, verification, and bookings.</li>
-          <li>Finance: payments and analytics. Content: guides and SettlingAI. Marketing: announcements and guides.</li>
-          <li>Moderator: reports and guides. Read-only: analytics and the audit log.</li>
+        <ul className="grid gap-2 text-sm text-muted">
+          {roles.map((role) => (
+            <li key={role.id}><span className="font-semibold text-foreground">{role.label}:</span> {grantsFor(role.id).map((item) => permissionLabels[item as Permission]).join(", ")}.</li>
+          ))}
         </ul>
       </Panel>
     </div>

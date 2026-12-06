@@ -4,11 +4,12 @@ import { adminDay, adminWhen, initials, pounds } from "@/lib/admin/format";
 import { monthSeries } from "@/lib/admin/snapshot";
 import { Bars, DataTable, Empty, Panel, Stat } from "./ui";
 import { AccountControls, DocumentForm, DocumentReview, ExportAccount, MessageList, NoteEditor, NoteForm, RequestDocument } from "./account-controls";
+import { RoleAccessCard, roleTitle } from "./role-select";
 
 const userTabs = ["overview", "activity", "requests", "ai", "payments", "support", "files", "notes", "timeline", "actions"];
 const partnerTabs = ["overview", "business", "verification", "services", "bookings", "earnings", "reviews", "messages", "performance", "activity", "files", "notes", "timeline", "actions"];
 
-export function AccountProfile({ account, tab, kind }: { account: AccountDossier; tab: string; kind: "user" | "partner" }) {
+export function AccountProfile({ account, tab, kind, assignRoles = false, adminRole = "", adminStatus = "" }: { account: AccountDossier; tab: string; kind: "user" | "partner"; assignRoles?: boolean; adminRole?: string; adminStatus?: string }) {
   const tabs = kind === "user" ? userTabs : partnerTabs;
   const current = tabs.includes(tab) ? tab : "overview";
   const base = kind === "user" ? `/admin/users/${account.summary.id}` : `/admin/partners/${account.summary.id}`;
@@ -20,7 +21,7 @@ export function AccountProfile({ account, tab, kind }: { account: AccountDossier
         <div>
           <p className="text-sm font-semibold text-primary">{kind === "user" ? "Member" : "Partner"}</p>
           <h1 className="text-3xl font-semibold tracking-[-0.04em]">{account.summary.name}</h1>
-          <p className="mt-1 text-sm text-muted">{account.summary.email || "No email"} · {account.summary.status} · {account.profileCompletion}% complete</p>
+          <p className="mt-1 text-sm text-muted">{account.summary.email || "No email"} · {account.summary.status} · {account.profileCompletion}% complete{adminStatus === "active" && adminRole ? ` · ${roleTitle(adminRole)}` : ""}</p>
         </div>
         <ExportAccount account={account} />
       </header>
@@ -31,6 +32,7 @@ export function AccountProfile({ account, tab, kind }: { account: AccountDossier
           </Link>
         ))}
       </nav>
+      {assignRoles ? <RoleAccessCard email={account.summary.email} name={account.summary.name} role={adminRole} status={adminStatus} /> : null}
       {current === "overview" ? <Overview account={account} kind={kind} /> : null}
       {current === "business" ? <Business account={account} /> : null}
       {current === "activity" ? <Activity account={account} /> : null}

@@ -1,5 +1,6 @@
+import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { clientIp, writeAudit } from "@/lib/admin/audit";
-import { loadDesk, openReport, saveStaff } from "@/lib/admin/desk";
+import { loadDesk, openReport, saveStaff, type DeskData } from "@/lib/admin/desk";
 import { adminAccess, grantsFor, roles } from "@/lib/admin/permissions";
 import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
@@ -9,8 +10,19 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const access = await adminAccess();
   if (!access.admin) return NextResponse.json({ message: "The admin session has expired." }, { status: 401 });
-  const desk = await loadDesk();
+  const desk = visibleDesk(await loadDesk(), access.permissions);
   return NextResponse.json({ desk, access });
+}
+
+function visibleDesk(desk: DeskData, allowed: string[]) {
+  return {
+    ...desk,
+    staff: allowed.includes("roles") ? desk.staff : [],
+    audit: allowed.includes("audit") ? desk.audit : [],
+    broadcasts: allowed.includes("broadcasts") ? desk.broadcasts : [],
+    reports: allowed.includes("reports") ? desk.reports : [],
+    tickets: allowed.includes("support") ? desk.tickets : [],
+  };
 }
 
 export async function POST(request: Request) {
@@ -95,6 +107,7 @@ export async function POST(request: Request) {
   }
 
   if (action === "staff") {
+    if (!access.super) return NextResponse.json({ message: "Only a super admin can change roles." }, { status: 403 });
     const message = await saveStaff({
       email: String(body?.email ?? ""),
       fullName: String(body?.fullName ?? ""),
@@ -102,7 +115,7 @@ export async function POST(request: Request) {
       title: String(body?.title ?? ""),
       department: String(body?.department ?? ""),
       phone: String(body?.phone ?? ""),
-    }, access.email);
+    }, access);
     if (message) return NextResponse.json({ message }, { status: 400 });
     await writeAudit({ admin: access.email || "super-admin", action: "save-admin", target: String(body?.email ?? ""), ip, status: "ok" });
     return NextResponse.json({ message: `Admin saved with ${grantsFor(String(body?.role)).length} permissions. They sign in with their existing SettlingIN password.` });
@@ -112,6 +125,8 @@ export async function POST(request: Request) {
     if (!access.super) return NextResponse.json({ message: "Only the super admin can change an admin account." }, { status: 403 });
     const email = String(body?.email ?? "").trim().toLowerCase();
     const status = String(body?.status ?? "");
+    if (isPlatformAdminEmail(email)) return NextResponse.json({ message: "The owner account stays Super Admin." }, { status: 400 });
+    if (email === access.email) return NextResponse.json({ message: "You cannot change your own admin role." }, { status: 400 });
     if (status === "deleted") {
       const { error } = await admin.from("admin_staff").delete().eq("email", email);
       await writeAudit({ admin: access.email, action: "delete-admin", target: email, ip, status: error ? "blocked" : "ok" });

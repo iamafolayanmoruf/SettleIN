@@ -9,10 +9,12 @@ export function LiveAccounts({
   kind,
   connected,
   accounts,
+  assignRoles = false,
 }: {
   kind: "user" | "partner";
   connected: boolean;
   accounts: AccountSummary[];
+  assignRoles?: boolean;
 }) {
   const [rows, setRows] = useState(accounts);
   const [label, setLabel] = useState<string | undefined>(connected ? undefined : "Loading accounts…");
@@ -46,7 +48,7 @@ export function LiveAccounts({
   }, [kind]);
 
   const visible = kind === "partner" ? rows.filter((account) => account.accountType === "partner") : rows.filter((account) => account.accountType !== "partner");
-  return <AccountTable kind={kind} connected={visible.length > 0 || !label} accounts={visible} statusLabel={label} />;
+  return <AccountTable kind={kind} connected={visible.length > 0 || !label} accounts={visible} statusLabel={label} assignRoles={assignRoles} />;
 }
 
 function asRows(data: unknown) {
@@ -93,5 +95,7 @@ function fromDirectory(row: Record<string, unknown>): AccountSummary {
     featured: row.featured === true,
     hidden: row.hidden_from_search === true,
     earningsPence: 0,
+    adminRole: text(row, "admin_role"),
+    adminStatus: text(row, "admin_status"),
   };
 }

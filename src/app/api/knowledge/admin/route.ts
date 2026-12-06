@@ -1,7 +1,7 @@
 import { audiences, categoryIds } from "@/lib/knowledge/types";
 import { eventSummary, listGuides, saveGuide } from "@/lib/knowledge/repository";
 import type { Guide } from "@/lib/knowledge/types";
-import { isAdmin } from "@/lib/pickup/admin-auth";
+import { requirePermission } from "@/lib/admin/permissions";
 import { z } from "zod";
 
 const guideSchema = z.object({
@@ -58,13 +58,15 @@ const guideSchema = z.object({
 });
 
 export async function GET() {
-  if (!(await isAdmin())) return Response.json({ message: "The knowledge desk is locked." }, { status: 401 });
+  const gate = await requirePermission("articles");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const [guides, analytics] = await Promise.all([listGuides(true), eventSummary()]);
   return Response.json({ guides, analytics });
 }
 
 export async function DELETE(request: Request) {
-  if (!(await isAdmin())) return Response.json({ message: "The knowledge desk is locked." }, { status: 401 });
+  const gate = await requirePermission("articles");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const body = await request.json().catch(() => null) as { slug?: string } | null;
   if (!body?.slug) return Response.json({ message: "Choose a guide." }, { status: 400 });
   const guides = await listGuides(true);
@@ -75,7 +77,8 @@ export async function DELETE(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  if (!(await isAdmin())) return Response.json({ message: "The knowledge desk is locked." }, { status: 401 });
+  const gate = await requirePermission("articles");
+  if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const parsed = guideSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ message: "Check the title, the category, and that each section has a paragraph." }, { status: 400 });
   const guide = { ...parsed.data, updated: parsed.data.updated || new Date().toISOString().slice(0, 10) } as Guide;

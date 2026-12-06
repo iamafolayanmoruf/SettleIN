@@ -109,9 +109,11 @@ export async function finishAuthCallback(request: Request) {
     if (sent.sent) await supabase.auth.updateUser({ data: { welcome_sent: true } });
   }
   const requested = social ? null : accountType === "individual" ? safeReturnPath(text("return_to")) : null;
-  const next = isPlatformAdminEmail(user.email) ? "/admin" : social ? "/dashboard" : (requested ?? (ready ? "/dashboard" : "/get-started"));
+  const staff = user.email ? await supabase.from("admin_staff").select("status").eq("email", user.email.trim().toLowerCase()).maybeSingle() : { data: null };
+  const dashboardAdmin = isPlatformAdminEmail(user.email) || staff.data?.status === "active";
+  const next = dashboardAdmin ? "/admin" : social ? "/dashboard" : (requested ?? (ready ? "/dashboard" : "/get-started"));
   const redirect = redirectTo(next);
-  return isPlatformAdminEmail(user.email) ? grantAdminSession(redirect) : redirect;
+  return dashboardAdmin ? grantAdminSession(redirect) : redirect;
 }
 
 function googleIntent(request: Request): "login" | "signup" {

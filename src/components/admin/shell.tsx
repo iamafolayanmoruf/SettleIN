@@ -128,11 +128,14 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
 
   const nav = (
     <nav aria-label="Admin" className="grid gap-5">
-      {groups.map((group) => (
+      {groups.map((group) => {
+        const items = group.items.filter((item) => canPath(item.href, permissions));
+        if (items.length === 0) return null;
+        return (
         <div key={group.title}>
           <p className="px-3 text-[11px] font-semibold tracking-wide text-muted uppercase">{group.title}</p>
           <ul className="mt-1 grid gap-0.5">
-            {group.items.filter((item) => canPath(item.href, permissions)).map((item) => {
+            {items.map((item) => {
               const active = item.href === "/admin" ? pathname === "/admin" : pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
                 <li key={item.href}>
@@ -145,7 +148,8 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
             })}
           </ul>
         </div>
-      ))}
+        );
+      })}
     </nav>
   );
 
