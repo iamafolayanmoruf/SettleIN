@@ -47,6 +47,10 @@ export const roles = [
   { id: "readonly", label: "Read-Only Admin" },
 ] as const;
 
+export function roleTitle(role: string) {
+  return roles.find((item) => item.id === role)?.label ?? role;
+}
+
 const grants: Record<string, Permission[]> = {
   super: [...permissions],
   operations: ["users", "partners", "verification", "bookings", "support", "reports"],

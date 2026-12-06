@@ -5,7 +5,8 @@ import { useMemo, useState } from "react";
 import type { AccountSummary } from "@/lib/admin/accounts";
 import { adminWhen, initials, pounds } from "@/lib/admin/format";
 import { partnerCategories } from "@/lib/partner/model";
-import { AdminRoleSelect, roleTitle } from "./role-select";
+import { roleTitle } from "@/lib/admin/rbac";
+import { AdminRoleSelect } from "./role-select";
 
 type Kind = "user" | "partner";
 

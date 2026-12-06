@@ -3,13 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { isPlatformAdminEmail } from "@/lib/admin/access";
-import { grantsFor, permissionLabels, roles, type Permission } from "@/lib/admin/rbac";
+import { grantsFor, permissionLabels, roleTitle, roles, type Permission } from "@/lib/admin/rbac";
 
 const field = "min-h-10 rounded-2xl border border-border bg-background px-3 text-sm font-normal";
-
-export function roleTitle(role: string) {
-  return roles.find((item) => item.id === role)?.label ?? role;
-}
 
 export function AdminRoleSelect({
   email,

@@ -4,7 +4,8 @@ import { adminDay, adminWhen, initials, pounds } from "@/lib/admin/format";
 import { monthSeries } from "@/lib/admin/snapshot";
 import { Bars, DataTable, Empty, Panel, Stat } from "./ui";
 import { AccountControls, DocumentForm, DocumentReview, ExportAccount, MessageList, NoteEditor, NoteForm, RequestDocument } from "./account-controls";
-import { RoleAccessCard, roleTitle } from "./role-select";
+import { roleTitle } from "@/lib/admin/rbac";
+import { RoleAccessCard } from "./role-select";
 
 const userTabs = ["overview", "activity", "requests", "ai", "payments", "support", "files", "notes", "timeline", "actions"];
 const partnerTabs = ["overview", "business", "verification", "services", "bookings", "earnings", "reviews", "messages", "performance", "activity", "files", "notes", "timeline", "actions"];
