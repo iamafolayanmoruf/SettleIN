@@ -1,5 +1,6 @@
 import { clientIp, writeAudit } from "@/lib/admin/audit";
 import { requirePermission } from "@/lib/admin/permissions";
+import { passwordResetRedirect } from "@/lib/auth/public-url";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
     return Response.json({ message: status === "suspended" ? "Account suspended." : "Account activated." });
   }
   if (action === "reset-password") {
-    const { error } = await admin.auth.resetPasswordForEmail(email);
+    const { error } = await admin.auth.resetPasswordForEmail(email, { redirectTo: passwordResetRedirect() });
     await writeAudit({ admin: "super-admin", action, target: email, ip, status: error ? "blocked" : "ok" });
     if (error) return Response.json({ message: "The reset email could not be sent." }, { status: 500 });
     return Response.json({ message: "A password reset email was requested. The link is not shown here." });

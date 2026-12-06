@@ -2,6 +2,7 @@ import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { sendPartnerMail } from "@/lib/partner/mail";
 import { clientIp, writeAudit } from "@/lib/admin/audit";
 import { requirePermission } from "@/lib/admin/permissions";
+import { passwordResetRedirect } from "@/lib/auth/public-url";
 import { createSupabaseServer, createServiceClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
@@ -122,7 +123,7 @@ export async function POST(request: Request) {
 
   if (action === "reset-password") {
     if (!email) return NextResponse.json({ message: "This account has no email address." }, { status: 400 });
-    const { error } = await db.auth.resetPasswordForEmail(email);
+    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: passwordResetRedirect() });
     await audit("reset-password", "", "reset email requested", error ? "blocked" : "ok");
     if (error) return NextResponse.json({ message: "The reset email could not be sent." }, { status: 500 });
     return NextResponse.json({ message: "A password reset email was requested. The link is not shown here." });

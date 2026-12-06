@@ -16,6 +16,7 @@ export function SignInForm() {
   const search = useSearchParams();
   const next = safeReturnPath(search.get("next")) || "/dashboard";
   const justConfirmed = search.get("confirmed") === "1";
+  const justReset = search.get("reset") === "1";
   const justDeleted = search.get("deleted") === "1";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -74,6 +75,7 @@ export function SignInForm() {
       <h2 className="font-heading text-3xl font-semibold tracking-[-0.04em]">Welcome back</h2>
       <p className="mt-2 text-sm leading-6 text-muted">Sign in to continue your settlement plan.</p>
       {justConfirmed ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Your email is confirmed and your account is approved. Sign in with your email and password.</p> : null}
+      {justReset ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Your password is updated. Sign in with your email and the new password.</p> : null}
       {search.get("error") === "google" ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Google sign-in did not finish. Click Google again on this page.</p> : null}
       {search.get("error") && search.get("error") !== "google" ? <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm leading-6 text-danger">{search.get("error")}</p> : null}
       {justDeleted ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Your account has been deleted, along with the profile, documents, and requests stored for it.</p> : null}

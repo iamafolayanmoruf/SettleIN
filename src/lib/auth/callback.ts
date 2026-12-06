@@ -53,7 +53,10 @@ export async function finishAuthCallback(request: Request) {
     }
   } else if (tokenHash && type && otpTypes.includes(type as EmailOtpType)) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as EmailOtpType });
-    if (error) return redirectTo(`/verify-email?error=${encodeURIComponent(error.message)}`);
+    if (error) {
+      const target = type === "recovery" ? "/forgot-password" : "/verify-email";
+      return redirectTo(`${target}?error=${encodeURIComponent(error.message)}`);
+    }
   } else {
     const providerError = url.searchParams.get("error_description") || url.searchParams.get("error");
     if (providerError) return redirectTo(`/login?error=${encodeURIComponent(providerError)}`);

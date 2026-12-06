@@ -2,6 +2,7 @@ import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { clientIp, writeAudit } from "@/lib/admin/audit";
 import { loadDesk, openReport, saveStaff, type DeskData } from "@/lib/admin/desk";
 import { adminAccess, grantsFor, roles } from "@/lib/admin/permissions";
+import { passwordResetRedirect } from "@/lib/auth/public-url";
 import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
@@ -142,7 +143,7 @@ export async function POST(request: Request) {
   if (action === "reset-admin") {
     if (!access.super) return NextResponse.json({ message: "Only the super admin can reset an admin password." }, { status: 403 });
     const email = String(body?.email ?? "").trim().toLowerCase();
-    const { error } = await admin.auth.resetPasswordForEmail(email);
+    const { error } = await admin.auth.resetPasswordForEmail(email, { redirectTo: passwordResetRedirect() });
     await writeAudit({ admin: access.email, action: "reset-admin-password", target: email, ip, status: error ? "blocked" : "ok" });
     if (error) return NextResponse.json({ message: "The reset email could not be sent." }, { status: 500 });
     return NextResponse.json({ message: "Password reset email requested. The link is not shown here." });

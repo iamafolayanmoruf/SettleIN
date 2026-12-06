@@ -71,7 +71,7 @@ export async function updateSession(request: NextRequest) {
   if (verified && partnerLocked && path.startsWith("/dashboard")) return redirectTo("/partner/onboarding");
   if (verified && accountType === "partner" && !partnerLocked && path.startsWith("/partner/onboarding")) return redirectTo("/dashboard");
   if (isAuthPage && user) {
-    if (path === "/login" && (request.nextUrl.searchParams.get("confirmed") === "1" || request.nextUrl.searchParams.get("deleted") === "1")) return response;
+    if (path === "/login" && ["confirmed", "deleted", "reset"].some((key) => request.nextUrl.searchParams.get(key) === "1")) return response;
     if (!verified) {
       const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
       return redirectTo("/verify-email", requested ? `?next=${encodeURIComponent(requested)}` : "");

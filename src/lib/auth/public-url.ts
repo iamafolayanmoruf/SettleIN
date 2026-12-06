@@ -10,3 +10,7 @@ export function publicOrigin() {
 export function authCallbackUrl() {
   return `${liveSite}/auth/callback`;
 }
+
+export function passwordResetRedirect() {
+  return `${authCallbackUrl()}?next=/reset-password`;
+}

@@ -1,4 +1,4 @@
-import { authCallbackUrl } from "./public-url";
+import { authCallbackUrl, passwordResetRedirect } from "./public-url";
 import { findCountry } from "./countries";
 import { safeReturnPath } from "./return-path";
 import type { RegisterInput } from "./schema";
@@ -186,11 +186,18 @@ export async function signOut() {
   await fetch("/api/pickup/admin/session", { method: "DELETE" }).catch(() => undefined);
 }
 
+export async function hasSignedInSession() {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+  const { data } = await supabase.auth.getUser();
+  return Boolean(data.user);
+}
+
 export async function sendPasswordReset(emailInput: string): Promise<AuthResult> {
   const supabase = getSupabase();
   if (!supabase || !isSupabaseConfigured()) return { ok: false, message: missing };
   const email = emailInput.trim().toLowerCase();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${callbackUrl()}?next=/reset-password` });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: passwordResetRedirect() });
   if (error) return { ok: false, message: error.message };
   return { ok: true };
 }

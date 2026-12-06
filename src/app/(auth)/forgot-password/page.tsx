@@ -2,16 +2,26 @@
 
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { AuthShell } from "@/components/auth/shell";
 import { Button } from "@/components/ui/button";
 import { sendPasswordReset } from "@/lib/auth/client";
 
 export default function ForgotPasswordPage() {
+  return (
+    <Suspense>
+      <ForgotPasswordForm />
+    </Suspense>
+  );
+}
+
+function ForgotPasswordForm() {
+  const search = useSearchParams();
   const [email, setEmail] = useState("");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(search.get("error") ?? "");
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
