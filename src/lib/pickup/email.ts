@@ -1,3 +1,4 @@
+import { sendSettlingInMail } from "@/lib/mail/send";
 import { formatPence } from "./money";
 import type { PickupBooking } from "./types";
 
@@ -31,7 +32,7 @@ export function bookingEmail(booking: PickupBooking) {
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-family:Arial,sans-serif;font-size:14px;">
               ${rows.map(([label, value]) => `<tr><td style="padding:8px 0;color:#516175;">${label}</td><td style="padding:8px 0;text-align:right;font-weight:700;">${escapeHtml(value)}</td></tr>`).join("")}
             </table>
-            <p style="margin:24px 0 0;font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#516175;">Questions before you fly? Write to <a href="mailto:hello@settlingin.uk" style="color:#0b63f3;">hello@settlingin.uk</a> or visit the help centre. If you are already in the UK and need urgent help, use 999 or 111.</p>
+            <p style="margin:24px 0 0;font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#516175;">This is a booking email from SettlingIN, not a newsletter. Questions before you fly? Write to <a href="mailto:hello@settlingin.uk" style="color:#0b63f3;">hello@settlingin.uk</a> or visit the help centre. If you are already in the UK and need urgent help, use 999 or 111.</p>
           </td></tr>
         </table>
       </td></tr>
@@ -43,19 +44,20 @@ export function bookingEmail(booking: PickupBooking) {
 
 export async function sendBookingEmail(booking: PickupBooking) {
   const message = bookingEmail(booking);
-  const key = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.PICKUP_FROM_EMAIL?.trim() || "SettlingIN <bookings@settlingin.uk>";
-  if (key) {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: message.to, subject: message.subject, html: message.html }),
-    });
-    if (response.ok) {
-      return { sentAt: new Date().toISOString(), provider: "resend" as const, to: message.to, subject: message.subject, html: message.html };
-    }
-  }
-  return { sentAt: new Date().toISOString(), provider: "preview" as const, to: message.to, subject: message.subject, html: message.html };
+  const name = `${booking.passenger.firstName} ${booking.passenger.lastName}`.trim();
+  const sent = await sendSettlingInMail({
+    to: message.to,
+    subject: message.subject,
+    html: message.html,
+    text: `Hello ${name}, your SettlingIN airport pickup is booked. Reference ${booking.reference}. Amount paid ${formatPence(booking.totalPence)}. This is a booking email, not a newsletter.`,
+  });
+  return {
+    sentAt: new Date().toISOString(),
+    provider: sent.sent ? "resend" as const : "preview" as const,
+    to: message.to,
+    subject: message.subject,
+    html: message.html,
+  };
 }
 
 function escapeHtml(value: string) {

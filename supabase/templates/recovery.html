@@ -13,11 +13,11 @@
             <tr>
               <td style="padding:36px 32px 28px;font-family:Georgia,serif;color:#10233a;">
                 <h1 style="margin:0 0 12px;font-size:32px;line-height:1.15;font-weight:700;">Reset your password</h1>
-                <p style="margin:0 0 24px;font-family:Arial,sans-serif;font-size:16px;line-height:1.7;color:#516175;">Someone asked to reset the password for {{ .Email }}. Choose a new one, then sign in with that password.</p>
+                <p style="margin:0 0 24px;font-family:Arial,sans-serif;font-size:16px;line-height:1.7;color:#516175;">Someone asked to reset the password for {{ .Email }}. This is an account email from SettlingIN. Choose a new password, confirm it, then sign in.</p>
                 <p style="margin:0 0 28px;">
-                  <a href="https://settle-in-pi.vercel.app/auth/callback?token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;background:#0b63f3;color:#ffffff;font-family:Arial,sans-serif;font-size:16px;font-weight:700;text-decoration:none;border-radius:999px;padding:16px 28px;">Reset my password</a>
+                  <a href="https://settle-in-pi.vercel.app/reset-password?token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;background:#0b63f3;color:#ffffff;font-family:Arial,sans-serif;font-size:16px;font-weight:700;text-decoration:none;border-radius:999px;padding:16px 28px;">Reset my password</a>
                 </p>
-                <p style="margin:0;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#516175;">If the button does not open, copy this link into your browser:<br><a href="https://settle-in-pi.vercel.app/auth/callback?token_hash={{ .TokenHash }}&amp;type=recovery" style="color:#0b63f3;word-break:break-all;">https://settle-in-pi.vercel.app/auth/callback?token_hash={{ .TokenHash }}&amp;type=recovery</a></p>
+                <p style="margin:0;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#516175;">If the button does not open, copy this link into your browser:<br><a href="https://settle-in-pi.vercel.app/reset-password?token_hash={{ .TokenHash }}&amp;type=recovery" style="color:#0b63f3;word-break:break-all;">https://settle-in-pi.vercel.app/reset-password?token_hash={{ .TokenHash }}&amp;type=recovery</a></p>
               </td>
             </tr>
             <tr>

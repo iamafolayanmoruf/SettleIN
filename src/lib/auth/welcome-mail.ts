@@ -1,3 +1,5 @@
+import { sendSettlingInMail } from "@/lib/mail/send";
+
 export function welcomeEmail(input: { name: string; email: string }) {
   const name = input.name.trim() || "there";
   const dashboard = "https://settle-in-pi.vercel.app/dashboard";
@@ -25,16 +27,14 @@ export function welcomeEmail(input: { name: string; email: string }) {
 
 export async function sendWelcomeEmail(input: { name: string; email: string }) {
   const message = welcomeEmail(input);
-  const key = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.PICKUP_FROM_EMAIL?.trim() || "SettlingIN <hello@settlingin.uk>";
-  if (!key || !message.to) return { sent: false as const };
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: message.to, subject: message.subject, html: message.html }),
-    signal: AbortSignal.timeout(8000),
-  }).catch(() => null);
-  return { sent: Boolean(response?.ok) };
+  const name = input.name.trim() || "there";
+  const sent = await sendSettlingInMail({
+    to: message.to,
+    subject: message.subject,
+    html: message.html,
+    text: `Hello ${name}, your SettlingIN account is ready. This is an account email, not a newsletter. Open your dashboard: https://settle-in-pi.vercel.app/dashboard`,
+  });
+  return { sent: sent.sent };
 }
 
 function escapeHtml(value: string) {

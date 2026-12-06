@@ -15,6 +15,16 @@ export async function finishAuthCallback(request: Request) {
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type");
+  if (type === "recovery" || url.searchParams.get("next") === "/reset-password") {
+    if (!tokenHash && !code) {
+      return NextResponse.redirect(`${origin}/forgot-password?error=${encodeURIComponent("That reset link is missing its code. Request a new one.")}`);
+    }
+    const reset = new URL(`${origin}/reset-password`);
+    if (tokenHash) reset.searchParams.set("token_hash", tokenHash);
+    if (code) reset.searchParams.set("code", code);
+    reset.searchParams.set("type", "recovery");
+    return NextResponse.redirect(reset);
+  }
   const cookieStore = await cookies();
   const pending: { name: string; value: string; options: CookieOptions }[] = [];
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -74,9 +84,6 @@ export async function finishAuthCallback(request: Request) {
     await supabase.rpc("rollback_new_google_account");
     await supabase.auth.signOut();
     return redirectTo("/create-account?notice=google");
-  }
-  if (type === "recovery" || url.searchParams.get("next") === "/reset-password") {
-    return redirectTo("/reset-password");
   }
   if (!user.email_confirmed_at && !social) return redirectTo("/verify-email");
 

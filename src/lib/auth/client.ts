@@ -203,10 +203,32 @@ export async function sendPasswordReset(emailInput: string): Promise<AuthResult>
 }
 
 export async function updatePassword(nextPassword: string): Promise<AuthResult> {
-  if (nextPassword.length < 8) return { ok: false, message: "Use at least 8 characters." };
+  return completePasswordReset({ password: nextPassword });
+}
+
+const expiredReset = "This reset link has expired or was already used. Request a new one.";
+
+export async function completePasswordReset(input: { password: string; tokenHash?: string | null; code?: string | null }): Promise<AuthResult> {
+  if (input.password.length < 8) return { ok: false, message: "Use at least 8 characters." };
   const supabase = getSupabase();
   if (!supabase || !isSupabaseConfigured()) return { ok: false, message: missing };
-  const { error } = await supabase.auth.updateUser({ password: nextPassword });
+  if (input.tokenHash) {
+    const { error } = await supabase.auth.verifyOtp({ token_hash: input.tokenHash, type: "recovery" });
+    if (error) {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) return { ok: false, message: expiredReset };
+    }
+  } else if (input.code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(input.code);
+    if (error) {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) return { ok: false, message: expiredReset };
+    }
+  } else {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) return { ok: false, message: expiredReset };
+  }
+  const { error } = await supabase.auth.updateUser({ password: input.password });
   if (error) return { ok: false, message: error.message };
   return { ok: true };
 }

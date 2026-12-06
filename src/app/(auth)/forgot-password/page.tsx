@@ -34,7 +34,7 @@ function ForgotPasswordForm() {
       setError(result.message);
       return;
     }
-    setMessage("If that account exists, a reset link is on its way. Open it on this device.");
+    setMessage("If that account exists, a reset link is on its way. Open the email, choose a new password, and confirm it.");
   }
 
   return (

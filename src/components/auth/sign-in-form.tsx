@@ -27,7 +27,7 @@ export function SignInForm() {
 
   useEffect(() => {
     rememberReturnPath(search.get("next"));
-    if (justConfirmed || justDeleted) {
+    if (justConfirmed || justDeleted || justReset) {
       void signOut();
       return;
     }
@@ -40,7 +40,7 @@ export function SignInForm() {
       }
       router.replace(next);
     });
-  }, [justConfirmed, justDeleted, next, router, search]);
+  }, [justConfirmed, justDeleted, justReset, next, router, search]);
 
   const parsed = signInSchema.safeParse({ email, password });
   const errors = parsed.success ? {} : fieldErrors(parsed.error);

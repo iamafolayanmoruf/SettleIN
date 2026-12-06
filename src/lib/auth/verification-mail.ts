@@ -1,3 +1,5 @@
+import { sendSettlingInMail } from "@/lib/mail/send";
+
 export function verificationEmail(input: { name: string; email: string; href: string }) {
   const name = input.name.trim() || "there";
   const subject = "Confirm your SettlingIN email";
@@ -25,16 +27,14 @@ export function verificationEmail(input: { name: string; email: string; href: st
 
 export async function sendVerificationEmail(input: { name: string; email: string; href: string }) {
   const message = verificationEmail(input);
-  const key = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.PICKUP_FROM_EMAIL?.trim() || "SettlingIN <hello@settlingin.uk>";
-  if (key) {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: message.to, subject: message.subject, html: message.html }),
-    });
-    if (response.ok) return { provider: "resend" as const, ...message };
-  }
+  const name = input.name.trim() || "there";
+  const sent = await sendSettlingInMail({
+    to: message.to,
+    subject: message.subject,
+    html: message.html,
+    text: `Hello ${name}, confirm ${input.email} for SettlingIN. This is an account email, not a newsletter. Open: ${input.href}`,
+  });
+  if (sent.sent) return { provider: "resend" as const, ...message };
   return { provider: "preview" as const, ...message };
 }
 
