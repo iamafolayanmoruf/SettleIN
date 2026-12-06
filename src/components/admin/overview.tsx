@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { inMonth, money, monthSeries, type AdminSnapshot } from "@/lib/admin/snapshot";
-import { RequestDesk } from "./request-desk";
 import { Bars, Panel, Stat } from "./ui";
 
 export function AdminOverview({ snapshot }: { snapshot: AdminSnapshot }) {
@@ -40,7 +39,6 @@ export function AdminOverview({ snapshot }: { snapshot: AdminSnapshot }) {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Live counts from accounts, requests, and paid airport pickups. Empty cards stay empty until that record exists.</p>
       </header>
       {!snapshot.accountsConnected ? <p className="rounded-2xl border border-border bg-lavender px-4 py-3 text-sm leading-6">Account totals need the Supabase service role on the server. Requests saved on this server are still shown.</p> : null}
-      <RequestDesk title="Customer requests" initial={snapshot.serviceRequests} hint={snapshot.serviceRequestMessage} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Total users" value={String(users.length)} hint={snapshot.accountsConnected ? "Individual accounts" : "Service role not connected"} />
         <Stat label="Active users" value={String(users.filter((user) => user.status === "active").length)} />
