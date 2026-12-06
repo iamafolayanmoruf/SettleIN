@@ -1,4 +1,4 @@
-export type ServiceKind = "accommodation" | "pickup" | "job" | "assistance" | "driving";
+export type ServiceKind = "accommodation" | "pickup" | "job" | "assistance" | "driving" | "support";
 
 export type RequestMessage = {
   id: string;
@@ -35,6 +35,7 @@ export function continueHref(kind: ServiceKind) {
   if (kind === "pickup") return "/airport-pickup";
   if (kind === "job") return "/recruitment";
   if (kind === "driving") return "/driving-lessons";
+  if (kind === "support") return "/dashboard/support";
   return "/assistance";
 }
 
@@ -43,5 +44,6 @@ export function requestKindLabel(kind: ServiceKind) {
   if (kind === "pickup") return "Airport pickup";
   if (kind === "job") return "Job request";
   if (kind === "driving") return "Driving lesson";
+  if (kind === "support") return "Support";
   return "Personal assistance";
 }

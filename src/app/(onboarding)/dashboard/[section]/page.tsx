@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SectionScreen } from "@/components/dashboard/section-screen";
 
-const sections = ["bookings", "checklist", "services", "assistant", "notifications", "profile", "settings", "requests", "earnings", "calendar", "reviews", "verification", "payouts", "accommodation", "career"];
+const sections = ["bookings", "checklist", "services", "assistant", "support", "notifications", "profile", "settings", "requests", "earnings", "calendar", "reviews", "verification", "payouts", "accommodation", "career"];
 
 export const metadata: Metadata = {
   title: "Dashboard",

@@ -11,6 +11,7 @@ const titles: Record<ServiceKind, string> = {
   job: "Job support",
   assistance: "Personal assistance",
   driving: "Driving lessons",
+  support: "Support",
 };
 
 const desks: Record<ServiceKind, string> = {
@@ -19,6 +20,7 @@ const desks: Record<ServiceKind, string> = {
   job: "/admin/jobs",
   assistance: "/admin/assistance",
   driving: "/admin/driving",
+  support: "/admin/support-team",
 };
 
 type MessageRow = {
@@ -87,7 +89,7 @@ export function fromServiceRow(row: Row): ServiceRequest {
   };
 }
 
-export async function recordServiceRequest(input: { id: string; userId: string; email: string; kind: ServiceKind; summary: string }) {
+export async function recordServiceRequest(input: { id: string; userId: string; email: string; fullName?: string; kind: ServiceKind; summary: string; title?: string }) {
   const supabase = await createSupabaseServer();
   if (!supabase) return { ok: false as const, message: "The request could not be stored." };
   const { data: auth } = await supabase.auth.getUser();
@@ -97,8 +99,9 @@ export async function recordServiceRequest(input: { id: string; userId: string; 
     id: input.id,
     user_id: input.userId,
     email: input.email.toLowerCase(),
+    full_name: (input.fullName ?? "").slice(0, 160),
     kind: input.kind,
-    title,
+    title: (input.title || title).slice(0, 120),
     summary: input.summary.slice(0, 500),
     status: "submitted",
   });

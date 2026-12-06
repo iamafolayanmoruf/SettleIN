@@ -34,6 +34,7 @@ export function AdminSection({
   if (section === "jobs") return <RequestDesk kind="job" title="Job Request" initial={snapshot.serviceRequests.filter((item) => item.kind === "job" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage} />;
   if (section === "driving") return <RequestDesk kind="driving" title="Driving lessons" initial={snapshot.serviceRequests.filter((item) => item.kind === "driving" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage} />;
   if (section === "assistance") return <RequestDesk kind="assistance" title="Personal assistance" initial={snapshot.serviceRequests.filter((item) => item.kind === "assistance" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage} />;
+  if (section === "support-team") return <RequestDesk kind="support" title="Support team" initial={snapshot.serviceRequests.filter((item) => item.kind === "support" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage} />;
   if (section === "guides") return <Guides snapshot={snapshot} />;
   if (section === "assistant") return <Assistant snapshot={snapshot} settings={settings} />;
   if (section === "messages") return <AdminDesk view="messages" superAdmin={superAdmin} />;

@@ -6,6 +6,7 @@ import type { AccountProfile } from "@/lib/auth/types";
 import { MyAccommodationRequests } from "@/components/accommodation/my-requests";
 import { MyServiceRequests } from "@/components/requests/mine";
 import { MyCareer } from "@/components/recruitment/my-career";
+import { SupportTickets } from "@/components/support/ticket-form";
 import { DashboardGate } from "./gate";
 import {
   AssistantView,
@@ -23,7 +24,7 @@ import {
   VerificationView,
 } from "./views";
 
-const individualOnly = new Set(["bookings", "checklist", "services", "assistant", "accommodation", "career"]);
+const individualOnly = new Set(["bookings", "checklist", "services", "assistant", "accommodation", "career", "support"]);
 const partnerOnly = new Set(["requests", "earnings", "calendar", "reviews", "verification", "payouts"]);
 
 export function SectionScreen({ section }: { section: string }) {
@@ -67,6 +68,8 @@ function SectionBody({ section, account }: { section: string; account: AccountPr
       return <ServicesView />;
     case "assistant":
       return <AssistantView account={account} />;
+    case "support":
+      return <SupportTickets account={account} />;
     case "notifications":
       return <NotificationsView account={account} />;
     case "profile":

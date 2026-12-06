@@ -7,7 +7,7 @@ import { loadSnapshot } from "@/lib/admin/snapshot";
 
 export const dynamic = "force-dynamic";
 
-const sections = new Set(["users", "partners", "verification", "bookings", "jobs", "driving", "assistance", "guides", "assistant", "messages", "notifications", "reviews", "payments", "analytics", "reports", "support", "settings", "roles", "audit", "profile", "search"]);
+const sections = new Set(["users", "partners", "verification", "bookings", "jobs", "driving", "assistance", "support-team", "guides", "assistant", "messages", "notifications", "reviews", "payments", "analytics", "reports", "support", "settings", "roles", "audit", "profile", "search"]);
 
 export default async function AdminSectionPage({ params, searchParams }: { params: Promise<{ section: string }>; searchParams: Promise<{ q?: string }> }) {
   const { section } = await params;

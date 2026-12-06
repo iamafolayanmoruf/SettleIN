@@ -68,7 +68,7 @@ export function MyServiceRequests({ kind }: { kind?: ServiceKind }) {
           return (
             <li key={item.id} className="rounded-[1.5rem] border border-border bg-surface p-5">
               <button type="button" className="w-full text-left" onClick={() => setOpenId(open ? "" : item.id)}>
-                <p className="text-sm font-semibold text-primary">{requestKindLabel(item.kind)}{item.status === "closed" ? " · Ended" : ""}</p>
+                <p className="text-sm font-semibold text-primary">{item.kind === "support" ? item.title : requestKindLabel(item.kind)}{item.status === "closed" ? " · Ended" : ""}</p>
                 <p className="mt-1 text-sm text-muted">{item.summary}</p>
               </button>
               {open ? (
