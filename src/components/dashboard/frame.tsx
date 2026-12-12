@@ -2,24 +2,15 @@
 
 import {
   Bell,
-  Bookmark,
-  BookOpen,
   CalendarDays,
   CircleHelp,
-  FileText,
-  LifeBuoy,
   ClipboardList,
-  House,
   LayoutDashboard,
   LogOut,
   Menu,
-  MessageSquare,
-  Search,
   Settings,
-  Sparkles,
   Star,
   UserRound,
-  Users,
   Wallet,
   X,
   type LucideIcon,
@@ -38,18 +29,18 @@ import { cn } from "@/lib/utils";
 
 type Item = { href: string; label: string; icon: LucideIcon };
 
-const individualNav: Item[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/dashboard/bookings", label: "My Requests", icon: ClipboardList },
-  { href: "/knowledge", label: "Knowledge Centre", icon: BookOpen },
-  { href: "/dashboard/assistant", label: "SettlingAI", icon: Sparkles },
-  { href: "/dashboard/support", label: "Messages", icon: MessageSquare },
-  { href: "/dashboard/career", label: "Saved Items", icon: Bookmark },
-  { href: "/blog", label: "Community", icon: Users },
-  { href: "/dashboard/profile", label: "My Documents", icon: FileText },
-  { href: "/dashboard/bookings", label: "Appointments", icon: CalendarDays },
-  { href: "/dashboard/support", label: "Support Centre", icon: LifeBuoy },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
+const memberNav: { href: string; label: string; icon: string }[] = [
+  { href: "/dashboard", label: "Dashboard", icon: "/dashboard/icons/d4c00df4275a6676.svg" },
+  { href: "/dashboard/bookings", label: "My Requests", icon: "/dashboard/icons/aea24a6928eef684.svg" },
+  { href: "/knowledge", label: "Knowledge Centre", icon: "/dashboard/icons/5fc0ebfd62db854d.svg" },
+  { href: "/dashboard/assistant", label: "SettlingAI", icon: "/dashboard/icons/02860081195e5cff.svg" },
+  { href: "/blog", label: "Community", icon: "/dashboard/icons/2de408b6937ddf4c.svg" },
+  { href: "/dashboard/support", label: "Messages", icon: "/dashboard/icons/ffc7bc4645e9c565.svg" },
+  { href: "/dashboard/career", label: "Saved Items", icon: "/dashboard/icons/462af97bc26a839e.svg" },
+  { href: "/dashboard/profile", label: "My Documents", icon: "/dashboard/icons/5fc0ebfd62db854d.svg" },
+  { href: "/dashboard/notifications", label: "Notifications", icon: "/dashboard/icons/e1a93200c41ff10d.svg" },
+  { href: "/help", label: "Help Centre", icon: "/dashboard/icons/afb9dc7dfd2d76d9.svg" },
+  { href: "/dashboard/settings", label: "Settings", icon: "/dashboard/icons/da6f8357d75fc1ec.svg" },
 ];
 
 const partnerNav: Item[] = [
@@ -69,7 +60,7 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
   const pathname = usePathname();
   const router = useRouter();
   const partner = account.accountType === "partner";
-  const items = partner ? partnerNav : individualNav;
+  const items = partnerNav;
   const [open, setOpen] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(account.avatarUrl);
   const [noticeOpen, setNoticeOpen] = useState(false);
@@ -232,76 +223,76 @@ function MemberShell({
   logout: () => void;
 }) {
   const name = [account.firstName, account.lastName].filter(Boolean).join(" ") || "Member";
+  const title = memberNav.find((item) => item.href === pathname)?.label || "Dashboard";
   return (
-    <div className="min-h-dvh bg-[#f4f7fb] text-[#1b2b41]">
-      <aside className={cn("fixed inset-y-0 left-0 z-40 flex w-[15.5rem] flex-col overflow-y-auto bg-[#0c1b33] px-3 py-4 text-white transition-transform lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
+    <div className="min-h-dvh bg-[#f8fafd] text-[#102443]">
+      <aside className={cn("fixed inset-y-0 left-0 z-40 flex w-56 flex-col overflow-y-auto border-r border-[#e6ecf3] bg-white px-3 py-6 transition-transform lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
         <div className="flex items-center justify-between px-2">
           <Link href="/dashboard" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10"><House className="h-4 w-4" /></span>
-            <span>
-              <span className="block text-base font-extrabold tracking-[-0.04em]">SettlingIN</span>
-              <span className="block text-[10px] text-white/60">Settle · Work · Thrive</span>
-            </span>
+            <span className="grid h-[34px] w-[34px] place-items-center rounded-[10px] bg-[#2463eb]"><img src="/dashboard/icons/bf60424061e7553a.svg" alt="" width={20} height={20} /></span>
+            <span className="text-[19px] font-bold tracking-[-0.03em]">SettlingIN</span>
           </Link>
           <button type="button" className="grid h-9 w-9 place-items-center rounded-full lg:hidden" aria-label="Close menu" onClick={() => setOpen(false)}><X className="h-4 w-4" /></button>
         </div>
-        <nav className="mt-6 grid gap-1 overflow-y-auto" aria-label="Dashboard">
-          {individualNav.map((item, index) => {
-            const active = pathname === item.href && individualNav.findIndex((entry) => entry.href === item.href) === index;
-            const badge = item.label === "Messages" ? unread : 0;
+        <p className="mt-6 px-3 text-[9px] font-bold tracking-wide text-[#9aaabd]">YOUR PERSONAL RELOCATION HUB</p>
+        <nav className="mt-3 grid gap-1" aria-label="Dashboard">
+          {memberNav.map((item, index) => {
+            const active = pathname === item.href && memberNav.findIndex((entry) => entry.href === item.href) === index;
             return (
-              <Link key={item.label} href={item.href} aria-current={active ? "page" : undefined} className={cn("flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium", active ? "bg-[#2f6bff] text-white" : "text-white/80 hover:bg-white/10")}>
-                <item.icon className="h-4 w-4" aria-hidden="true" />
-                <span className="flex-1">{item.label}</span>
-                {badge > 0 ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold">{badge}</span> : null}
+              <Link key={item.label} href={item.href} aria-current={active ? "page" : undefined} className={cn("flex h-10 items-center gap-3 rounded-[10px] px-3 text-[13px]", active ? "bg-[#eaf2ff] font-semibold text-[#2463eb]" : "font-medium text-[#53657c] hover:bg-[#f7f9fc]")}>
+                <img src={item.icon} alt="" width={18} height={18} />
+                {item.label}
               </Link>
             );
           })}
         </nav>
-        <div className="mt-auto overflow-hidden rounded-2xl bg-[#163056]">
-          <img src="/marketing/hero-arrivals.jpg" alt="" className="h-12 w-full object-cover" />
-          <div className="p-3">
-            <p className="text-sm font-semibold">You&apos;re not alone.</p>
-            <p className="text-sm text-white/70">We&apos;re here to help!</p>
-            <Link href="/dashboard/support" className="mt-3 inline-flex min-h-9 items-center rounded-full bg-white px-3 text-xs font-semibold text-[#0c1b33]">Contact Support</Link>
-          </div>
+        <div className="mt-auto rounded-[14px] bg-[#f1f6ff] p-4">
+          <p className="text-[13px] font-bold">Here when you need us</p>
+          <p className="mt-2 text-xs leading-5 text-[#6d7f96]">Questions about your move? We&apos;re happy to help.</p>
+          <Link href="/help" className="mt-4 inline-flex text-[11px] font-semibold text-[#2463eb]">Visit Help Centre →</Link>
         </div>
+        <button type="button" onClick={logout} className="mt-3 flex h-10 items-center gap-3 rounded-[10px] px-3 text-[13px] font-medium text-[#53657c] hover:bg-[#f7f9fc]">
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          Logout
+        </button>
       </aside>
       {open ? <button type="button" aria-label="Close menu" className="fixed inset-0 z-30 bg-[#10233a]/40 lg:hidden" onClick={() => setOpen(false)} /> : null}
-      <div className="lg:pl-[15.5rem]">
-        <header className="relative sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-[#e6edf5] bg-white/90 px-4 backdrop-blur md:px-6">
-          <button type="button" className="grid h-10 w-10 place-items-center rounded-full border border-[#e6edf5] lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu className="h-4 w-4" /></button>
-          <form action="/knowledge" className="relative min-w-0 flex-1" role="search">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8aa0b8]" />
+      <div className="lg:pl-56">
+        <header className="relative sticky top-0 z-20 flex h-[76px] items-center gap-3 border-b border-[#e6ecf3] bg-white px-4 md:px-6">
+          <button type="button" className="grid h-10 w-10 place-items-center rounded-[10px] border border-[#e6ecf3] lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu className="h-4 w-4" /></button>
+          <p className="text-sm font-semibold">{title}</p>
+          <form action="/knowledge" className="relative mx-auto hidden h-[42px] w-[254px] md:block" role="search">
+            <img src="/dashboard/icons/6cd0ed0c11e860a3.svg" alt="" width={18} height={18} className="absolute top-[11px] left-3" />
             <label className="sr-only" htmlFor="member-search">Search</label>
-            <input id="member-search" name="q" placeholder="Search for services, guides, or ask SettlingAI..." className="min-h-11 w-full rounded-full border border-[#e6edf5] bg-[#f7f9fc] pr-4 pl-10 text-sm" />
+            <input id="member-search" name="q" placeholder="Search anything..." className="h-[42px] w-full rounded-[10px] border border-[#e6ecf3] bg-[#f7f9fc] pr-3 pl-10 text-xs" />
           </form>
           <AdminDashboardLink />
-          <button type="button" aria-label={unread ? `${unread} unread notifications` : "Notifications"} aria-expanded={noticeOpen} onClick={() => { setNoticeOpen((value) => !value); onRead(); }} className="relative grid h-10 w-10 place-items-center rounded-full border border-[#e6edf5] bg-white">
-            <Bell className="h-4 w-4" />
-            {unread ? <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{unread}</span> : null}
+          <Link href="/dashboard/assistant" className="hidden h-[42px] items-center gap-2 rounded-[10px] bg-[#2463eb] px-3 text-xs font-semibold text-white sm:inline-flex">
+            <img src="/dashboard/icons/4cf9d83b3fdac3c0.svg" alt="" width={18} height={18} />
+            Ask SettlingAI
+          </Link>
+          <button type="button" aria-label={unread ? `${unread} unread notifications` : "Notifications"} aria-expanded={noticeOpen} onClick={() => { setNoticeOpen((value) => !value); onRead(); }} className="relative grid h-10 w-10 place-items-center">
+            <img src="/dashboard/icons/486366d6e0fb65cb.svg" alt="" width={20} height={20} />
+            {unread ? <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-[#2463eb]" /> : null}
           </button>
+          <Link href="/dashboard/support" aria-label="Messages" className="grid h-10 w-10 place-items-center"><img src="/dashboard/icons/cf2c47cd83e0d072.svg" alt="" width={20} height={20} /></Link>
           {noticeOpen ? (
-            <div className="absolute top-16 right-4 z-30 w-80 rounded-3xl border border-[#e6edf5] bg-white p-4 shadow-xl">
-              <p className="font-semibold">Your Notifications</p>
+            <div className="absolute top-[76px] right-4 z-30 w-80 rounded-2xl border border-[#e6ecf3] bg-white p-4 shadow-xl">
+              <p className="font-semibold">Notifications</p>
               <ul className="mt-3 grid gap-3">
-                {accountNotices.slice(0, 4).map((notice) => <li key={notice.id} className="text-sm"><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-[#6b7c90]">{notice.body}</span></li>)}
-                {notices.slice(0, 4).map((notice) => <li key={notice.id} className="text-sm"><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-[#6b7c90]">{notice.body}</span></li>)}
-                {accountNotices.length + notices.length === 0 ? <li className="text-sm text-[#6b7c90]">You are up to date.</li> : null}
+                {accountNotices.slice(0, 4).map((notice) => <li key={notice.id} className="text-sm"><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-[#6d7f96]">{notice.body}</span></li>)}
+                {notices.slice(0, 4).map((notice) => <li key={notice.id} className="text-sm"><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-[#6d7f96]">{notice.body}</span></li>)}
+                {accountNotices.length + notices.length === 0 ? <li className="text-sm text-[#6d7f96]">You are up to date.</li> : null}
               </ul>
-              <Link href="/dashboard/notifications" className="mt-3 inline-flex text-sm font-semibold text-[#2f6bff]">View all</Link>
+              <Link href="/dashboard/notifications" className="mt-3 inline-flex text-sm font-semibold text-[#2463eb]">View notifications →</Link>
             </div>
           ) : null}
-          <Link href="/dashboard/profile" className="flex items-center gap-2 rounded-full border border-[#e6edf5] bg-white py-1 pr-3 pl-1">
-            <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-[#2f6bff] text-xs font-semibold text-white">{avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : initials(account)}</span>
-            <span className="hidden text-left sm:block"><span className="block text-sm font-semibold">{name}</span><span className="block text-[11px] text-[#6b7c90]">User</span></span>
+          <Link href="/dashboard/profile" className="flex items-center gap-2">
+            <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-[#e7f0ff]">{avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : <img src="/dashboard/icons/30f1799d290a05db.svg" alt="" width={20} height={20} />}</span>
+            <span className="hidden text-left sm:block"><span className="block text-xs font-semibold">{name}</span><span className="block text-[11px] text-[#6d7f96]">Newcomer</span></span>
           </Link>
-          <button type="button" onClick={logout} className="inline-flex min-h-10 items-center gap-1 rounded-full px-2 text-xs font-semibold text-[#52657c]">
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Logout</span>
-          </button>
         </header>
-        <div className="px-4 py-5 md:px-6">{children}</div>
+        <div className="px-4 py-6 md:px-7">{children}</div>
       </div>
     </div>
   );
@@ -322,8 +313,8 @@ function AdminDashboardLink() {
 
 export function DashboardSkeleton() {
   return (
-    <div className="min-h-dvh bg-[#f4f7fb] lg:pl-[15.5rem]">
-      <div className="fixed inset-y-0 left-0 hidden w-[15.5rem] bg-[#0c1b33] lg:block" />
+    <div className="min-h-dvh bg-[#f8fafd] lg:pl-56">
+      <div className="fixed inset-y-0 left-0 hidden w-56 border-r border-[#e6ecf3] bg-white lg:block" />
       <div className="grid gap-4 px-4 py-6 md:px-6">
         <div className="h-16 animate-pulse rounded-3xl bg-white" />
         <div className="h-44 animate-pulse rounded-3xl bg-white" />
