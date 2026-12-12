@@ -5,15 +5,18 @@ import type { PickupBooking } from "@/lib/pickup/types";
 export type ChecklistItem = { id: string; label: string; done: boolean };
 
 export const individualTasks = [
-  { id: "arrived", label: "Arrived in the UK" },
-  { id: "profile", label: "Created Account" },
+  { id: "profile", label: "Account Created" },
   { id: "email", label: "Email Verified" },
   { id: "home", label: "Find Accommodation" },
-  { id: "job", label: "Find a Job" },
-  { id: "bank", label: "Open a Bank Account" },
-  { id: "gp", label: "Register with a GP" },
-  { id: "ni", label: "Apply for National Insurance" },
-  { id: "drive", label: "Get a Driving Licence" },
+  { id: "bank", label: "Open UK Bank Account" },
+  { id: "ni", label: "National Insurance Number" },
+  { id: "share", label: "Share Code" },
+  { id: "gp", label: "GP Registration" },
+  { id: "job", label: "Job Search" },
+  { id: "tax", label: "Tax Understanding" },
+  { id: "transport", label: "Public Transport" },
+  { id: "drive", label: "Driving Licence" },
+  { id: "career", label: "Career Growth" },
 ];
 
 export const verificationSteps = [
