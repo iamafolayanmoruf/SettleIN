@@ -49,21 +49,6 @@ const communities = [
   { href: "/knowledge/career-growth", label: "Networking Events" },
 ];
 
-const stepHref: Record<string, string> = {
-  profile: "/dashboard/profile",
-  email: "/dashboard/profile",
-  home: "/accommodation",
-  bank: "/knowledge/opening-a-bank-account",
-  ni: "/knowledge/essential-documents",
-  share: "/knowledge/essential-documents",
-  gp: "/knowledge/register-with-a-gp",
-  job: "/recruitment",
-  tax: "/knowledge/tax-code",
-  transport: "/knowledge/buses-and-trains",
-  drive: "/driving-lessons",
-  career: "/knowledge/career-growth",
-};
-
 export function IndividualHome({ account }: { account: AccountProfile }) {
   const [tasks, setTasks] = useState<ChecklistItem[]>([]);
   const [bookings, setBookings] = useState<DashBooking[]>([]);
@@ -100,7 +85,6 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
   ];
   const profileProgress = Math.round((checks.filter(Boolean).length / checks.length) * 100);
   const journeyDone = tasks.filter((task) => task.done).length;
-  const currentStep = tasks.findIndex((task) => !task.done);
   const name = profile.firstName || "there";
   const requestRows = requests.map((item) => ({
     id: item.id,
@@ -150,28 +134,6 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
             <p className="mt-3 text-[11px] text-[#6d7f96]">You&apos;ve made a great start.</p>
           </div>
         </div>
-      </section>
-
-      <section>
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div><h2 className="text-[19px] font-bold">Your relocation journey</h2><p className="mt-1 text-[13px] text-[#6d7f96]">One step at a time. You&apos;re doing great.</p></div>
-          <Link href="/dashboard/checklist" className="text-xs font-semibold text-[#2463eb]">View full roadmap →</Link>
-        </div>
-        <ul className="grid gap-3 rounded-2xl border border-[#e6ecf3] bg-white p-4 sm:grid-cols-2 lg:grid-cols-6">
-          {tasks.map((task, index) => {
-            const current = index === currentStep;
-            return (
-              <li key={task.id}>
-                <Link href={stepHref[task.id] || "/dashboard/checklist"} className={`block h-full rounded-xl border p-3 ${current ? "border-[#cfe0ff] bg-[#f2f7ff]" : "border-[#edf1f6] bg-[#fafbfd]"}`}>
-                  <span className={`grid h-[26px] w-[26px] place-items-center rounded-full text-[10px] font-bold ${task.done ? "bg-[#e3f7ec]" : current ? "bg-[#2463eb] text-white" : "bg-[#e9eef5] text-[#8090a5]"}`}>
-                    {task.done ? <img src="/dashboard/icons/dcc5a236aa035200.svg" alt="" width={14} height={14} /> : index + 1}
-                  </span>
-                  <span className="mt-2 block text-[11px] font-semibold">{task.label}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
       </section>
 
       <section>
