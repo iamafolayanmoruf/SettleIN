@@ -47,10 +47,17 @@ export async function deleteStay(id: string) {
   const admin = createServiceClient() ?? (await createSupabaseServer());
   if (!admin) throw new Error("The database is not connected.");
   const removed = await admin.rpc("delete_accommodation_request", { target_id: id });
-  if (!removed.error) return;
-  const stay = await admin.from("accommodation_requests").delete().eq("id", id);
-  const service = await admin.from("service_requests").delete().eq("id", id);
-  if (stay.error && service.error) throw new Error(removed.error.message);
+  if (removed.error) {
+    await admin.from("request_messages").delete().eq("request_id", id);
+    await admin.from("admin_notifications").delete().eq("request_id", id);
+    const service = await admin.from("service_requests").delete().eq("id", id);
+    const stay = await admin.from("accommodation_requests").delete().eq("id", id);
+    if (service.error) throw new Error(service.error.message);
+    if (stay.error) throw new Error(stay.error.message);
+  }
+  const stillThere = await admin.from("service_requests").select("id").eq("id", id).maybeSingle();
+  if (stillThere.error) throw new Error(stillThere.error.message);
+  if (stillThere.data) throw new Error("The request is still on the member's dashboard.");
 }
 
 export async function tellSupport(title: string, body: string, requestId: string) {

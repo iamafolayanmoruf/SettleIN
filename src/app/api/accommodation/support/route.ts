@@ -41,8 +41,13 @@ export async function POST(request: Request) {
   if (contentType.includes("multipart/form-data")) return upload(request);
   const body = (await request.json().catch(() => null)) as { id?: string; action?: string; payload?: Record<string, unknown> } | null;
   if (body?.action === "delete" && body.id) {
-    await deleteStay(body.id);
-    return Response.json({ ok: true, message: "Request deleted. It has also been removed from the member's requests." });
+    try {
+      await deleteStay(body.id);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "That request could not be deleted.";
+      return Response.json({ message }, { status: 400 });
+    }
+    return Response.json({ ok: true, message: "Request deleted. It has also been removed from the member's dashboard." });
   }
   const stay = body?.id ? await loadAnyStay(body.id) : null;
   if (!stay || !body?.action) return Response.json({ message: "Choose a request." }, { status: 400 });

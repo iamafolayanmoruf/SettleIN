@@ -63,7 +63,7 @@ export function SimpleAccommodationDesk() {
       setError(body?.message || "That update could not be saved.");
       return;
     }
-    setNotice("Saved.");
+    setNotice(body?.message || "Saved.");
     await load().catch((reason: Error) => setError(reason.message));
   }
 
