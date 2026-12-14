@@ -4,7 +4,7 @@ import { Check, ChevronLeft, ChevronRight, Loader2, MapPin, X } from "lucide-rea
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { formatPounds, stageLabels, stayStages, type StayOption, type StayStage } from "@/lib/accommodation/workflow";
+import { formatPounds, stageLabels, stageMessage, stayStages, type StayOption, type StayStage } from "@/lib/accommodation/workflow";
 
 type PublicOption = StayOption & { totalPence: number };
 
@@ -111,19 +111,22 @@ export function MemberStay({ id }: { id: string }) {
 
   return (
     <div className="grid gap-6 pb-8">
-      <header>
-        <Link href="/dashboard" className="text-xs font-semibold text-[#2463eb]">Dashboard</Link>
-        <h1 className="mt-2 text-[28px] font-bold tracking-[-0.03em]">Accommodation request</h1>
-        <p className="mt-2 text-sm text-[#6d7f96]">Request ID {stay.id} · Submitted {when(stay.createdAt)}</p>
+      <header className="relative overflow-hidden rounded-[20px] bg-[#2157cd] px-6 py-6 text-white">
+        <div className="absolute top-[-80px] right-[-40px] h-56 w-56 rounded-full bg-[#2b68e6]" aria-hidden="true" />
+        <div className="relative">
+          <Link href="/dashboard/bookings" className="text-[11px] font-semibold text-[#d6e4ff]">My requests</Link>
+          <p className="mt-3 text-[10px] font-bold tracking-[0.14em] text-[#c9dbff]">ACCOMMODATION</p>
+          <h1 className="mt-2 text-[28px] font-bold tracking-[-0.03em]">{stay.stageLabel}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#e3ecff]">{stay.message}</p>
+          <p className="mt-4 text-[11px] text-[#d6e4ff]">Request {stay.id} · Opened {when(stay.createdAt)}</p>
+        </div>
       </header>
-      <Tracker stage={stay.stage} events={stay.events} />
-      <section className="rounded-[20px] border border-[#d7e4ff] bg-[#f5f8ff] px-5 py-5">
-        <p className="text-lg font-bold">{stay.stageLabel}</p>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-[#334e68]">{stay.message}</p>
-      </section>
       {notice ? <p className="rounded-2xl bg-[#e5f7ef] px-4 py-3 text-sm text-[#0f7a4d]">{notice}</p> : null}
       {error ? <p className="text-sm text-[#b42318]">{error}</p> : null}
-      <Summary stay={stay} place={place} />
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <StayProgress stage={stay.stage} events={stay.events} />
+        <Summary stay={stay} place={place} />
+      </div>
       {stay.stage === "searching" ? <Searching /> : null}
       {choosing ? (
         <section>
@@ -202,23 +205,35 @@ export function MemberStay({ id }: { id: string }) {
   );
 }
 
-function Tracker({ stage, events }: { stage: StayStage; events: MemberStayData["events"] }) {
+export function StayProgress({ stage, events }: { stage: StayStage; events: MemberStayData["events"] }) {
   const current = Math.max(0, stayStages.indexOf(stage));
   return (
-    <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {stayStages.map((item, index) => {
-        const done = index < current;
-        const active = index === current;
-        const event = [...events].reverse().find((entry) => entry.stage === item);
-        return (
-          <li key={item} className={`rounded-2xl border px-3 py-3 ${active ? "border-[#2463eb] bg-white" : "border-[#e6ecf3] bg-white"}`}>
-            <span className={`grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold ${done ? "bg-[#12b76a] text-white" : active ? "bg-[#2463eb] text-white" : "bg-[#eef2f6] text-[#8aa0b8]"}`}>{done ? <Check className="h-3.5 w-3.5" /> : index + 1}</span>
-            <p className="mt-2 text-xs font-semibold">{stageLabels[item]}</p>
-            <p className="mt-1 text-[11px] text-[#6d7f96]">{event ? when(event.at) : done || active ? "" : "Upcoming"}</p>
-          </li>
-        );
-      })}
-    </ol>
+    <section className="rounded-[20px] border border-[#e6ecf3] bg-white px-5 py-6">
+      <h2 className="text-lg font-bold text-[#102443]">Progress</h2>
+      <ol className="mt-6">
+        {stayStages.map((item, index) => {
+          const done = index < current;
+          const active = index === current;
+          const event = [...events].reverse().find((entry) => entry.stage === item);
+          const last = index === stayStages.length - 1;
+          return (
+            <li key={item} className="grid grid-cols-[28px_1fr] gap-4">
+              <div className="flex flex-col items-center">
+                <span className={`grid h-7 w-7 place-items-center rounded-full ${done || active ? "bg-[#2463eb] text-white" : "bg-[#e8eef5] text-[#9aafc4]"}`}>
+                  {done ? <Check className="h-3.5 w-3.5" /> : active ? <span className="h-2.5 w-2.5 rounded-full bg-white" /> : <span className="h-2.5 w-2.5 rounded-full bg-[#c5d2e0]" />}
+                </span>
+                {last ? null : <span className={`my-1 w-px flex-1 ${done ? "bg-[#2463eb]" : "bg-[#e6ecf3]"}`} style={{ minHeight: 28 }} />}
+              </div>
+              <div className={last ? "" : "pb-6"}>
+                <p className={`text-sm font-bold ${active || done ? "text-[#102443]" : "text-[#8aa0b8]"}`}>{stageLabels[item]}</p>
+                <p className="mt-1 text-xs text-[#6d7f96]">{event ? `${when(event.at)} · ${event.actor}` : active ? "In progress" : done ? "Passed" : "Not reached yet."}</p>
+                {active || done ? <p className="mt-1 text-sm leading-6 text-[#334e68]">{event?.body || stageMessage(item)}</p> : null}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 
@@ -263,13 +278,12 @@ function Searching() {
 function PropertyCard({ option, onOpen }: { option: PublicOption; onOpen: () => void }) {
   return (
     <li className="overflow-hidden rounded-[20px] border border-[#e6ecf3] bg-white shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
-      <div className="h-44 bg-[#e7f0ff]">{option.images[0] ? <img src={option.images[0]} alt="" className="h-full w-full object-cover" /> : null}</div>
+      <div className="relative h-56 bg-[#e7f0ff]">{option.images[0] ? <img src={option.images[0]} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center text-sm text-[#6d7f96]">Photos arrive with the option</span>}<span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#102443]">{formatPounds(option.totalPence)}</span></div>
       <div className="p-4">
-        <p className="font-bold">{option.name}</p>
-        <p className="mt-1 text-sm text-[#6d7f96]">{option.location}{option.distance ? ` · ${option.distance}` : ""}</p>
-        <p className="mt-2 text-sm font-semibold text-[#2463eb]">{formatPounds(option.totalPence)} total</p>
-        <p className="mt-1 text-xs text-[#6d7f96]">{option.bedrooms || "—"} bed · {option.bathrooms || "—"} bath · {option.furnished || "Furnishing not set"}</p>
-        <button type="button" onClick={onOpen} className="mt-4 h-10 rounded-xl bg-[#102443] px-4 text-xs font-semibold text-white">View details</button>
+        <p className="text-[17px] font-bold text-[#102443]">{option.name}</p>
+        <p className="mt-1 flex items-center gap-1 text-sm text-[#6d7f96]"><MapPin className="h-3.5 w-3.5" />{option.location || "Location not set"}{option.distance ? ` · ${option.distance}` : ""}</p>
+        <p className="mt-3 text-xs text-[#6d7f96]">{option.bedrooms || "—"} bed · {option.bathrooms || "—"} bath · {option.furnished || "Furnishing not set"}{option.wifi ? " · Wi-Fi" : ""}{option.parking ? " · Parking" : ""}</p>
+        <button type="button" onClick={onOpen} className="mt-4 h-10 w-full rounded-xl bg-[#102443] text-xs font-semibold text-white">View details</button>
       </div>
     </li>
   );
