@@ -48,7 +48,7 @@ export function BookingsView({ account }: { account: AccountProfile }) {
             bookings={visible}
             actions={(booking) => (
               <>
-                <button type="button" className="text-sm font-semibold text-primary" onClick={() => setOpenId(booking.id)}>View details</button>
+                {booking.service === "Airport pickup" ? <Link href={`/dashboard/requests/${booking.id}`} className="text-sm font-semibold text-primary">View details</Link> : <button type="button" className="text-sm font-semibold text-primary" onClick={() => setOpenId(booking.id)}>View details</button>}
                 {booking.status === "Pending Driver Assignment" || booking.status === "Driver Assigned" || booking.status === "Pending" || booking.status === "Confirmed" ? (
                   <button
                     type="button"
