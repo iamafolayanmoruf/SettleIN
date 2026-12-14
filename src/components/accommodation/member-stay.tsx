@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -23,6 +23,7 @@ type MemberStayData = {
   stage: StayStage;
   stageLabel: string;
   message: string;
+  events: { id: string; stage: StayStage; at: string; actor: string; body: string }[];
   options: PublicOption[];
   selected: PublicOption | null;
   payment: { status: string; amountPence: number; transactionId: string; paidAt: string; method: string };
@@ -30,6 +31,18 @@ type MemberStayData = {
 };
 
 const reasons = ["Price too high", "Location not suitable", "Property does not meet expectations", "Need different options", "Other"];
+
+function eventStage(stage: StayStage) {
+  if (stage === "pending_confirmation") return "options";
+  if (stage === "confirmed") return "payment_required";
+  return stage;
+}
+
+function when(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
+}
 
 export function MemberStay({ id }: { id: string }) {
   const paid = useSearchParams().get("paid") === "1";
@@ -119,13 +132,32 @@ export function MemberStay({ id }: { id: string }) {
       </header>
       {notice ? <p className="rounded-xl bg-[#e8f8f1] px-4 py-3 text-sm">{notice}</p> : null}
       {error ? <p className="text-sm text-[#b42318]">{error}</p> : null}
-      <ol className="grid gap-2">
-        {simpleStages.map((item, index) => (
-          <li key={item.id} className={`rounded-xl border px-4 py-3 text-sm ${index === current ? "border-[#2463eb] bg-white font-semibold" : "border-[#e6ecf3] bg-white text-[#6d7f96]"}`}>
-            {index + 1}. {item.label}{index < current ? " — done" : index === current ? " — current" : ""}
-          </li>
-        ))}
-      </ol>
+      <section className="rounded-[20px] border border-[#e6ecf3] bg-white px-5 py-6">
+        <h2 className="text-lg font-bold text-[#102443]">Progress</h2>
+        <ol className="mt-6">
+          {simpleStages.map((item, index) => {
+            const done = index < current;
+            const active = index === current;
+            const event = [...(stay.events ?? [])].reverse().find((entry) => eventStage(entry.stage) === item.id);
+            const last = index === simpleStages.length - 1;
+            return (
+              <li key={item.id} className="grid grid-cols-[28px_1fr] gap-4">
+                <div className="flex flex-col items-center">
+                  <span className={`grid h-7 w-7 place-items-center rounded-full ${done || active ? "bg-[#2463eb] text-white" : "bg-[#e8eef5]"}`}>
+                    {done ? <Check className="h-3.5 w-3.5" /> : <span className={`h-2.5 w-2.5 rounded-full ${active ? "bg-white" : "bg-[#c5d2e0]"}`} />}
+                  </span>
+                  {last ? null : <span className={`my-1 w-px flex-1 ${done ? "bg-[#2463eb]" : "bg-[#e6ecf3]"}`} style={{ minHeight: 28 }} />}
+                </div>
+                <div className={last ? "" : "pb-6"}>
+                  <p className={`text-sm font-bold ${done || active ? "text-[#102443]" : "text-[#8aa0b8]"}`}>{item.label}</p>
+                  <p className="mt-1 text-xs text-[#6d7f96]">{event ? `${when(event.at)} · ${event.actor}` : active ? "In progress" : done ? "Passed" : "Not reached yet."}</p>
+                  {event ? <p className="mt-1 text-sm leading-6 text-[#334e68]">{event.body}</p> : active ? <p className="mt-1 text-sm leading-6 text-[#334e68]">{stay.message}</p> : null}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
       <section className="rounded-2xl border border-[#e6ecf3] bg-white p-5">
         <h2 className="font-semibold">What you requested</h2>
         <dl className="mt-3 grid gap-2">

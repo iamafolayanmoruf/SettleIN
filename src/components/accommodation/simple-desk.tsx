@@ -1,7 +1,8 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
-import { formatPounds, simpleStages, stageLabels, type StayOption, type StayStage, type StayWorkflow } from "@/lib/accommodation/workflow";
+import { formatPounds, simpleStageIndex, simpleStages, stageLabels, type StayOption, type StayStage, type StayWorkflow } from "@/lib/accommodation/workflow";
 
 type DeskStay = {
   id: string;
@@ -108,6 +109,7 @@ export function SimpleAccommodationDesk() {
               <p className="text-sm text-muted">{selected.email} · {selected.phone || "No phone"}</p>
               <p className="mt-2 text-sm">Stage: {stageLabels[selected.stage]}</p>
             </div>
+            <StageLine stage={selected.stage} events={selected.workflow.events} />
             <dl className="grid gap-1 text-sm">
               <Row label="Location" value={[selected.city, selected.area, selected.postcodeDistrict].filter(Boolean).join(", ")} />
               <Row label="Home" value={selected.accommodationType} />
@@ -145,6 +147,41 @@ export function SimpleAccommodationDesk() {
       </div>
     </div>
   );
+}
+
+function StageLine({ stage, events }: { stage: StayStage; events: StayWorkflow["events"] }) {
+  const current = simpleStageIndex(stage);
+  return (
+    <ol>
+      {simpleStages.map((item, index) => {
+        const done = index < current;
+        const active = index === current;
+        const event = [...events].reverse().find((entry) => (entry.stage === "pending_confirmation" ? "options" : entry.stage === "confirmed" ? "payment_required" : entry.stage) === item.id);
+        const last = index === simpleStages.length - 1;
+        return (
+          <li key={item.id} className="grid grid-cols-[28px_1fr] gap-3">
+            <div className="flex flex-col items-center">
+              <span className={`grid h-7 w-7 place-items-center rounded-full ${done || active ? "bg-primary text-primary-foreground" : "bg-card"}`}>
+                {done ? <Check className="h-3.5 w-3.5" /> : <span className={`h-2.5 w-2.5 rounded-full ${active ? "bg-white" : "bg-muted"}`} />}
+              </span>
+              {last ? null : <span className={`my-1 w-px flex-1 ${done ? "bg-primary" : "bg-border"}`} style={{ minHeight: 24 }} />}
+            </div>
+            <div className={last ? "" : "pb-4"}>
+              <p className={`text-sm font-semibold ${done || active ? "" : "text-muted"}`}>{item.label}</p>
+              <p className="text-xs text-muted">{event ? `${when(event.at)} · ${event.actor}` : active ? "Current" : "Not reached yet."}</p>
+              {event ? <p className="text-sm">{event.body}</p> : null}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function when(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
 }
 
 function Row({ label, value }: { label: string; value: string }) {
