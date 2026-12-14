@@ -84,26 +84,8 @@ export function MemberStay({ id }: { id: string }) {
       setError(body?.message || "That update could not be saved.");
       return;
     }
-    setNotice(action === "accept" ? "Sent to the support team for approval." : "The support team will look again.");
+    setNotice(action === "accept" ? "Sent to the support team for approval." : action === "demo_pay" ? "Demo payment received. Waiting for the support team to confirm it." : "The support team will look again.");
     await load().catch((reason: Error) => setError(reason.message));
-  }
-
-  async function pay() {
-    setPending("pay");
-    const response = await fetch("/api/accommodation/workflow/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-    const body = (await response.json().catch(() => null)) as { url?: string; message?: string } | null;
-    if (!response.ok) {
-      setPending("");
-      setError(body?.message || "Payment could not start.");
-      return;
-    }
-    if (body?.url) {
-      window.location.href = body.url;
-      return;
-    }
-    setPending("");
-    setNotice("Payment received. Waiting for the support team to confirm it.");
-    await load().catch(() => undefined);
   }
 
   if (error && !stay) return <p className="rounded-2xl bg-white p-6 text-sm text-[#b42318]">{error}</p>;
@@ -205,7 +187,10 @@ export function MemberStay({ id }: { id: string }) {
           <h2 className="font-semibold">Payment</h2>
           <p className="mt-2 text-sm">Amount {formatPounds(stay.selected.totalPence)}</p>
           {stay.payment.status === "paid" ? <p className="mt-2 text-sm">Paid. Waiting for the support team to confirm.</p> : (
-            <button type="button" onClick={() => void pay()} disabled={pending === "pay"} className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2463eb] px-4 text-sm font-semibold text-white">{pending === "pay" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Pay now</button>
+            <>
+              <button type="button" onClick={() => void act("demo_pay")} disabled={pending === "demo_pay"} className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2463eb] px-4 text-sm font-semibold text-white">{pending === "demo_pay" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Pay now (demo)</button>
+              <p className="mt-2 text-xs text-[#6d7f96]">This is a demo payment. No card is charged.</p>
+            </>
           )}
         </section>
       ) : null}

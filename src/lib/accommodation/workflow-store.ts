@@ -43,6 +43,16 @@ export async function saveStay(request: AccommodationRequest, workflow: StayWork
   return workflow;
 }
 
+export async function deleteStay(id: string) {
+  const admin = createServiceClient() ?? (await createSupabaseServer());
+  if (!admin) throw new Error("The database is not connected.");
+  const removed = await admin.rpc("delete_accommodation_request", { target_id: id });
+  if (!removed.error) return;
+  const stay = await admin.from("accommodation_requests").delete().eq("id", id);
+  const service = await admin.from("service_requests").delete().eq("id", id);
+  if (stay.error && service.error) throw new Error(removed.error.message);
+}
+
 export async function tellSupport(title: string, body: string, requestId: string) {
   await notifyAdmins({ kind: "accommodation", title, body, href: "/admin/accommodation", requestId });
 }

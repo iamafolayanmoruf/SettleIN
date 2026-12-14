@@ -34,6 +34,9 @@ export function SimpleAccommodationDesk() {
   const [price, setPrice] = useState("");
   const [bedrooms, setBedrooms] = useState("");
   const [description, setDescription] = useState("");
+  const [review, setReview] = useState<{ action: string; payload: Record<string, unknown>; title: string } | null>(null);
+  const [reviewed, setReviewed] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   async function load() {
     const response = await fetch("/api/accommodation/support");
@@ -64,22 +67,23 @@ export function SimpleAccommodationDesk() {
     await load().catch((reason: Error) => setError(reason.message));
   }
 
-  function publish(stay: DeskStay) {
-    const option: Partial<StayOption> = {
-      published: true,
-      name,
-      address,
-      location: stay.city,
-      description,
-      pricePence: Math.round(Number(price || 0) * 100),
-      bedrooms,
-    };
-    void act(stay.id, "save_option", { option });
-    setName("");
-    setAddress("");
-    setPrice("");
-    setBedrooms("");
-    setDescription("");
+  function ask(action: string, payload: Record<string, unknown>, title: string) {
+    setReviewed(false);
+    setReview({ action, payload, title });
+  }
+
+  async function confirmReview() {
+    if (!selected || !review || !reviewed) return;
+    const current = review;
+    setReview(null);
+    await act(selected.id, current.action, { ...current.payload, reviewed: true });
+    if (current.action === "save_option") {
+      setName("");
+      setAddress("");
+      setPrice("");
+      setBedrooms("");
+      setDescription("");
+    }
   }
 
   return (
@@ -122,10 +126,12 @@ export function SimpleAccommodationDesk() {
             </dl>
             <div className="flex flex-wrap gap-2">
               {simpleStages.filter((item) => item.id !== "completed").map((item) => (
-                <button key={item.id} type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => void act(selected.id, "move", { stage: item.id })}>{item.label}</button>
+                <button key={item.id} type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => ask("move", { stage: item.id }, `Move to ${item.label}`)}>{item.label}</button>
               ))}
-              {selected.workflow.selectedOptionId ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => void act(selected.id, "approve")}>Approve</button> : null}
-              {selected.workflow.payment.status === "paid" ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => void act(selected.id, "confirm_paid")}>Confirm payment</button> : null}
+              {selected.workflow.selectedOptionId ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => ask("approve", {}, "Approve this place and open payment")}>Approve</button> : null}
+              {selected.workflow.payment.status !== "paid" && selected.stage === "payment_required" ? <button type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => ask("mark_paid", { method: "Demo payment", transactionId: "demo" }, "Record a demo payment")}>Record demo payment</button> : null}
+              {selected.workflow.payment.status === "paid" ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => ask("confirm_paid", {}, "Confirm payment and complete the request")}>Confirm payment</button> : null}
+              <button type="button" className="h-9 rounded-full bg-[#fdeef0] px-3 text-xs font-semibold text-[#c2414a]" onClick={() => setConfirmDelete(true)}>Delete request</button>
             </div>
             <div className="grid gap-2 rounded-xl border border-border p-4">
               <h3 className="text-sm font-semibold">Add a place for the member to view</h3>
@@ -134,7 +140,7 @@ export function SimpleAccommodationDesk() {
               <input value={price} onChange={(event) => setPrice(event.target.value)} placeholder="Price in pounds" className="h-10 rounded-xl border border-border px-3 text-sm" />
               <input value={bedrooms} onChange={(event) => setBedrooms(event.target.value)} placeholder="Bedrooms" className="h-10 rounded-xl border border-border px-3 text-sm" />
               <textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Details about the place" className="min-h-20 rounded-xl border border-border px-3 py-2 text-sm" />
-              <button type="button" className="h-10 w-fit rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => publish(selected)}>Send to member</button>
+              <button type="button" className="h-10 w-fit rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => ask("save_option", { option: { published: true, name, address, location: selected.city, description, pricePence: Math.round(Number(price || 0) * 100), bedrooms } satisfies Partial<StayOption> }, "Send this place to the member")}>Send to member</button>
             </div>
             {selected.workflow.options.length > 0 ? (
               <ul className="grid gap-1 text-sm">
@@ -145,6 +151,36 @@ export function SimpleAccommodationDesk() {
           </section>
         ) : null}
       </div>
+      {review && selected ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#102443]/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-surface p-5">
+            <h2 className="text-lg font-semibold">Review before you continue</h2>
+            <p className="mt-2 text-sm">{review.title}</p>
+            <p className="mt-3 text-sm text-muted">{selected.fullName} · {selected.city} · {selected.accommodationType} · {selected.budget}</p>
+            <p className="mt-1 text-sm text-muted">{selected.notes || "No additional requirements."}</p>
+            <label className="mt-4 flex items-start gap-2 text-sm">
+              <input type="checkbox" checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} className="mt-1" />
+              I have reviewed this request.
+            </label>
+            <div className="mt-4 flex gap-2">
+              <button type="button" disabled={!reviewed} className="h-10 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-40" onClick={() => void confirmReview()}>Continue</button>
+              <button type="button" className="h-10 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => setReview(null)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {confirmDelete && selected ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#102443]/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-surface p-5">
+            <h2 className="text-lg font-semibold">Delete this request?</h2>
+            <p className="mt-2 text-sm text-muted">This removes it for the support team and from {selected.fullName}&apos;s requests.</p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" className="h-10 rounded-full bg-[#c2414a] px-4 text-sm font-semibold text-white" onClick={() => { const id = selected.id; setConfirmDelete(false); setSelectedId(""); void act(id, "delete"); }}>Delete request</button>
+              <button type="button" className="h-10 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => setConfirmDelete(false)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

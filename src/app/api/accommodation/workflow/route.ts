@@ -73,8 +73,8 @@ export async function POST(request: Request) {
     await saveStay(stay, result.workflow!);
     return Response.json({ ok: true });
   }
-  if (body.action === "confirm_payment") {
-    const result = markPaid(stay.workflow, name, body.sessionId || "paid", "Card");
+  if (body.action === "demo_pay" || body.action === "confirm_payment") {
+    const result = markPaid(stay.workflow, name, body.action === "demo_pay" ? "demo" : body.sessionId || "paid", body.action === "demo_pay" ? "Demo payment" : "Card");
     if ("error" in result && result.error) return Response.json({ message: result.error }, { status: 400 });
     await saveStay(stay, result.workflow!, { subject: "Payment received", body: "The support team will confirm your payment. You will get a receipt by email once it is confirmed." });
     await tellSupport("Accommodation payment completed", `${stay.fullName} · ${stay.city}`, stay.id);

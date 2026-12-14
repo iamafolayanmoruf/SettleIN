@@ -1,5 +1,5 @@
 import { requirePermission } from "@/lib/admin/permissions";
-import { listStays, loadAnyStay, saveStay } from "@/lib/accommodation/workflow-store";
+import { deleteStay, listStays, loadAnyStay, saveStay } from "@/lib/accommodation/workflow-store";
 import { formatPounds, selectedOption, stageLabels, stageMessage, supportDecision, optionTotal } from "@/lib/accommodation/workflow";
 import { sendPartnerMail } from "@/lib/partner/mail";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -40,8 +40,15 @@ export async function POST(request: Request) {
   const contentType = request.headers.get("content-type") ?? "";
   if (contentType.includes("multipart/form-data")) return upload(request);
   const body = (await request.json().catch(() => null)) as { id?: string; action?: string; payload?: Record<string, unknown> } | null;
+  if (body?.action === "delete" && body.id) {
+    await deleteStay(body.id);
+    return Response.json({ ok: true, message: "Request deleted. It has also been removed from the member's requests." });
+  }
   const stay = body?.id ? await loadAnyStay(body.id) : null;
   if (!stay || !body?.action) return Response.json({ message: "Choose a request." }, { status: 400 });
+  if ((body.action === "move" || body.action === "approve" || body.action === "confirm_paid" || body.action === "save_option" || body.action === "mark_paid") && body.payload?.reviewed !== true) {
+    return Response.json({ message: "Review the request before moving it to another stage." }, { status: 400 });
+  }
   const result = supportDecision(stay.workflow, body.action, body.payload ?? {}, "Accommodation team");
   if ("error" in result && result.error) return Response.json({ message: result.error }, { status: 400 });
   const workflow = result.workflow!;
