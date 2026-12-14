@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { requestKindLabel, type ServiceKind, type ServiceRequest } from "@/lib/requests/shared";
+import { requestIsOpen, requestKindLabel, type ServiceKind, type ServiceRequest } from "@/lib/requests/shared";
 
 function when(value: string) {
   if (!value) return "";
@@ -34,7 +34,7 @@ export function MyServiceRequests({ kind }: { kind?: ServiceKind }) {
 
   async function send(event: React.FormEvent) {
     event.preventDefault();
-    if (!current || current.status === "closed" || !draft.trim()) return;
+    if (!current || !requestIsOpen(current.status) || !draft.trim()) return;
     setPending(true);
     setError("");
     const response = await fetch("/api/requests", {
@@ -69,7 +69,7 @@ export function MyServiceRequests({ kind }: { kind?: ServiceKind }) {
           return (
             <li key={item.id} className="rounded-[1.5rem] border border-border bg-surface p-5">
               <button type="button" className="w-full text-left" onClick={() => setOpenId(open ? "" : item.id)}>
-                <p className="text-sm font-semibold text-primary">{item.kind === "support" ? item.title : requestKindLabel(item.kind)}{item.status === "closed" ? " · Ended" : ""}</p>
+                <p className="text-sm font-semibold text-primary">{item.kind === "support" ? item.title : requestKindLabel(item.kind)}{requestIsOpen(item.status) ? "" : " · Completed"}</p>
                 <p className="mt-1 text-sm text-muted">{item.summary}</p>
               </button>
               <Link href={`/dashboard/requests/${item.id}`} className="mt-2 inline-flex text-xs font-semibold text-primary">Open details</Link>
@@ -84,7 +84,7 @@ export function MyServiceRequests({ kind }: { kind?: ServiceKind }) {
                       </li>
                     ))}
                   </ol>
-                  {item.status === "closed" ? <p className="text-sm text-muted">This chat has ended. You can still read it.</p> : (
+                  {!requestIsOpen(item.status) ? <p className="text-sm text-muted">This chat has ended. You can still read it.{item.completionSummary ? ` ${item.completionSummary}` : ""}</p> : (
                     <form onSubmit={(event) => void send(event)} className="grid gap-2">
                       <textarea value={draft} onChange={(event) => setDraft(event.target.value)} className="min-h-20 rounded-xl border border-border bg-background px-3 py-2 text-sm" placeholder="Write a reply" />
                       <button type="submit" disabled={pending || draft.trim().length === 0} className="min-h-10 w-fit rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">{pending ? "Sending…" : "Send"}</button>

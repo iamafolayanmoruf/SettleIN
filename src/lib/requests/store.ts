@@ -1,6 +1,7 @@
 import { notifyAdmins } from "@/lib/admin/notify";
 import { createSupabaseServer } from "@/lib/supabase/server";
-import { type RequestMessage, type ServiceKind, type ServiceRequest } from "./shared";
+import { deskFor } from "./catalog";
+import { type RequestHistory, type RequestMessage, type ServiceKind, type ServiceRequest } from "./shared";
 
 export type { RequestMessage, ServiceKind, ServiceRequest } from "./shared";
 export { continueHref } from "./shared";
@@ -12,15 +13,6 @@ const titles: Record<ServiceKind, string> = {
   assistance: "Personal assistance",
   driving: "Driving lessons",
   support: "Support",
-};
-
-const desks: Record<ServiceKind, string> = {
-  accommodation: "/admin/accommodation",
-  pickup: "/admin/pickups",
-  job: "/admin/jobs",
-  assistance: "/admin/assistance",
-  driving: "/admin/driving",
-  support: "/admin/messages",
 };
 
 type MessageRow = {
@@ -47,9 +39,52 @@ type Row = {
   replied_at: string | null;
   closed_at?: string | null;
   created_at: string;
+  details?: unknown;
+  assignee?: string | null;
+  completion_summary?: string | null;
+  history?: unknown;
   messages?: MessageRow[] | string | null;
   request_messages?: MessageRow[] | null;
 };
+
+function detailMap(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const details: Record<string, string> = {};
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof item === "string" || typeof item === "number" || typeof item === "boolean") details[key] = String(item);
+  }
+  return details;
+}
+
+function historyOf(value: unknown): RequestHistory | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  if (!row.requestId && !row.completionSummary && !row.dateCompleted) return null;
+  const list = (input: unknown) => Array.isArray(input) ? input.map((item) => String(item)) : [];
+  const conversation = Array.isArray(row.conversation) ? row.conversation.map((item) => {
+    const message = item as Record<string, unknown>;
+    return {
+      id: String(message.id ?? ""),
+      role: message.role === "admin" ? "admin" as const : "user" as const,
+      name: String(message.name ?? ""),
+      body: String(message.body ?? ""),
+      createdAt: String(message.createdAt ?? ""),
+    };
+  }) : [];
+  return {
+    requestId: String(row.requestId ?? ""),
+    requestType: String(row.requestType ?? ""),
+    dateCreated: String(row.dateCreated ?? ""),
+    dateCompleted: String(row.dateCompleted ?? ""),
+    finalStatus: String(row.finalStatus ?? "completed"),
+    conversation,
+    documents: list(row.documents),
+    payments: list(row.payments),
+    notes: String(row.notes ?? ""),
+    assignee: String(row.assignee ?? ""),
+    completionSummary: String(row.completionSummary ?? ""),
+  };
+}
 
 function messageList(row: Row): RequestMessage[] {
   const raw = row.messages ?? row.request_messages ?? [];
@@ -85,11 +120,15 @@ export function fromServiceRow(row: Row): ServiceRequest {
     repliedAt: row.replied_at ?? "",
     closedAt: row.closed_at ?? "",
     createdAt: row.created_at,
+    details: detailMap(row.details),
+    assignee: row.assignee ?? "",
+    completionSummary: row.completion_summary ?? "",
+    history: historyOf(row.history),
     messages: messageList(row),
   };
 }
 
-export async function recordServiceRequest(input: { id: string; userId: string; email: string; fullName?: string; kind: ServiceKind; summary: string; title?: string }) {
+export async function recordServiceRequest(input: { id: string; userId: string; email: string; fullName?: string; kind: ServiceKind; summary: string; title?: string; details?: Record<string, string> }) {
   const supabase = await createSupabaseServer();
   if (!supabase) return { ok: false as const, message: "The request could not be stored." };
   const { data: auth } = await supabase.auth.getUser();
@@ -104,8 +143,9 @@ export async function recordServiceRequest(input: { id: string; userId: string; 
     title: (input.title || title).slice(0, 120),
     summary: input.summary.slice(0, 500),
     status: "submitted",
+    details: input.details ?? {},
   });
   if (error && !/duplicate|unique/i.test(error.message)) return { ok: false as const, message: error.message };
-  if (!error) await notifyAdmins({ kind: input.kind, title: `${input.title || title} from ${input.fullName || input.email}`, body: input.summary, href: desks[input.kind], requestId: input.id });
+  if (!error) await notifyAdmins({ kind: input.kind, title: `${input.title || title} from ${input.fullName || input.email}`, body: input.summary, href: deskFor(input.kind), requestId: input.id });
   return { ok: true as const, message: "" };
 }

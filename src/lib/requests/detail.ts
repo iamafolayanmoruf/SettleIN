@@ -151,6 +151,10 @@ function fromPickup(booking: PickupBooking): RequestDetail {
     repliedAt: booking.driver ? booking.paidAt || booking.createdAt : "",
     closedAt: booking.status === "completed" || booking.status === "cancelled" ? booking.paidAt || booking.createdAt : "",
     createdAt: booking.createdAt,
+    details: {},
+    assignee: "",
+    completionSummary: "",
+    history: null,
     messages: [],
   };
   return buildRequestDetail({ request, pickup: booking }) as RequestDetail;

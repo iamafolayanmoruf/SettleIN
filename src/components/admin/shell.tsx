@@ -57,11 +57,11 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
     title: "Operations",
     items: [
       { href: "/admin/bookings", label: "Past Request Inbox", icon: ClipboardList },
-      { href: "/admin/accommodation", label: "Accommodation Request", icon: House },
-      { href: "/admin/jobs", label: "Job Request", icon: Briefcase },
-      { href: "/admin/pickups", label: "Airport Pickup Request", icon: Plane },
-      { href: "/admin/driving", label: "Driving lessons", icon: Car },
-      { href: "/admin/assistance", label: "Personal assistance", icon: HandHelping },
+      { href: "/admin/accommodation", label: "Accommodation Requests", icon: House },
+      { href: "/admin/pickups", label: "Airport Pickup Requests", icon: Plane },
+      { href: "/admin/jobs", label: "Job Requests", icon: Briefcase },
+      { href: "/admin/driving", label: "Driver Lesson Requests", icon: Car },
+      { href: "/admin/assistance", label: "Personal Assistant Requests", icon: HandHelping },
     ],
   },
   {

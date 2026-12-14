@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { AccountProfile } from "@/lib/auth/types";
 import { MyAccommodationRequests } from "@/components/accommodation/my-requests";
+import { RequestHistory } from "@/components/requests/history";
 import { MyServiceRequests } from "@/components/requests/mine";
 import { MyCareer } from "@/components/recruitment/my-career";
 import { SupportTickets } from "@/components/support/ticket-form";
@@ -48,7 +49,12 @@ function SectionBody({ section, account }: { section: string; account: AccountPr
 
   switch (section) {
     case "bookings":
-      return <BookingsView account={account} />;
+      return partner ? <BookingsView account={account} /> : (
+        <div className="grid gap-10">
+          <RequestHistory />
+          <BookingsView account={account} />
+        </div>
+      );
     case "career":
       return <MyCareer email={account.email} />;
     case "accommodation":

@@ -8,6 +8,20 @@ export type RequestMessage = {
   createdAt: string;
 };
 
+export type RequestHistory = {
+  requestId: string;
+  requestType: string;
+  dateCreated: string;
+  dateCompleted: string;
+  finalStatus: string;
+  conversation: RequestMessage[];
+  documents: string[];
+  payments: string[];
+  notes: string;
+  assignee: string;
+  completionSummary: string;
+};
+
 export type ServiceRequest = {
   id: string;
   userId: string;
@@ -21,6 +35,10 @@ export type ServiceRequest = {
   repliedAt: string;
   closedAt: string;
   createdAt: string;
+  details: Record<string, string>;
+  assignee: string;
+  completionSummary: string;
+  history: RequestHistory | null;
   messages: RequestMessage[];
 };
 

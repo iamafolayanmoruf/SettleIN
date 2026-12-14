@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const supabase = await createSupabaseServer();
   if (!supabase) return Response.json({ message: "The admin session has expired." }, { status: 401 });
   await supabase.auth.getUser();
-  const body = (await request.json().catch(() => null)) as { id?: string; reply?: string; action?: string } | null;
+  const body = (await request.json().catch(() => null)) as { id?: string; reply?: string; action?: string; summary?: string; assignee?: string; status?: string } | null;
   const id = body?.id?.trim() ?? "";
   const reply = body?.reply?.trim().slice(0, 2000) ?? "";
   if (!id) return Response.json({ message: "Choose a request." }, { status: 400 });
@@ -32,10 +32,28 @@ export async function POST(request: Request) {
   const { data: auth } = await supabase.auth.getUser();
   const profile = auth.user ? await supabase.from("profiles").select("first_name, last_name").eq("id", auth.user.id).maybeSingle() : { data: null };
   const adminName = [profile.data?.first_name, profile.data?.last_name].filter(Boolean).join(" ") || gate.access.email || "SettlingIN";
-  if (body?.action === "close") {
-    const closed = await supabase.rpc("close_service_request", { request_id: id, token });
-    if (closed.error) return Response.json({ message: closed.error.message }, { status: 400 });
-    return Response.json({ ok: true, message: "Request finished. It is now in Past Request Inbox." });
+  if (body?.action === "close" || body?.action === "complete") {
+    const completed = await supabase.rpc("complete_service_request", {
+      request_id: id,
+      summary: body.summary?.trim().slice(0, 2000) ?? "",
+      assignee_name: body.assignee?.trim().slice(0, 120) ?? "",
+      token,
+    });
+    if (completed.error) return Response.json({ message: completed.error.message }, { status: 400 });
+    return Response.json({ ok: true, message: "Request completed. It is saved in the member's history and in Past Request Inbox." });
+  }
+  if (body?.action === "assign") {
+    const assignee = body.assignee?.trim().slice(0, 120) ?? "";
+    const assigned = await supabase.from("service_requests").update({ assignee }).eq("id", id).not("status", "in", "(closed,completed,cancelled)");
+    if (assigned.error) return Response.json({ message: assigned.error.message }, { status: 400 });
+    return Response.json({ ok: true, message: assignee ? `Assigned to ${assignee}.` : "Assignment cleared." });
+  }
+  if (body?.action === "status") {
+    const next = body.status ?? "";
+    if (!["submitted", "in_progress", "replied"].includes(next)) return Response.json({ message: "Choose a valid status." }, { status: 400 });
+    const updated = await supabase.from("service_requests").update({ status: next }).eq("id", id).not("status", "in", "(closed,completed,cancelled)");
+    if (updated.error) return Response.json({ message: updated.error.message }, { status: 400 });
+    return Response.json({ ok: true, message: "Status updated." });
   }
   if (!reply) return Response.json({ message: "Write a message before sending it." }, { status: 400 });
   const replied = await supabase.rpc("send_request_message", { request_id: id, message: reply, token, author_name: adminName });

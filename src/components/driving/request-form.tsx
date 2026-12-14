@@ -11,6 +11,10 @@ export function DrivingLessonForm() {
   const [city, setCity] = useState("");
   const [lesson, setLesson] = useState(lessons[0]);
   const [date, setDate] = useState("");
+  const [license, setLicense] = useState("Provisional");
+  const [country, setCountry] = useState("");
+  const [experience, setExperience] = useState("");
+  const [documents, setDocuments] = useState("");
   const [notes, setNotes] = useState("");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
@@ -24,7 +28,7 @@ export function DrivingLessonForm() {
     const response = await fetch("/api/driving-lessons", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ city, lesson, date, notes }),
+      body: JSON.stringify({ city, lesson, date, notes, license, country, experience, documents }),
     });
     const body = (await response.json().catch(() => null)) as { message?: string } | null;
     setPending(false);
@@ -54,6 +58,24 @@ export function DrivingLessonForm() {
         <div>
           <FieldLabel htmlFor="lesson-date">Preferred date</FieldLabel>
           <input id="lesson-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} className={textFieldClass("idle")} />
+        </div>
+        <div>
+          <FieldLabel htmlFor="lesson-license">Licence type</FieldLabel>
+          <select id="lesson-license" value={license} onChange={(event) => setLicense(event.target.value)} className={textFieldClass("idle")}>
+            {["Provisional", "Full", "International", "None yet"].map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </div>
+        <div>
+          <FieldLabel htmlFor="lesson-country">Country of your current licence</FieldLabel>
+          <input id="lesson-country" value={country} onChange={(event) => setCountry(event.target.value)} className={textFieldClass("idle")} />
+        </div>
+        <div>
+          <FieldLabel htmlFor="lesson-experience">Driving experience</FieldLabel>
+          <input id="lesson-experience" value={experience} onChange={(event) => setExperience(event.target.value)} className={textFieldClass("idle")} />
+        </div>
+        <div>
+          <FieldLabel htmlFor="lesson-documents">Documents you can share</FieldLabel>
+          <input id="lesson-documents" value={documents} onChange={(event) => setDocuments(event.target.value)} className={textFieldClass("idle")} />
         </div>
         <div>
           <FieldLabel htmlFor="lesson-notes">Anything else</FieldLabel>

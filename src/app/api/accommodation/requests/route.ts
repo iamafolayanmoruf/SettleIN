@@ -1,3 +1,4 @@
+import { detailRecord } from "@/lib/requests/catalog";
 import { recordServiceRequest } from "@/lib/requests/store";
 import { accommodationSchema } from "@/lib/accommodation/schema";
 import { createAccommodationRequest, listMyAccommodationRequests, newRequestId } from "@/lib/accommodation/service";
@@ -50,6 +51,17 @@ export async function POST(request: Request) {
     email: user.email,
     kind: "accommodation",
     summary: `${saved.city}${saved.area ? ` · ${saved.area}` : ""} · ${saved.accommodationType} · ${saved.budget}`,
+    details: detailRecord({
+      destination: saved.city,
+      area: saved.area,
+      checkIn: saved.moveInDate,
+      stay: saved.stayLength,
+      guests: saved.occupants,
+      budget: saved.budget,
+      type: saved.accommodationType,
+      requirements: saved.notes,
+      phone: saved.phone,
+    }),
   });
   return Response.json({ request: saved });
 }

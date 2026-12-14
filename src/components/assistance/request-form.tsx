@@ -14,6 +14,8 @@ export function AssistanceRequestForm() {
   const [city, setCity] = useState("");
   const [task, setTask] = useState(tasks[0]);
   const [date, setDate] = useState("");
+  const [priority, setPriority] = useState("Normal");
+  const [contact, setContact] = useState("Email");
   const [notes, setNotes] = useState("");
   const [requests, setRequests] = useState<RequestItem[]>([]);
   const [pending, setPending] = useState(false);
@@ -36,7 +38,7 @@ export function AssistanceRequestForm() {
     const response = await fetch("/api/assistance/requests", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ city, task, date, notes }),
+      body: JSON.stringify({ city, task, date, notes, priority, contact }),
     });
     const body = (await response.json().catch(() => null)) as { message?: string; request?: RequestItem } | null;
     setPending(false);
@@ -71,7 +73,19 @@ export function AssistanceRequestForm() {
           <input id="assistance-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} className={textFieldClass("idle")} />
         </div>
         <div>
-          <FieldLabel htmlFor="assistance-notes">Anything else</FieldLabel>
+          <FieldLabel htmlFor="assistance-priority">Priority</FieldLabel>
+          <select id="assistance-priority" value={priority} onChange={(event) => setPriority(event.target.value)} className={textFieldClass("idle")}>
+            {["Normal", "High", "Urgent"].map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </div>
+        <div>
+          <FieldLabel htmlFor="assistance-contact">Preferred contact</FieldLabel>
+          <select id="assistance-contact" value={contact} onChange={(event) => setContact(event.target.value)} className={textFieldClass("idle")}>
+            {["Email", "Phone", "Chat"].map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </div>
+        <div>
+          <FieldLabel htmlFor="assistance-notes">Task description</FieldLabel>
           <textarea id="assistance-notes" value={notes} onChange={(event) => setNotes(event.target.value)} rows={4} className={`${textFieldClass("idle")} py-3`} />
         </div>
         {error ? <p className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p> : null}
