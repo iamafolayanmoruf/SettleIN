@@ -12,19 +12,19 @@ function when(value: string) {
   return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(date);
 }
 
-const statuses = [
-  { value: "", label: "All open" },
-  { value: "submitted", label: "Submitted" },
-  { value: "in_progress", label: "In progress" },
-  { value: "replied", label: "Replied" },
-];
+function labelFor(status: string) {
+  if (status === "in_progress") return "In progress";
+  if (status === "replied") return "Replied";
+  return "Submitted";
+}
 
 export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestCategory; initial?: ServiceRequest[]; hint?: string }) {
   const category = categoryCatalog[kind];
-  const [requests, setRequests] = useState<ServiceRequest[]>(initial.filter((item) => requestIsOpen(item.status)));
+  const [requests, setRequests] = useState<ServiceRequest[]>(initial.filter((item) => item.kind === kind && requestIsOpen(item.status)));
   const [selected, setSelected] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
+  const [tab, setTab] = useState<"details" | "chat" | "activity">("details");
   const [message, setMessage] = useState(hint);
   const [confirming, setConfirming] = useState(false);
   const [summary, setSummary] = useState("");
@@ -46,9 +46,15 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
 
   const visible = useMemo(() => requests.filter((item) => {
     const haystack = `${item.id} ${item.fullName} ${item.email} ${item.summary} ${Object.values(item.details).join(" ")}`.toLowerCase();
-    return haystack.includes(query.trim().toLowerCase()) && (!status || item.status === status);
+    const matchesStatus = !status || (status === "in_progress" ? item.status === "in_progress" || item.status === "replied" : item.status === status);
+    return haystack.includes(query.trim().toLowerCase()) && matchesStatus;
   }), [requests, query, status]);
   const current = visible.find((item) => item.id === selected) ?? visible[0] ?? null;
+  const counts = {
+    submitted: requests.filter((item) => item.status === "submitted").length,
+    in_progress: requests.filter((item) => item.status === "in_progress" || item.status === "replied").length,
+    all: requests.length,
+  };
 
   async function act(action: string, payload: Record<string, string> = {}) {
     if (!current) return;
@@ -69,87 +75,124 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
   }
 
   return (
-    <div className="grid gap-4">
-      <header>
-        <p className="text-xs font-semibold tracking-wide text-muted">SUPPORT TEAM</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-[-0.04em]">{category.deskTitle}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">New {category.label.toLowerCase()} requests arrive here on their own. Other request types stay in their own sections.</p>
+    <div className="grid gap-5">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[10px] font-bold tracking-[0.14em] text-muted">SUPPORT TEAM</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-[-0.04em]">{category.deskTitle}</h1>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted">Only {category.label.toLowerCase()} requests arrive in this desk.</p>
+        </div>
+        <span className={`grid h-12 w-12 place-items-center rounded-2xl ${category.tint}`}><img src={category.icon} alt="" width={22} height={22} /></span>
       </header>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name, email, or request ID" className="h-11 flex-1 rounded-xl border border-border bg-surface px-3 text-sm" />
-        <select value={status} onChange={(event) => setStatus(event.target.value)} className="h-11 rounded-xl border border-border bg-surface px-3 text-sm">
-          {statuses.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-        </select>
-      </div>
+      <ul className="grid gap-3 sm:grid-cols-3">
+        {[
+          { key: "", label: "Open", value: counts.all },
+          { key: "submitted", label: "New", value: counts.submitted },
+          { key: "in_progress", label: "With the team", value: counts.in_progress },
+        ].map((item) => (
+          <li key={item.label}>
+            <button type="button" onClick={() => setStatus(status === item.key ? "" : item.key)} className={`w-full rounded-2xl border p-4 text-left ${status === item.key ? "border-primary bg-lavender" : "border-border bg-surface"}`}>
+              <span className="block text-2xl font-semibold tracking-[-0.04em]">{item.value}</span>
+              <span className="mt-1 block text-xs text-muted">{item.label}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search a name, email, city, or request ID" className="h-12 rounded-2xl border border-border bg-surface px-4 text-sm" />
       {message ? <p className="text-sm font-medium">{message}</p> : null}
-      {visible.length === 0 ? <p className="rounded-[1.5rem] border border-border bg-surface p-5 text-sm text-muted">No {category.label.toLowerCase()} requests match.</p> : (
-        <div className="grid items-start gap-4 xl:grid-cols-[0.8fr_1.2fr]">
+      {visible.length === 0 ? (
+        <div className="rounded-[1.5rem] border border-dashed border-border bg-surface px-6 py-12 text-center">
+          <p className="text-lg font-semibold">Nothing waiting in {category.label.toLowerCase()}</p>
+          <p className="mt-2 text-sm text-muted">New requests of this type will land here on their own.</p>
+        </div>
+      ) : (
+        <div className="grid items-start gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
           <ul className="grid content-start gap-2">
-            {visible.map((item) => (
-              <li key={item.id}>
-                <button type="button" onClick={() => { setSelected(item.id); setAssignee(item.assignee); setConfirming(false); }} className={`w-full rounded-2xl border p-4 text-left ${current?.id === item.id ? "border-primary bg-lavender" : "border-border bg-surface"}`}>
-                  <p className="text-sm font-semibold">{item.fullName || "Member"}</p>
-                  <p className="text-xs text-muted">{item.id}</p>
-                  <p className="mt-1 text-xs font-semibold text-primary">{item.status.replaceAll("_", " ")} · {when(item.createdAt)}</p>
-                </button>
-              </li>
-            ))}
+            {visible.map((item) => {
+              const headline = category.fields.map((field) => item.details[field.key]).find((value) => value?.trim()) || item.summary || "New request";
+              return (
+                <li key={item.id}>
+                  <button type="button" onClick={() => { setSelected(item.id); setAssignee(item.assignee); setConfirming(false); setTab("details"); }} className={`w-full rounded-2xl border p-4 text-left ${current?.id === item.id ? "border-primary bg-lavender" : "border-border bg-surface"}`}>
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold">{item.fullName || "Member"}</span>
+                      <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-primary">{labelFor(item.status)}</span>
+                    </span>
+                    <span className="mt-1 block truncate text-xs text-muted">{headline}</span>
+                    <span className="mt-2 block text-[11px] text-muted">{when(item.createdAt)}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
           {current ? (
-            <div className="grid gap-4">
-              <section className="grid gap-4 rounded-[1.5rem] border border-border bg-surface p-5">
+            <section className="rounded-[1.5rem] border border-border bg-surface">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
                 <div>
-                  <h2 className="text-lg font-semibold">{current.fullName || "Member"}</h2>
-                  <p className="text-sm text-muted">{current.email || "No email"}{current.details.phone ? ` · ${current.details.phone}` : ""}</p>
-                  <p className="mt-1 text-xs text-muted">Request {current.id} · submitted {when(current.createdAt)}</p>
+                  <h2 className="text-xl font-semibold">{current.fullName || "Member"}</h2>
+                  <p className="text-sm text-muted">{current.email || "No email"} · {current.id}</p>
                 </div>
-                <dl className="grid gap-3 sm:grid-cols-2">
-                  {category.fields.map((field) => (
-                    <div key={field.key}>
-                      <dt className="text-xs font-semibold text-muted">{field.label}</dt>
-                      <dd className="text-sm">{fieldValue(current.details, field.key)}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="flex flex-wrap items-end gap-2">
-                  <label className="grid gap-1 text-xs font-semibold">Assigned support
-                    <input value={assignee} onChange={(event) => setAssignee(event.target.value)} className="h-10 rounded-xl border border-border px-3 text-sm font-medium" />
-                  </label>
-                  <button type="button" className="h-10 rounded-xl border border-border px-3 text-xs font-semibold" onClick={() => void act("assign", { assignee })}>Save assignment</button>
-                  <label className="grid gap-1 text-xs font-semibold">Status
-                    <select value={current.status} onChange={(event) => void act("status", { status: event.target.value })} className="h-10 rounded-xl border border-border px-3 text-sm">
-                      <option value="submitted">Submitted</option>
-                      <option value="in_progress">In progress</option>
-                      <option value="replied">Replied</option>
-                    </select>
-                  </label>
-                </div>
-                <ol className="grid gap-2 text-sm">
-                  <li><span className="font-semibold">Submitted</span> <span className="text-muted">{when(current.createdAt)}</span></li>
-                  {current.repliedAt ? <li><span className="font-semibold">Support replied</span> <span className="text-muted">{when(current.repliedAt)}</span></li> : null}
-                  {current.messages.map((item) => <li key={item.id}><span className="font-semibold">{item.name}</span> <span className="text-muted">{when(item.createdAt)}</span></li>)}
-                </ol>
-                {confirming ? (
-                  <div className="grid gap-3 rounded-2xl border border-border bg-card p-4">
-                    <p className="text-sm font-semibold">Are you sure you want to complete this request?</p>
-                    <p className="text-sm text-muted">The chat closes, the status becomes Completed, and the full record is saved to this member&apos;s history.</p>
-                    <label className="grid gap-1 text-xs font-semibold">Completion summary
-                      <textarea value={summary} onChange={(event) => setSummary(event.target.value)} className="min-h-20 rounded-xl border border-border bg-surface px-3 py-2 text-sm font-medium" />
-                    </label>
-                    <div className="flex gap-2">
-                      <button type="button" className="h-10 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => void act("complete", { summary, assignee })}>Complete request</button>
-                      <button type="button" className="h-10 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => setConfirming(false)}>Cancel</button>
+                <button type="button" className="h-10 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setConfirming(true)}>Complete request</button>
+              </div>
+              <div className="flex gap-2 px-5 pt-4">
+                {(["details", "chat", "activity"] as const).map((item) => (
+                  <button key={item} type="button" onClick={() => setTab(item)} className={`h-9 rounded-full px-4 text-xs font-semibold capitalize ${tab === item ? "bg-primary text-primary-foreground" : "bg-card"}`}>{item}</button>
+                ))}
+              </div>
+              <div className="p-5">
+                {tab === "details" ? (
+                  <div className="grid gap-4">
+                    <dl className="grid gap-3 sm:grid-cols-2">
+                      {category.fields.map((field) => (
+                        <div key={field.key} className="rounded-xl bg-card px-3 py-2">
+                          <dt className="text-[10px] font-bold tracking-wide text-muted">{field.label.toUpperCase()}</dt>
+                          <dd className="mt-1 text-sm">{fieldValue(current.details, field.key)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="grid gap-1 text-xs font-semibold">Assigned to
+                        <input value={assignee} onChange={(event) => setAssignee(event.target.value)} className="h-10 w-56 rounded-xl border border-border bg-background px-3 text-sm font-medium" placeholder="Support team member" />
+                      </label>
+                      <button type="button" className="h-10 rounded-xl border border-border px-3 text-xs font-semibold" onClick={() => void act("assign", { assignee })}>Save</button>
+                      <label className="grid gap-1 text-xs font-semibold">Status
+                        <select value={["submitted", "in_progress", "replied"].includes(current.status) ? current.status : "submitted"} onChange={(event) => void act("status", { status: event.target.value })} className="h-10 rounded-xl border border-border bg-background px-3 text-sm">
+                          <option value="submitted">Submitted</option>
+                          <option value="in_progress">In progress</option>
+                          <option value="replied">Replied</option>
+                        </select>
+                      </label>
                     </div>
                   </div>
-                ) : (
-                  <button type="button" className="h-10 w-fit rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setConfirming(true)}>Complete request</button>
-                )}
-              </section>
-              <RequestChat request={current} onSend={async (text) => { await sendReply(current.id, text, setMessage, load); }} />
-            </div>
+                ) : null}
+                {tab === "chat" ? <RequestChat request={current} onSend={async (text) => { await sendReply(current.id, text, setMessage, load); }} /> : null}
+                {tab === "activity" ? (
+                  <ol className="grid gap-3">
+                    <li className="rounded-xl bg-card px-3 py-2 text-sm"><span className="font-semibold">Request submitted</span> <span className="text-muted">{when(current.createdAt)}</span></li>
+                    {current.repliedAt ? <li className="rounded-xl bg-card px-3 py-2 text-sm"><span className="font-semibold">Support team replied</span> <span className="text-muted">{when(current.repliedAt)}</span></li> : null}
+                    {current.messages.map((item) => <li key={item.id} className="rounded-xl bg-card px-3 py-2 text-sm"><span className="font-semibold">{item.name}</span> <span className="text-muted">{item.body}</span></li>)}
+                    {current.messages.length === 0 ? <li className="text-sm text-muted">No messages yet. The opening request is in Details.</li> : null}
+                  </ol>
+                ) : null}
+              </div>
+            </section>
           ) : null}
         </div>
       )}
+      {confirming && current ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#102443]/40 p-4">
+          <div className="w-full max-w-md rounded-[1.5rem] bg-surface p-6 shadow-xl">
+            <h2 className="text-lg font-semibold">Are you sure you want to complete this request?</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">The chat closes, the status becomes Completed, and the record is saved in {current.fullName || "this member"}&apos;s {category.historyLabel.toLowerCase()}.</p>
+            <label className="mt-4 grid gap-1 text-xs font-semibold">Completion summary
+              <textarea value={summary} onChange={(event) => setSummary(event.target.value)} className="min-h-24 rounded-xl border border-border px-3 py-2 text-sm font-medium" placeholder="What was arranged?" />
+            </label>
+            <div className="mt-4 flex gap-2">
+              <button type="button" className="h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => void act("complete", { summary, assignee })}>Complete request</button>
+              <button type="button" className="h-11 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => setConfirming(false)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

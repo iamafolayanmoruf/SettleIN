@@ -12,6 +12,9 @@ export type RequestCategoryConfig = {
   historyLabel: string;
   desk: string;
   deskTitle: string;
+  startHref: string;
+  tint: string;
+  icon: string;
   fields: RequestField[];
 };
 
@@ -22,6 +25,9 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
     historyLabel: "Accommodation history",
     desk: "/admin/accommodation",
     deskTitle: "Accommodation Requests",
+    startHref: "/accommodation",
+    tint: "bg-[#eaf2ff]",
+    icon: "/dashboard/icons/95ae1c335291eefb.svg",
     fields: [
       { key: "destination", label: "Destination" },
       { key: "area", label: "Area" },
@@ -39,6 +45,9 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
     historyLabel: "Airport pickup history",
     desk: "/admin/pickups",
     deskTitle: "Airport Pickup Requests",
+    startHref: "/airport-pickup",
+    tint: "bg-[#fff3e5]",
+    icon: "/dashboard/icons/1b04697303b23287.svg",
     fields: [
       { key: "pickupDate", label: "Pickup date" },
       { key: "pickupTime", label: "Pickup time" },
@@ -55,6 +64,9 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
     historyLabel: "Job support history",
     desk: "/admin/jobs",
     deskTitle: "Job Requests",
+    startHref: "/recruitment",
+    tint: "bg-[#e8f8f1]",
+    icon: "/dashboard/icons/5334b0af52859d2d.svg",
     fields: [
       { key: "city", label: "City" },
       { key: "jobType", label: "Job type" },
@@ -71,6 +83,9 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
     historyLabel: "Driver lesson history",
     desk: "/admin/driving",
     deskTitle: "Driver Lesson Requests",
+    startHref: "/driving-lessons",
+    tint: "bg-[#eaf2ff]",
+    icon: "/dashboard/icons/6001e314a802771e.svg",
     fields: [
       { key: "city", label: "City" },
       { key: "license", label: "Licence type" },
@@ -87,6 +102,9 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
     historyLabel: "Personal assistant history",
     desk: "/admin/assistance",
     deskTitle: "Personal Assistant Requests",
+    startHref: "/assistance",
+    tint: "bg-[#fdeef0]",
+    icon: "/dashboard/icons/765cdce5b3de1988.svg",
     fields: [
       { key: "service", label: "Requested service" },
       { key: "task", label: "Task" },

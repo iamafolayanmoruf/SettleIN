@@ -10,6 +10,27 @@ export function AdminOverview({ overview }: { overview: AdminOverviewData }) {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Live counts from accounts, requests, and paid airport pickups. New requests also appear under Alerts.</p>
       </header>
       {!overview.connected ? <p className="rounded-2xl border border-border bg-lavender px-4 py-3 text-sm leading-6">Account totals need an admin sign-in. Requests saved on this server are still shown on their desks.</p> : null}
+      <section>
+        <h2 className="text-lg font-semibold">Request desks</h2>
+        <p className="mt-1 text-sm text-muted">Each request type opens in its own desk. Counts are every request of that type.</p>
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {[
+            { href: "/admin/accommodation", label: "Accommodation", value: overview.services.find((item) => item.label === "Homes")?.value ?? 0 },
+            { href: "/admin/pickups", label: "Airport pickup", value: overview.services.find((item) => item.label === "Pickups")?.value ?? 0 },
+            { href: "/admin/jobs", label: "Job support", value: overview.services.find((item) => item.label === "Jobs")?.value ?? 0 },
+            { href: "/admin/driving", label: "Driver lessons", value: overview.services.find((item) => item.label === "Lessons")?.value ?? 0 },
+            { href: "/admin/assistance", label: "Personal assistant", value: overview.services.find((item) => item.label === "Assist")?.value ?? 0 },
+          ].map((lane) => (
+            <li key={lane.href}>
+              <Link href={lane.href} className="block rounded-2xl border border-border bg-surface p-4 hover:border-primary">
+                <span className="block text-2xl font-semibold tracking-[-0.04em]">{lane.value}</span>
+                <span className="mt-1 block text-sm font-semibold">{lane.label}</span>
+                <span className="mt-2 block text-xs font-semibold text-primary">Open desk →</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Total users" value={String(overview.users)} hint={overview.connected ? "Individual accounts" : "Sign in as the admin"} />
         <Stat label="Active users" value={String(overview.activeUsers)} />

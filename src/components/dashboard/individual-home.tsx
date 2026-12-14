@@ -90,7 +90,7 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
     id: item.id,
     service: item.kind === "support" ? item.title || "Support" : requestKindLabel(item.kind),
     status: requestStatus(item.status),
-    partner: "SettlingIN",
+    partner: "Support team",
     date: requestDate(item.createdAt),
     href: `/dashboard/requests/${item.id}`,
     progress: requestProgress(item.status),
@@ -99,7 +99,7 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
     id: booking.id,
     service: booking.service,
     status: requestStatus(booking.status),
-    partner: "SettlingIN",
+    partner: "Support team",
     date: booking.date,
     href: "/dashboard/bookings",
     progress: requestProgress(booking.status),
@@ -161,7 +161,7 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
         </div>
         <div className="overflow-x-auto rounded-2xl border border-[#e6ecf3] bg-white">
           <table className="w-full min-w-[44rem] text-left">
-            <thead className="text-[10px] font-bold tracking-wide text-[#99a8b9]"><tr className="border-b border-[#e6ecf3]"><th className="px-5 py-4 font-bold">SERVICE</th><th className="font-bold">STATUS</th><th className="font-bold">PARTNER</th><th className="font-bold">DATE</th><th className="font-bold">PROGRESS</th><th className="px-5 font-bold" /></tr></thead>
+            <thead className="text-[10px] font-bold tracking-wide text-[#99a8b9]"><tr className="border-b border-[#e6ecf3]"><th className="px-5 py-4 font-bold">SERVICE</th><th className="font-bold">STATUS</th><th className="font-bold">TEAM</th><th className="font-bold">DATE</th><th className="font-bold">PROGRESS</th><th className="px-5 font-bold" /></tr></thead>
             <tbody>
               {rows.slice(0, 4).map((row) => (
                 <tr key={row.id} className="border-b border-[#eef2f7] last:border-0">
@@ -317,18 +317,23 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
 }
 
 function requestStatus(status: string) {
-  if (/complete|confirm|picked/i.test(status)) return "Confirmed";
-  if (/progress|open|search/i.test(status)) return "In progress";
   if (/cancel/i.test(status)) return "Cancelled";
-  return "Requested";
+  if (/completed|closed/i.test(status)) return "Completed";
+  if (/confirm|picked/i.test(status)) return "Confirmed";
+  if (/payment/i.test(status)) return "Payment required";
+  if (/review/i.test(status)) return "Under review";
+  if (/progress|search|option|pending|replied/i.test(status)) return "In progress";
+  return "Submitted";
 }
 
 function requestProgress(status: string) {
   const label = requestStatus(status);
-  if (label === "Confirmed") return 75;
-  if (label === "In progress") return 45;
-  if (label === "Cancelled") return 100;
-  return 15;
+  if (label === "Completed" || label === "Cancelled") return 100;
+  if (label === "Confirmed") return 88;
+  if (label === "Payment required") return 72;
+  if (label === "Under review") return 58;
+  if (label === "In progress") return 40;
+  return 16;
 }
 
 function requestDate(value: string) {

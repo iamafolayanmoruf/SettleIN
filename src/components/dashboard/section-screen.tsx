@@ -49,12 +49,7 @@ function SectionBody({ section, account }: { section: string; account: AccountPr
 
   switch (section) {
     case "bookings":
-      return partner ? <BookingsView account={account} /> : (
-        <div className="grid gap-10">
-          <RequestHistory />
-          <BookingsView account={account} />
-        </div>
-      );
+      return partner ? <BookingsView account={account} /> : <RequestHistory />;
     case "career":
       return <MyCareer email={account.email} />;
     case "accommodation":
