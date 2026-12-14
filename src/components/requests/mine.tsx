@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { requestKindLabel, type ServiceKind, type ServiceRequest } from "@/lib/requests/shared";
 
@@ -71,6 +72,7 @@ export function MyServiceRequests({ kind }: { kind?: ServiceKind }) {
                 <p className="text-sm font-semibold text-primary">{item.kind === "support" ? item.title : requestKindLabel(item.kind)}{item.status === "closed" ? " · Ended" : ""}</p>
                 <p className="mt-1 text-sm text-muted">{item.summary}</p>
               </button>
+              <Link href={`/dashboard/requests/${item.id}`} className="mt-2 inline-flex text-xs font-semibold text-primary">Open details</Link>
               {open ? (
                 <div className="mt-4 grid gap-3">
                   <ol className="grid gap-3">

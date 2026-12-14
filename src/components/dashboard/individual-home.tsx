@@ -10,7 +10,7 @@ import { starterPrompts } from "@/lib/assistant/types";
 import { readThreads, type StoredThread } from "@/lib/assistant/store";
 import { currentAccount } from "@/lib/auth/client";
 import { loadAccountNotices, type AccountNotice } from "@/lib/partner/notices";
-import { continueHref, requestKindLabel, type ServiceRequest } from "@/lib/requests/shared";
+import { requestKindLabel, type ServiceRequest } from "@/lib/requests/shared";
 
 const quickActions = [
   { href: "/accommodation", title: "Accommodation Assistance", body: "Find your place", icon: "/dashboard/icons/95ae1c335291eefb.svg", tint: "bg-[#eaf2ff]" },
@@ -92,7 +92,7 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
     status: requestStatus(item.status),
     partner: "SettlingIN",
     date: requestDate(item.createdAt),
-    href: continueHref(item.kind),
+    href: `/dashboard/requests/${item.id}`,
     progress: requestProgress(item.status),
   }));
   const bookingRows = bookings.map((booking) => ({
