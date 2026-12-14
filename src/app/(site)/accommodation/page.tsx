@@ -4,8 +4,8 @@ import { PageHeader } from "@/components/marketing/page-header";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Find accommodation",
-  description: "Tell SettlingIN what home you need in the UK and we will connect you with trusted accommodation partners.",
+  title: "Request for accommodation",
+  description: "Tell SettlingIN what home you need in the UK and the support team will look for a place.",
   path: "/accommodation",
 });
 
@@ -13,9 +13,9 @@ export default function AccommodationPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Find accommodation"
-        title="Find your perfect home in the UK"
-        lead="Finding a place to live in a new country can be stressful. Tell us what you're looking for, and we'll connect you with trusted accommodation partners who match your needs and budget."
+        eyebrow="Accommodation Assistance"
+        title="Request for accommodation"
+        lead="Your name, email, and phone are filled in from your account. Add the place you want, then send the request. You will see each stage on the next page."
       />
       <AccommodationRequestForm />
     </>

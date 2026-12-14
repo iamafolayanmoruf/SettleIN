@@ -36,6 +36,11 @@ type Draft = {
   notes: string;
 };
 
+function futureDate(value: string) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return value >= today ? value : "";
+}
+
 const empty: Draft = {
   fullName: "",
   email: "",
@@ -68,7 +73,7 @@ export function AccommodationRequestForm() {
   const [fieldError, setFieldError] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    void currentAccount().then((account) => {
+    void currentAccount().then(async (account) => {
       if (!account) {
         router.replace("/login?next=/accommodation");
         return;
@@ -78,7 +83,31 @@ export function AccommodationRequestForm() {
         return;
       }
       const name = [account.firstName, account.otherName, account.lastName].filter(Boolean).join(" ");
-      setDraft((current) => ({ ...current, fullName: name, email: account.email, phone: account.phone }));
+      const listed = await fetch("/api/accommodation/requests").then(async (response) => (response.ok ? response.json() : { requests: [] })).catch(() => ({ requests: [] })) as { requests?: Array<Record<string, string | boolean>> };
+      const last = listed.requests?.[0];
+      const yesNo = (value: unknown): Choice => value === "yes" || value === true ? "yes" : value === "no" || value === false ? "no" : "";
+      setDraft((current) => ({
+        ...current,
+        fullName: name,
+        email: account.email,
+        phone: account.phone,
+        city: String(last?.city ?? ""),
+        area: String(last?.area ?? ""),
+        postcodeDistrict: String(last?.postcodeDistrict ?? account.postcode ?? ""),
+        accommodationType: String(last?.accommodationType ?? ""),
+        budget: String(last?.budget ?? ""),
+        moveInDate: futureDate(String(last?.moveInDate ?? "")),
+        stayLength: String(last?.stayLength ?? ""),
+        occupants: String(last?.occupants ?? ""),
+        furnished: String(last?.furnished ?? ""),
+        billsIncluded: last?.billsIncluded === true,
+        student: yesNo(last?.student),
+        university: String(last?.university ?? ""),
+        pets: yesNo(last?.pets),
+        parking: yesNo(last?.parking),
+        roommate: yesNo(last?.roommate),
+        notes: String(last?.notes ?? ""),
+      }));
       setReady(true);
     });
   }, [router]);
@@ -123,7 +152,7 @@ export function AccommodationRequestForm() {
     }
     const tasks = loadChecklist(parsed.data.email, individualTasks, ["home"]);
     saveChecklist(parsed.data.email, tasks.map((task) => (task.id === "home" ? { ...task, done: true } : task)));
-    router.push(`/accommodation/received?id=${encodeURIComponent(body.request.id)}`);
+    router.push(`/dashboard/requests/${encodeURIComponent(body.request.id)}`);
   }
 
   if (!ready) return <p className="px-5 py-16 text-center text-muted">Opening your request…</p>;
@@ -176,7 +205,7 @@ export function AccommodationRequestForm() {
       {error ? <p role="alert" className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p> : null}
       <Button type="submit" className="min-h-14 w-full text-base" disabled={pending}>
         {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-        {pending ? "Sending your request" : "Find My Accommodation"}
+        {pending ? "Sending your request" : "Request for accommodation"}
       </Button>
     </form>
   );

@@ -63,15 +63,31 @@ export type StayWorkflow = {
 };
 
 export const stageLabels: Record<StayStage, string> = {
-  submitted: "Request Submitted",
+  submitted: "Accommodation Request",
   searching: "Looking for Accommodation",
-  options: "Accommodation Options Available",
-  pending_confirmation: "Pending User Confirmation",
-  under_review: "Under Review",
-  payment_required: "Payment Required",
-  confirmed: "Confirmed",
+  options: "View Accommodation",
+  pending_confirmation: "View Accommodation",
+  under_review: "Waiting for Approval",
+  payment_required: "Payment",
+  confirmed: "Payment",
   completed: "Completed",
 };
+
+export const simpleStages = [
+  { id: "submitted", label: "Accommodation Request" },
+  { id: "searching", label: "Looking for Accommodation" },
+  { id: "options", label: "View Accommodation" },
+  { id: "under_review", label: "Waiting for Approval" },
+  { id: "payment_required", label: "Payment" },
+  { id: "completed", label: "Completed" },
+] as const;
+
+export function simpleStageIndex(stage: StayStage) {
+  if (stage === "pending_confirmation") return 2;
+  if (stage === "confirmed" || stage === "completed") return 5;
+  const index = simpleStages.findIndex((item) => item.id === stage);
+  return index < 0 ? 0 : index;
+}
 
 const declineReasons = ["Price too high", "Location not suitable", "Property does not meet expectations", "Need different options", "Other"] as const;
 
@@ -111,14 +127,14 @@ export function readWorkflow(raw: unknown, createdAt: string): StayWorkflow {
   };
 }
 
-export function stageMessage(stage: StayStage) {
-  if (stage === "submitted") return "We've successfully received your accommodation request. Our accommodation team is reviewing your requirements and will begin searching for suitable options.";
-  if (stage === "searching") return "Our accommodation team is currently finding suitable properties based on your preferences. You'll receive available options once they are ready.";
-  if (stage === "options" || stage === "pending_confirmation") return "Available accommodation options are ready. Review each property, then accept one or ask the accommodation team for different options.";
-  if (stage === "under_review") return "You have selected this accommodation. Our team is reviewing your selection and will confirm the next steps shortly.";
-  if (stage === "payment_required") return "Your accommodation has been approved. Complete your payment to finalize your booking.";
-  if (stage === "confirmed") return "Your booking is confirmed. Keep the confirmation details for check-in.";
-  return "This booking is complete. You can download the invoice or tell us how the stay went.";
+export function stageMessage(stage: StayStage, paid = false) {
+  if (stage === "submitted") return "Your accommodation request has been received. The support team will start looking for a place.";
+  if (stage === "searching") return "The support team is looking for accommodation that matches what you asked for.";
+  if (stage === "options" || stage === "pending_confirmation") return "These are the places the support team found. Accept one, or decline and they will look again.";
+  if (stage === "under_review") return "You accepted a place. Waiting for the support team to approve it.";
+  if (stage === "payment_required" && paid) return "Payment received. Waiting for the support team to confirm it.";
+  if (stage === "payment_required" || stage === "confirmed") return "The support team approved this place. Pay to continue.";
+  return "Completed. A receipt and the accommodation details have been sent to your email.";
 }
 
 export function publishedOptions(workflow: StayWorkflow) {
@@ -150,12 +166,11 @@ export function memberDecision(workflow: StayWorkflow, input: { action: "accept"
     const reason = (input.reason ?? "").trim();
     if (!declineReasons.includes(reason as (typeof declineReasons)[number]) && reason.length < 3) return { error: "Choose a reason for declining." };
     return {
-      workflow: advance(workflow, "searching", input.name, `Options declined. ${reason}`, { selectedOptionId: "", declineReason: reason, termsAcceptedAt: "" }),
+      workflow: advance(workflow, "searching", input.name, `Declined. ${reason}`, { selectedOptionId: "", declineReason: reason, termsAcceptedAt: "" }),
     };
   }
   const option = publishedOptions(workflow).find((item) => item.id === input.optionId);
-  if (!option) return { error: "Choose a published property." };
-  if (!input.agreed) return { error: "Agree to the accommodation terms before accepting." };
+  if (!option) return { error: "Choose a place." };
   return {
     workflow: advance(workflow, "under_review", input.name, `Selected ${option.name}.`, {
       selectedOptionId: option.id,
@@ -180,8 +195,8 @@ export function supportDecision(workflow: StayWorkflow, action: string, payload:
       ? workflow.options.map((item) => (item.id === option.id ? option : item))
       : [...workflow.options, option];
     let next = { ...workflow, options };
-    if (option.published && (next.stage === "submitted" || next.stage === "searching" || next.stage === "options")) {
-      next = advance(next, "pending_confirmation", actor, `${option.name} is ready for the member to review.`);
+    if (option.published && (next.stage === "submitted" || next.stage === "searching" || next.stage === "options" || next.stage === "pending_confirmation")) {
+      next = advance(next, "options", actor, `${option.name} is ready to view.`);
     } else if (option.published) {
       next = { ...next, events: [...next.events, event("options", actor, `${option.name} was updated.`)] };
     }
@@ -207,7 +222,22 @@ export function supportDecision(workflow: StayWorkflow, action: string, payload:
   }
   if (action === "mark_paid") {
     if (workflow.stage !== "payment_required") return { error: "This request is not waiting for payment." };
-    return { workflow: paidWorkflow(workflow, actor, String(payload.transactionId ?? "manual"), String(payload.method ?? "Recorded by the accommodation team")) };
+    return { workflow: paidWorkflow(workflow, actor, String(payload.transactionId ?? "manual"), String(payload.method ?? "Recorded by the support team")) };
+  }
+  if (action === "confirm_paid") {
+    if (workflow.payment.status !== "paid") return { error: "The member has not paid yet." };
+    if (workflow.stage === "completed") return { error: "This request is already completed." };
+    const option = selectedOption(workflow);
+    return { workflow: advance(workflow, "completed", actor, option ? `${option.name} is completed.` : "Payment confirmed. The request is completed.") };
+  }
+  if (action === "move") {
+    const next = String(payload.stage ?? "") as StayStage;
+    const allowed: StayStage[] = ["submitted", "searching", "options", "under_review", "payment_required"];
+    if (!allowed.includes(next)) return { error: "Choose a stage." };
+    if (next === "options" && publishedOptions({ ...workflow, options: workflow.options }).length === 0) return { error: "Add an accommodation before this stage." };
+    if (next === "under_review" && !selectedOption(workflow)) return { error: "The member has not accepted a place yet." };
+    if (next === "payment_required" && !selectedOption(workflow)) return { error: "Approve a selected place before payment." };
+    return { workflow: advance(workflow, next, actor, `Moved to ${stageLabels[next]}.`) };
   }
   if (action === "complete") {
     if (workflow.stage !== "confirmed" && workflow.stage !== "completed") return { error: "Complete a confirmed booking." };
@@ -243,10 +273,12 @@ export function saveReview(workflow: StayWorkflow, review: string) {
 
 function paidWorkflow(workflow: StayWorkflow, actor: string, transactionId: string, method: string, confirmationNumber = workflow.confirmationNumber || `STY-${Date.now().toString(36).toUpperCase()}`) {
   const option = selectedOption(workflow);
-  return advance(workflow, "confirmed", actor, "Payment received. The booking is confirmed.", {
+  return {
+    ...workflow,
     confirmationNumber,
-    payment: { status: "paid", amountPence: option ? optionTotal(option) : workflow.payment.amountPence, transactionId: transactionId.slice(0, 80), paidAt: new Date().toISOString(), method: method.slice(0, 80) },
-  });
+    payment: { status: "paid" as const, amountPence: option ? optionTotal(option) : workflow.payment.amountPence, transactionId: transactionId.slice(0, 80), paidAt: new Date().toISOString(), method: method.slice(0, 80) },
+    events: [...workflow.events, event("payment_required", actor, "Payment received. Waiting for the support team to confirm.")],
+  };
 }
 
 function advance(workflow: StayWorkflow, stage: StayStage, actor: string, body: string, patch: Partial<StayWorkflow> = {}): StayWorkflow {

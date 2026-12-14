@@ -34,7 +34,7 @@ export async function GET(request: Request) {
       furnished: stay.furnished,
       stage: stay.workflow.stage,
       stageLabel: stageLabels[stay.workflow.stage],
-      message: stageMessage(stay.workflow.stage),
+      message: stageMessage(stay.workflow.stage, stay.workflow.payment.status === "paid"),
       events: stay.workflow.events,
       options: publishedOptions(stay.workflow).map(publicOption),
       selected: chosen ? publicOption(chosen) : null,
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
   if (body.action === "confirm_payment") {
     const result = markPaid(stay.workflow, name, body.sessionId || "paid", "Card");
     if ("error" in result && result.error) return Response.json({ message: result.error }, { status: 400 });
-    await saveStay(stay, result.workflow!, { subject: "Booking confirmed", body: "Your accommodation payment is complete and the booking is confirmed." });
+    await saveStay(stay, result.workflow!, { subject: "Payment received", body: "The support team will confirm your payment. You will get a receipt by email once it is confirmed." });
     await tellSupport("Accommodation payment completed", `${stay.fullName} · ${stay.city}`, stay.id);
     return Response.json({ ok: true });
   }

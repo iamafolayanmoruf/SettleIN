@@ -1,6 +1,7 @@
 import { requirePermission } from "@/lib/admin/permissions";
 import { listStays, loadAnyStay, saveStay } from "@/lib/accommodation/workflow-store";
-import { stageLabels, stageMessage, supportDecision } from "@/lib/accommodation/workflow";
+import { formatPounds, selectedOption, stageLabels, stageMessage, supportDecision, optionTotal } from "@/lib/accommodation/workflow";
+import { sendPartnerMail } from "@/lib/partner/mail";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -44,8 +45,22 @@ export async function POST(request: Request) {
   const result = supportDecision(stay.workflow, body.action, body.payload ?? {}, "Accommodation team");
   if ("error" in result && result.error) return Response.json({ message: result.error }, { status: 400 });
   const workflow = result.workflow!;
-  const notice = noticeFor(body.action, stageMessage(workflow.stage));
+  const notice = noticeFor(body.action, stageMessage(workflow.stage, workflow.payment.status === "paid"));
   await saveStay(stay, workflow, notice);
+  if (body.action === "confirm_paid" && stay.email) {
+    const option = selectedOption(workflow);
+    const lines = [
+      `Receipt for ${stay.fullName}`,
+      `Booking ${workflow.confirmationNumber || stay.id}`,
+      option ? `Place: ${option.name}` : "",
+      option?.address ? `Address: ${option.address}` : "",
+      option ? `Amount: ${formatPounds(optionTotal(option))}` : "",
+      `Check-in: ${stay.moveInDate || "Not set"}`,
+      `City: ${stay.city}`,
+      workflow.payment.transactionId ? `Payment reference: ${workflow.payment.transactionId}` : "",
+    ].filter(Boolean).join("\n");
+    await sendPartnerMail(stay.email, "Your accommodation receipt", lines);
+  }
   return Response.json({ ok: true, stage: workflow.stage });
 }
 
@@ -68,6 +83,7 @@ function noticeFor(action: string, fallback: string) {
   if (action === "approve") return { subject: "Accommodation approved", body: "Your accommodation has been approved. Payment is now required." };
   if (action === "reject" || action === "search") return { subject: "Accommodation update", body: fallback };
   if (action === "more_info") return { subject: "The accommodation team needs a detail", body: fallback };
-  if (action === "mark_paid" || action === "complete") return { subject: "Booking update", body: fallback };
+  if (action === "mark_paid") return { subject: "Payment received", body: "The support team will confirm your payment." };
+  if (action === "confirm_paid" || action === "complete") return { subject: "Accommodation completed", body: "Your receipt and accommodation details are on the way by email." };
   return undefined;
 }
