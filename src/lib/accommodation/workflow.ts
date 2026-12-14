@@ -1,0 +1,313 @@
+export const stayStages = [
+  "submitted",
+  "searching",
+  "options",
+  "pending_confirmation",
+  "under_review",
+  "payment_required",
+  "confirmed",
+  "completed",
+] as const;
+
+export type StayStage = (typeof stayStages)[number];
+
+export type StayOption = {
+  id: string;
+  published: boolean;
+  name: string;
+  description: string;
+  address: string;
+  location: string;
+  distance: string;
+  pricePence: number;
+  serviceFeePence: number;
+  taxPence: number;
+  depositPence: number;
+  bedrooms: string;
+  bathrooms: string;
+  amenities: string;
+  wifi: boolean;
+  parking: boolean;
+  furnished: string;
+  nearby: string;
+  availability: string;
+  rules: string;
+  terms: string;
+  cancellation: string;
+  refund: string;
+  damage: string;
+  paymentTerms: string;
+  checkInRules: string;
+  images: string[];
+  videoUrl: string;
+};
+
+export type StayEvent = { id: string; stage: StayStage; at: string; actor: string; body: string };
+
+export type StayWorkflow = {
+  stage: StayStage;
+  checkoutDate: string;
+  assignee: string;
+  events: StayEvent[];
+  options: StayOption[];
+  selectedOptionId: string;
+  declineReason: string;
+  termsAcceptedAt: string;
+  payment: { status: "unpaid" | "paid"; amountPence: number; transactionId: string; paidAt: string; method: string };
+  confirmationNumber: string;
+  propertyContact: string;
+  emergency: string;
+  review: string;
+  documents: { name: string; url: string; at: string }[];
+  internalNotes: string;
+};
+
+export const stageLabels: Record<StayStage, string> = {
+  submitted: "Request Submitted",
+  searching: "Looking for Accommodation",
+  options: "Accommodation Options Available",
+  pending_confirmation: "Pending User Confirmation",
+  under_review: "Under Review",
+  payment_required: "Payment Required",
+  confirmed: "Confirmed",
+  completed: "Completed",
+};
+
+const declineReasons = ["Price too high", "Location not suitable", "Property does not meet expectations", "Need different options", "Other"] as const;
+
+export function emptyWorkflow(createdAt: string): StayWorkflow {
+  return {
+    stage: "submitted",
+    checkoutDate: "",
+    assignee: "",
+    events: [{ id: "created", stage: "submitted", at: createdAt, actor: "You", body: "Request submitted." }],
+    options: [],
+    selectedOptionId: "",
+    declineReason: "",
+    termsAcceptedAt: "",
+    payment: { status: "unpaid", amountPence: 0, transactionId: "", paidAt: "", method: "" },
+    confirmationNumber: "",
+    propertyContact: "",
+    emergency: "",
+    review: "",
+    documents: [],
+    internalNotes: "",
+  };
+}
+
+export function readWorkflow(raw: unknown, createdAt: string): StayWorkflow {
+  const base = emptyWorkflow(createdAt);
+  if (!raw || typeof raw !== "object") return base;
+  const value = raw as Partial<StayWorkflow>;
+  const stage = stayStages.includes(value.stage as StayStage) ? (value.stage as StayStage) : "submitted";
+  return {
+    ...base,
+    ...value,
+    stage,
+    events: Array.isArray(value.events) && value.events.length > 0 ? value.events.filter(isEvent) : base.events,
+    options: Array.isArray(value.options) ? value.options.filter(isOption) : [],
+    payment: { ...base.payment, ...(value.payment ?? {}) },
+    documents: Array.isArray(value.documents) ? value.documents : [],
+  };
+}
+
+export function stageMessage(stage: StayStage) {
+  if (stage === "submitted") return "We've successfully received your accommodation request. Our accommodation team is reviewing your requirements and will begin searching for suitable options.";
+  if (stage === "searching") return "Our accommodation team is currently finding suitable properties based on your preferences. You'll receive available options once they are ready.";
+  if (stage === "options" || stage === "pending_confirmation") return "Available accommodation options are ready. Review each property, then accept one or ask the accommodation team for different options.";
+  if (stage === "under_review") return "You have selected this accommodation. Our team is reviewing your selection and will confirm the next steps shortly.";
+  if (stage === "payment_required") return "Your accommodation has been approved. Complete your payment to finalize your booking.";
+  if (stage === "confirmed") return "Your booking is confirmed. Keep the confirmation details for check-in.";
+  return "This booking is complete. You can download the invoice or tell us how the stay went.";
+}
+
+export function publishedOptions(workflow: StayWorkflow) {
+  return workflow.options.filter((option) => option.published);
+}
+
+export function selectedOption(workflow: StayWorkflow) {
+  return workflow.options.find((option) => option.id === workflow.selectedOptionId) ?? null;
+}
+
+export function optionTotal(option: StayOption) {
+  return option.pricePence + option.serviceFeePence + option.taxPence;
+}
+
+export function poundsToPence(value: unknown) {
+  const amount = typeof value === "number" ? value : Number(String(value ?? "").replace(/[^0-9.]/g, ""));
+  if (!Number.isFinite(amount) || amount < 0) return 0;
+  return Math.round(amount * 100);
+}
+
+export function formatPounds(pence: number) {
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format((pence || 0) / 100);
+}
+
+export function memberDecision(workflow: StayWorkflow, input: { action: "accept" | "decline"; optionId?: string; agreed?: boolean; reason?: string; name: string }) {
+  const choosing = workflow.stage === "options" || workflow.stage === "pending_confirmation";
+  if (!choosing) return { error: "This request is not waiting for a property choice." };
+  if (input.action === "decline") {
+    const reason = (input.reason ?? "").trim();
+    if (!declineReasons.includes(reason as (typeof declineReasons)[number]) && reason.length < 3) return { error: "Choose a reason for declining." };
+    return {
+      workflow: advance(workflow, "searching", input.name, `Options declined. ${reason}`, { selectedOptionId: "", declineReason: reason, termsAcceptedAt: "" }),
+    };
+  }
+  const option = publishedOptions(workflow).find((item) => item.id === input.optionId);
+  if (!option) return { error: "Choose a published property." };
+  if (!input.agreed) return { error: "Agree to the accommodation terms before accepting." };
+  return {
+    workflow: advance(workflow, "under_review", input.name, `Selected ${option.name}.`, {
+      selectedOptionId: option.id,
+      termsAcceptedAt: new Date().toISOString(),
+      declineReason: "",
+    }),
+  };
+}
+
+export function supportDecision(workflow: StayWorkflow, action: string, payload: Record<string, unknown>, actor: string) {
+  if (action === "assign") {
+    return { workflow: { ...workflow, assignee: String(payload.assignee ?? "").slice(0, 120) } };
+  }
+  if (action === "search") {
+    if (workflow.stage !== "submitted" && workflow.stage !== "searching") return { error: "Search can start from a new request." };
+    return { workflow: advance(workflow, "searching", actor, "The accommodation team started looking for properties.") };
+  }
+  if (action === "save_option") {
+    const option = cleanOption(payload.option);
+    if (!option.name) return { error: "Add a property name." };
+    const options = workflow.options.some((item) => item.id === option.id)
+      ? workflow.options.map((item) => (item.id === option.id ? option : item))
+      : [...workflow.options, option];
+    let next = { ...workflow, options };
+    if (option.published && (next.stage === "submitted" || next.stage === "searching" || next.stage === "options")) {
+      next = advance(next, "pending_confirmation", actor, `${option.name} is ready for the member to review.`);
+    } else if (option.published) {
+      next = { ...next, events: [...next.events, event("options", actor, `${option.name} was updated.`)] };
+    }
+    return { workflow: next };
+  }
+  if (action === "remove_option") {
+    const id = String(payload.optionId ?? "");
+    return { workflow: { ...workflow, options: workflow.options.filter((item) => item.id !== id), selectedOptionId: workflow.selectedOptionId === id ? "" : workflow.selectedOptionId } };
+  }
+  if (action === "approve") {
+    if (workflow.stage !== "under_review" || !selectedOption(workflow)) return { error: "Approve a property the member has selected." };
+    const option = selectedOption(workflow)!;
+    return { workflow: advance(workflow, "payment_required", actor, `${option.name} was approved. Payment is now required.`, { payment: { ...workflow.payment, amountPence: optionTotal(option), status: "unpaid" } }) };
+  }
+  if (action === "reject") {
+    if (workflow.stage !== "under_review") return { error: "There is no selection to reject." };
+    return { workflow: advance(workflow, "searching", actor, "The accommodation team needs a different property.", { selectedOptionId: "", termsAcceptedAt: "" }) };
+  }
+  if (action === "more_info") {
+    const note = String(payload.note ?? "").trim().slice(0, 500);
+    if (!note) return { error: "Write what you still need." };
+    return { workflow: { ...workflow, events: [...workflow.events, event(workflow.stage, actor, note)] } };
+  }
+  if (action === "mark_paid") {
+    if (workflow.stage !== "payment_required") return { error: "This request is not waiting for payment." };
+    return { workflow: paidWorkflow(workflow, actor, String(payload.transactionId ?? "manual"), String(payload.method ?? "Recorded by the accommodation team")) };
+  }
+  if (action === "complete") {
+    if (workflow.stage !== "confirmed" && workflow.stage !== "completed") return { error: "Complete a confirmed booking." };
+    return { workflow: advance(workflow, "completed", actor, "The booking is complete.", { propertyContact: String(payload.propertyContact ?? workflow.propertyContact).slice(0, 240), emergency: String(payload.emergency ?? workflow.emergency).slice(0, 240) }) };
+  }
+  if (action === "details") {
+    return {
+      workflow: {
+        ...workflow,
+        checkoutDate: String(payload.checkoutDate ?? workflow.checkoutDate).slice(0, 10),
+        propertyContact: String(payload.propertyContact ?? workflow.propertyContact).slice(0, 240),
+        emergency: String(payload.emergency ?? workflow.emergency).slice(0, 240),
+        internalNotes: String(payload.internalNotes ?? workflow.internalNotes).slice(0, 2000),
+        documents: Array.isArray(payload.documents) ? payload.documents.slice(0, 12) as StayWorkflow["documents"] : workflow.documents,
+      },
+    };
+  }
+  return { error: "That update is not available." };
+}
+
+export function markPaid(workflow: StayWorkflow, actor: string, transactionId: string, method: string) {
+  if (workflow.stage !== "payment_required") return { error: "This request is not waiting for payment." };
+  const number = workflow.confirmationNumber || `STY-${Date.now().toString(36).toUpperCase()}`;
+  return { workflow: paidWorkflow(workflow, actor, transactionId, method, number) };
+}
+
+export function saveReview(workflow: StayWorkflow, review: string) {
+  if (workflow.stage !== "completed") return { error: "A review can be left after the booking is complete." };
+  const text = review.trim().slice(0, 1000);
+  if (text.length < 4) return { error: "Write a short review." };
+  return { workflow: { ...workflow, review: text, events: [...workflow.events, event("completed", "You", "Review added.")] } };
+}
+
+function paidWorkflow(workflow: StayWorkflow, actor: string, transactionId: string, method: string, confirmationNumber = workflow.confirmationNumber || `STY-${Date.now().toString(36).toUpperCase()}`) {
+  const option = selectedOption(workflow);
+  return advance(workflow, "confirmed", actor, "Payment received. The booking is confirmed.", {
+    confirmationNumber,
+    payment: { status: "paid", amountPence: option ? optionTotal(option) : workflow.payment.amountPence, transactionId: transactionId.slice(0, 80), paidAt: new Date().toISOString(), method: method.slice(0, 80) },
+  });
+}
+
+function advance(workflow: StayWorkflow, stage: StayStage, actor: string, body: string, patch: Partial<StayWorkflow> = {}): StayWorkflow {
+  return { ...workflow, ...patch, stage, events: [...workflow.events, event(stage, actor, body)] };
+}
+
+function event(stage: StayStage, actor: string, body: string): StayEvent {
+  return { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, stage, at: new Date().toISOString(), actor, body };
+}
+
+function cleanOption(raw: unknown): StayOption {
+  const value = raw && typeof raw === "object" ? raw as Partial<StayOption> : {};
+  const images = Array.isArray(value.images) ? value.images.map((item) => String(item).trim()).filter(Boolean).slice(0, 8) : [];
+  return {
+    id: String(value.id || `opt-${Date.now().toString(36)}`).slice(0, 40),
+    published: Boolean(value.published),
+    name: String(value.name ?? "").trim().slice(0, 120),
+    description: String(value.description ?? "").trim().slice(0, 2000),
+    address: String(value.address ?? "").trim().slice(0, 240),
+    location: String(value.location ?? "").trim().slice(0, 120),
+    distance: String(value.distance ?? "").trim().slice(0, 80),
+    pricePence: Number(value.pricePence) || 0,
+    serviceFeePence: Number(value.serviceFeePence) || 0,
+    taxPence: Number(value.taxPence) || 0,
+    depositPence: Number(value.depositPence) || 0,
+    bedrooms: String(value.bedrooms ?? "").slice(0, 20),
+    bathrooms: String(value.bathrooms ?? "").slice(0, 20),
+    amenities: String(value.amenities ?? "").slice(0, 500),
+    wifi: Boolean(value.wifi),
+    parking: Boolean(value.parking),
+    furnished: String(value.furnished ?? "").slice(0, 40),
+    nearby: String(value.nearby ?? "").slice(0, 500),
+    availability: String(value.availability ?? "").slice(0, 160),
+    rules: String(value.rules ?? "").slice(0, 1000),
+    terms: String(value.terms ?? "").slice(0, 2000),
+    cancellation: String(value.cancellation ?? "").slice(0, 1000),
+    refund: String(value.refund ?? "").slice(0, 1000),
+    damage: String(value.damage ?? "").slice(0, 1000),
+    paymentTerms: String(value.paymentTerms ?? "").slice(0, 1000),
+    checkInRules: String(value.checkInRules ?? "").slice(0, 1000),
+    images,
+    videoUrl: String(value.videoUrl ?? "").slice(0, 400),
+  };
+}
+
+function isEvent(value: unknown): value is StayEvent {
+  return Boolean(value && typeof value === "object" && "stage" in value && "at" in value);
+}
+
+function isOption(value: unknown): value is StayOption {
+  return Boolean(value && typeof value === "object" && "id" in value && "name" in value);
+}
+
+export function legacyStatus(stage: StayStage) {
+  if (stage === "submitted") return "submitted";
+  if (stage === "searching") return "in_progress";
+  if (stage === "options" || stage === "pending_confirmation") return "matches_found";
+  if (stage === "under_review") return "under_review";
+  if (stage === "payment_required") return "viewing_scheduled";
+  if (stage === "confirmed" || stage === "completed") return "completed";
+  return "submitted";
+}
+
+export { declineReasons };

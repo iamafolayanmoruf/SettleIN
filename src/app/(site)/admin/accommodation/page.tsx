@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AccommodationSupportDesk } from "@/components/accommodation/support-desk";
 import { RequestDesk } from "@/components/admin/request-desk";
 import { listAdminServiceRequests } from "@/lib/requests/admin-list";
 import { adminAccess, canPath } from "@/lib/admin/permissions";
@@ -13,6 +14,9 @@ export default async function AdminAccommodationPage() {
   if (!canPath("/admin/accommodation", access.permissions)) return <p className="text-sm leading-6 text-muted">Your role does not include this section.</p>;
   const listed = await listAdminServiceRequests("accommodation");
   return (
-    <RequestDesk kind="accommodation" title="Accommodation Request" initial={listed.requests} hint={listed.message} />
+    <div className="grid gap-12">
+      <AccommodationSupportDesk />
+      <RequestDesk kind="accommodation" title="Messages" initial={listed.requests} hint={listed.message} />
+    </div>
   );
 }

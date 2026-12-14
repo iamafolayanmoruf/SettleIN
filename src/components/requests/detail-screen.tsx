@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { MemberStay } from "@/components/accommodation/member-stay";
 import { DashboardGate } from "@/components/dashboard/gate";
 import { RequestDetailSkeleton, RequestDetailView } from "@/components/requests/detail-view";
 import type { RequestDetail } from "@/lib/requests/detail";
@@ -44,6 +45,14 @@ function RequestDetailLoader({ id }: { id: string }) {
         <p className="mt-2 text-sm text-[#6d7f96]">{error || "That request could not be found."}</p>
         <Link href="/dashboard/bookings" className="mt-5 inline-flex text-sm font-semibold text-[#2463eb]">Back to my requests</Link>
       </div>
+    );
+  }
+
+  if (detail.kind === "accommodation") {
+    return (
+      <Suspense fallback={<RequestDetailSkeleton />}>
+        <MemberStay id={detail.id} />
+      </Suspense>
     );
   }
 
