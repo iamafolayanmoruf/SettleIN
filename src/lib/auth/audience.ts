@@ -14,6 +14,8 @@ export function audienceRedirect(path: string, accountType: AccountType) {
   const section = path.startsWith("/dashboard/") ? path.split("/")[2] : "";
   if (accountType === "individual") {
     if (path === "/partner" || path.startsWith("/partner/")) return "/";
+    // /dashboard/requests is the partner queue. /dashboard/requests/:id is a member's own request.
+    if (section === "requests" && path.split("/").length > 3) return null;
     if (section && partnerDashboard.has(section)) return "/dashboard";
     return null;
   }
