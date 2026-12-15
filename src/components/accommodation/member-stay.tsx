@@ -3,7 +3,7 @@
 import { Check, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { OfferCard } from "@/components/accommodation/offer-card";
 import { formatPounds, simpleStageIndex, simpleStages, type StayOption, type StayStage } from "@/lib/accommodation/workflow";
 
@@ -105,7 +105,7 @@ export function MemberStay({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState("");
-  const offersRef = useRef<HTMLElement>(null);
+  const [offersOpen, setOffersOpen] = useState(false);
 
   const load = useCallback(async () => {
     const response = await fetch(`/api/accommodation/workflow?id=${encodeURIComponent(id)}`);
@@ -117,6 +117,20 @@ export function MemberStay({ id }: { id: string }) {
   useEffect(() => {
     void load().catch((reason: Error) => setError(reason.message));
   }, [load]);
+
+  useEffect(() => {
+    if (!offersOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOffersOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [offersOpen]);
 
   useEffect(() => {
     if (!paid) return;
@@ -137,10 +151,11 @@ export function MemberStay({ id }: { id: string }) {
     setPending("");
     if (!response.ok) {
       setError(body?.message || "That update could not be saved.");
-      return;
+      return false;
     }
     setNotice(action === "accept" ? "Sent to the support team for approval." : action === "demo_pay" ? "Demo payment received. Waiting for the support team to confirm it." : "The support team will look again.");
     await load().catch((reason: Error) => setError(reason.message));
+    return true;
   }
 
   if (error && !stay) return <p className="rounded-2xl bg-white p-6 text-sm text-[#b42318]">{error}</p>;
@@ -196,7 +211,7 @@ export function MemberStay({ id }: { id: string }) {
                   <p className="mt-1 text-xs text-[#6d7f96]">{event ? `${when(event.at)} · ${event.actor}` : active ? "In progress" : done ? "Passed" : "Not reached yet."}</p>
                   {event ? <p className="mt-1 text-sm leading-6 text-[#334e68]">{event.body}</p> : active ? <p className="mt-1 text-sm leading-6 text-[#334e68]">{stay.message}</p> : null}
                   {item.id === "options" && viewing ? (
-                    <button type="button" onClick={() => offersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} className="mt-3 rounded-full bg-[#2463eb] px-3 py-1.5 text-xs font-semibold text-white">View accommodation</button>
+                    <button type="button" onClick={() => setOffersOpen(true)} className="mt-3 rounded-full bg-[#2463eb] px-3 py-1.5 text-xs font-semibold text-white">View accommodation</button>
                   ) : null}
                 </div>
               </li>
@@ -215,13 +230,19 @@ export function MemberStay({ id }: { id: string }) {
           ))}
         </dl>
       </section>
-      {viewing ? (
-        <section ref={offersRef} id="accommodation-options" className="grid scroll-mt-6 gap-3">
-          <h2 className="font-semibold">Accommodation options</h2>
-          {stay.options.length === 0 ? <p className="text-sm text-[#6d7f96]">No places yet.</p> : stay.options.map((option) => (
-            <OfferCard key={option.id} offer={option} pending={pending} onAccept={(agreed) => void act("accept", { optionId: option.id, agreed })} onDecline={(reason) => void act("decline", { reason })} />
-          ))}
-        </section>
+      {viewing && offersOpen ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#102443]/50 p-4" role="presentation" onClick={() => setOffersOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="accommodation-offers-title" className="grid max-h-[90vh] w-full max-w-3xl gap-3 overflow-y-auto rounded-3xl bg-white p-4" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="accommodation-offers-title" className="text-lg font-bold text-[#102443]">Accommodation options</h2>
+              <button type="button" onClick={() => setOffersOpen(false)} className="h-9 rounded-full border border-[#e6ecf3] px-4 text-sm font-semibold">Exit</button>
+            </div>
+            {error ? <p className="text-sm text-[#b42318]">{error}</p> : null}
+            {stay.options.length === 0 ? <p className="text-sm text-[#6d7f96]">No places yet.</p> : stay.options.map((option) => (
+              <OfferCard key={option.id} offer={option} pending={pending} onAccept={(agreed) => void act("accept", { optionId: option.id, agreed }).then((saved) => { if (saved) setOffersOpen(false); })} onDecline={(reason) => void act("decline", { reason }).then((saved) => { if (saved) setOffersOpen(false); })} />
+            ))}
+          </div>
+        </div>
       ) : null}
       {stay.selected && !viewing ? (
         <section className="rounded-2xl border border-[#e6ecf3] bg-white p-5">
