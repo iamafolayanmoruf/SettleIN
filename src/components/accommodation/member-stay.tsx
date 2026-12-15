@@ -28,6 +28,8 @@ type MemberStayData = {
   selected: PublicOption | null;
   payment: { status: string; amountPence: number; transactionId: string; paidAt: string; method: string };
   confirmationNumber: string;
+  requestDecision: "pending" | "approved" | "declined";
+  supportDeclineReason: string;
 };
 
 const reasons = ["Price too high", "Location not suitable", "Property does not meet expectations", "Need different options", "Other"];
@@ -112,6 +114,12 @@ export function MemberStay({ id }: { id: string }) {
         <p className="mt-2 text-sm leading-6 text-[#52667c]">{stay.message}</p>
         <p className="mt-2 text-xs text-[#6d7f96]">Request {stay.id}</p>
       </header>
+      {stay.requestDecision === "declined" ? (
+        <section className="rounded-2xl border border-[#f3c3c8] bg-[#fff6f7] p-5">
+          <h2 className="font-semibold text-[#9f2230]">Request declined</h2>
+          <p className="mt-2 text-sm leading-6">{stay.supportDeclineReason || "The support team declined this request."}</p>
+        </section>
+      ) : null}
       {notice ? <p className="rounded-xl bg-[#e8f8f1] px-4 py-3 text-sm">{notice}</p> : null}
       {error ? <p className="text-sm text-[#b42318]">{error}</p> : null}
       <section className="rounded-[20px] border border-[#e6ecf3] bg-white px-5 py-6">
@@ -156,12 +164,22 @@ export function MemberStay({ id }: { id: string }) {
           <h2 className="font-semibold">Places from the support team</h2>
           {stay.options.length === 0 ? <p className="text-sm text-[#6d7f96]">No places yet.</p> : stay.options.map((option) => (
             <article key={option.id} className="rounded-2xl border border-[#e6ecf3] bg-white p-4">
+              {option.images[0] ? <img src={option.images[0]} alt="" className="mb-3 h-44 w-full rounded-xl object-cover" /> : null}
               <p className="font-semibold">{option.name}</p>
               <p className="mt-1 text-sm text-[#6d7f96]">{option.address || option.location}</p>
               <p className="mt-2 text-sm">{option.description || "No description yet."}</p>
-              <p className="mt-2 text-sm">{option.bedrooms || "—"} bed · {option.bathrooms || "—"} bath · {formatPounds(option.totalPence)}</p>
-              {option.amenities ? <p className="mt-1 text-sm">Amenities: {option.amenities}</p> : null}
-              <button type="button" disabled={pending === "accept"} onClick={() => void act("accept", { optionId: option.id, agreed: true })} className="mt-3 h-10 rounded-xl bg-[#2463eb] px-4 text-sm font-semibold text-white">Accept accommodation</button>
+              <dl className="mt-3 grid gap-1 text-sm">
+                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Rent</dt><dd>{formatPounds(option.totalPence)}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Deposit</dt><dd>{option.depositPence ? formatPounds(option.depositPence) : "Not provided yet"}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Bedrooms</dt><dd>{option.bedrooms || "Not provided yet"}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Bathrooms</dt><dd>{option.bathrooms || "Not provided yet"}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Bills</dt><dd>{option.bills || "Not provided yet"}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Parking</dt><dd>{option.parking ? "Parking space" : "No parking listed"}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Wi-Fi</dt><dd>{option.wifi ? "Included" : "Not listed"}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Furnished</dt><dd>{option.furnished || "Not provided yet"}</dd></div>
+              </dl>
+              {option.amenities ? <p className="mt-2 text-sm">Amenities: {option.amenities}</p> : null}
+              <button type="button" disabled={pending === "accept"} onClick={() => void act("accept", { optionId: option.id, agreed: true })} className="mt-3 h-10 rounded-xl bg-[#2463eb] px-4 text-sm font-semibold text-white">Approve</button>
             </article>
           ))}
           <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void act("decline", { reason }); }}>

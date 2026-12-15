@@ -34,7 +34,9 @@ export async function GET(request: Request) {
       furnished: stay.furnished,
       stage: stay.workflow.stage,
       stageLabel: stageLabels[stay.workflow.stage],
-      message: stageMessage(stay.workflow.stage, stay.workflow.payment.status === "paid"),
+      message: stay.workflow.requestDecision === "declined" ? `The support team declined this request. ${stay.workflow.supportDeclineReason}` : stageMessage(stay.workflow.stage, stay.workflow.payment.status === "paid"),
+      requestDecision: stay.workflow.requestDecision,
+      supportDeclineReason: stay.workflow.supportDeclineReason,
       events: stay.workflow.events,
       options: publishedOptions(stay.workflow).map(publicOption),
       selected: chosen ? publicOption(chosen) : null,
@@ -77,7 +79,7 @@ export async function POST(request: Request) {
     const result = markPaid(stay.workflow, name, body.action === "demo_pay" ? "demo" : body.sessionId || "paid", body.action === "demo_pay" ? "Demo payment" : "Card");
     if ("error" in result && result.error) return Response.json({ message: result.error }, { status: 400 });
     await saveStay(stay, result.workflow!, { subject: "Payment received", body: "The support team will confirm your payment. You will get a receipt by email once it is confirmed." });
-    await tellSupport("Accommodation payment completed", `${stay.fullName} · ${stay.city}`, stay.id);
+    await tellSupport("Payment received — confirm to complete", `${stay.fullName} paid for accommodation in ${stay.city}. Confirm the payment to complete the request.`, stay.id);
     return Response.json({ ok: true });
   }
   return Response.json({ message: "That update is not available." }, { status: 400 });

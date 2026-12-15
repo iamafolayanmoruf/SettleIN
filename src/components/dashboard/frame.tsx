@@ -225,7 +225,7 @@ function MemberShell({
   const name = [account.firstName, account.lastName].filter(Boolean).join(" ") || "Member";
   const title = memberNav.find((item) => item.href === pathname)?.label || "Dashboard";
   return (
-    <div className="min-h-dvh bg-[#f8fafd] text-[#102443]">
+    <div data-app-shell className="min-h-dvh bg-[#f8fafd] text-[#102443]">
       <aside className={cn("fixed inset-y-0 left-0 z-40 flex w-56 flex-col overflow-y-auto border-r border-[#e6ecf3] bg-white px-3 py-6 transition-transform lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
         <div className="flex items-center justify-between px-2">
           <Link href="/dashboard" className="flex items-center gap-2">

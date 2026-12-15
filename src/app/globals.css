@@ -250,6 +250,47 @@ h1.step-title:focus-visible {
   animation: float-y 7s ease-in-out infinite;
 }
 
+html.dark [data-app-shell] {
+  background-color: #0b1524 !important;
+  color: #eef4fb !important;
+}
+
+html.dark [data-app-shell] .bg-white,
+html.dark [data-app-shell] .bg-\[\#f8fafd\],
+html.dark [data-app-shell] .bg-\[\#fafbfd\],
+html.dark [data-app-shell] .bg-\[\#f7f9fc\],
+html.dark [data-app-shell] .bg-\[\#f4f7fb\] {
+  background-color: #122033 !important;
+}
+
+html.dark [data-app-shell] .bg-\[\#eaf2ff\],
+html.dark [data-app-shell] .bg-\[\#f1f6ff\],
+html.dark [data-app-shell] .bg-\[\#eaf0f8\],
+html.dark [data-app-shell] .bg-\[\#e8eef5\] {
+  background-color: #17304a !important;
+}
+
+html.dark [data-app-shell] .text-\[\#102443\],
+html.dark [data-app-shell] .text-\[\#53657c\],
+html.dark [data-app-shell] .text-\[\#334e68\] {
+  color: #eef4fb !important;
+}
+
+html.dark [data-app-shell] .text-\[\#6d7f96\],
+html.dark [data-app-shell] .text-\[\#9aaabd\],
+html.dark [data-app-shell] .text-\[\#899ab0\],
+html.dark [data-app-shell] .text-\[\#91a1b4\],
+html.dark [data-app-shell] .text-\[\#8aa0b8\],
+html.dark [data-app-shell] .text-\[\#52667c\] {
+  color: #9aafc4 !important;
+}
+
+html.dark [data-app-shell] .border-\[\#e6ecf3\],
+html.dark [data-app-shell] .border-\[\#edf1f6\],
+html.dark [data-app-shell] .border-\[\#eef2f7\] {
+  border-color: #24384e !important;
+}
+
 @media print {
   header,
   footer,

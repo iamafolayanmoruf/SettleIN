@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ThemeToggle } from "@/components/marketing/theme";
+import { AppearanceChoice } from "@/components/marketing/theme";
 import type { AccountProfile } from "@/lib/auth/types";
 import { changePassword, signOut, updateAccount } from "@/lib/auth/client";
 import { DeleteAccountForm } from "./delete-account";
@@ -207,9 +207,9 @@ export function SettingsView({ account }: { account: AccountProfile }) {
       <div className="flex items-center justify-between rounded-[1.35rem] border border-border bg-surface px-5 py-4">
         <div>
           <p className="font-semibold">Appearance</p>
-          <p className="text-sm text-muted">Light or dark.</p>
+          <p className="text-sm text-muted">White or dark.</p>
         </div>
-        <ThemeToggle />
+        <AppearanceChoice />
       </div>
       <div className="rounded-[1.35rem] border border-border bg-surface px-5 py-4">
         <p className="font-semibold">Language</p>
@@ -327,6 +327,7 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
   const [marketing, setMarketing] = useState(account.marketing);
   const [current, setCurrent] = useState("");
   const [nextPassword, setNextPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState("");
 
@@ -349,6 +350,10 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
 
   async function savePassword(event: React.FormEvent) {
     event.preventDefault();
+    if (nextPassword !== confirmPassword) {
+      setMessage("New password and confirm password do not match.");
+      return;
+    }
     setPending("password");
     const result = await changePassword(current, nextPassword);
     setPending("");
@@ -356,6 +361,7 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
     if (result.ok) {
       setCurrent("");
       setNextPassword("");
+      setConfirmPassword("");
     }
   }
 
@@ -408,8 +414,9 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
       </form>
       <form onSubmit={savePassword} className="grid gap-3 rounded-[1.75rem] border border-border bg-surface p-6">
         <h2 className="text-lg font-semibold">Security</h2>
-        <label className="grid gap-1 text-sm font-medium">Current password<input type="password" className="min-h-12 rounded-2xl border border-border bg-background px-4" value={current} onChange={(event) => setCurrent(event.target.value)} /></label>
-        <label className="grid gap-1 text-sm font-medium">New password<input type="password" className="min-h-12 rounded-2xl border border-border bg-background px-4" value={nextPassword} onChange={(event) => setNextPassword(event.target.value)} /></label>
+        <label className="grid gap-1 text-sm font-medium">Current password<input type="password" autoComplete="current-password" className="min-h-12 rounded-2xl border border-border bg-background px-4" value={current} onChange={(event) => setCurrent(event.target.value)} /></label>
+        <label className="grid gap-1 text-sm font-medium">New password<input type="password" autoComplete="new-password" className="min-h-12 rounded-2xl border border-border bg-background px-4" value={nextPassword} onChange={(event) => setNextPassword(event.target.value)} /></label>
+        <label className="grid gap-1 text-sm font-medium">Confirm password<input type="password" autoComplete="new-password" className="min-h-12 rounded-2xl border border-border bg-background px-4" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label>
         <button type="submit" disabled={pending === "password"} className="min-h-12 w-fit rounded-full bg-card px-5 text-sm font-semibold">{pending === "password" ? "Updating…" : "Change password"}</button>
       </form>
       <section className="rounded-[1.75rem] border border-border bg-surface p-6">

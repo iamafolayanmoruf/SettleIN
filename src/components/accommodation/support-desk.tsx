@@ -51,6 +51,7 @@ const blank = (): StayOption => ({
   checkInRules: "",
   images: [],
   videoUrl: "",
+  bills: "",
 });
 
 export function AccommodationSupportDesk() {

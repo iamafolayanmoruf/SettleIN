@@ -40,6 +40,7 @@ export type StayOption = {
   checkInRules: string;
   images: string[];
   videoUrl: string;
+  bills: string;
 };
 
 export type StayEvent = { id: string; stage: StayStage; at: string; actor: string; body: string };
@@ -60,6 +61,8 @@ export type StayWorkflow = {
   review: string;
   documents: { name: string; url: string; at: string }[];
   internalNotes: string;
+  requestDecision: "pending" | "approved" | "declined";
+  supportDeclineReason: string;
 };
 
 export const stageLabels: Record<StayStage, string> = {
@@ -108,6 +111,8 @@ export function emptyWorkflow(createdAt: string): StayWorkflow {
     review: "",
     documents: [],
     internalNotes: "",
+    requestDecision: "pending",
+    supportDeclineReason: "",
   };
 }
 
@@ -124,11 +129,13 @@ export function readWorkflow(raw: unknown, createdAt: string): StayWorkflow {
     options: Array.isArray(value.options) ? value.options.filter(isOption) : [],
     payment: { ...base.payment, ...(value.payment ?? {}) },
     documents: Array.isArray(value.documents) ? value.documents : [],
+    requestDecision: value.requestDecision === "approved" || value.requestDecision === "declined" || value.requestDecision === "pending" ? value.requestDecision : stage === "submitted" ? "pending" : "approved",
+    supportDeclineReason: typeof value.supportDeclineReason === "string" ? value.supportDeclineReason : "",
   };
 }
 
 export function stageMessage(stage: StayStage, paid = false) {
-  if (stage === "submitted") return "Your accommodation request has been received. The support team will start looking for a place.";
+  if (stage === "submitted") return "Your accommodation request has been received. The support team will approve it, or decline it and tell you why.";
   if (stage === "searching") return "The support team is looking for accommodation that matches what you asked for.";
   if (stage === "options" || stage === "pending_confirmation") return "These are the places the support team found. Accept one, or decline and they will look again.";
   if (stage === "under_review") return "You accepted a place. Waiting for the support team to approve it.";
@@ -184,6 +191,14 @@ export function supportDecision(workflow: StayWorkflow, action: string, payload:
   if (action === "assign") {
     return { workflow: { ...workflow, assignee: String(payload.assignee ?? "").slice(0, 120) } };
   }
+  if (action === "approve_request") {
+    return { workflow: advance(workflow, "searching", actor, "Request approved. Looking for accommodation.", { requestDecision: "approved", supportDeclineReason: "" }) };
+  }
+  if (action === "decline_request") {
+    const reason = String(payload.reason ?? "").trim().slice(0, 500);
+    if (reason.length < 3) return { error: "Write why this request is declined." };
+    return { workflow: advance(workflow, "submitted", actor, `Request declined. ${reason}`, { requestDecision: "declined", supportDeclineReason: reason }) };
+  }
   if (action === "search") {
     if (workflow.stage !== "submitted" && workflow.stage !== "searching") return { error: "Search can start from a new request." };
     return { workflow: advance(workflow, "searching", actor, "The accommodation team started looking for properties.") };
@@ -191,6 +206,7 @@ export function supportDecision(workflow: StayWorkflow, action: string, payload:
   if (action === "save_option") {
     const option = cleanOption(payload.option);
     if (!option.name) return { error: "Add a property name." };
+    if (workflow.requestDecision !== "approved") return { error: "Approve the request before sending a place to the member." };
     const options = workflow.options.some((item) => item.id === option.id)
       ? workflow.options.map((item) => (item.id === option.id ? option : item))
       : [...workflow.options, option];
@@ -213,7 +229,9 @@ export function supportDecision(workflow: StayWorkflow, action: string, payload:
   }
   if (action === "reject") {
     if (workflow.stage !== "under_review") return { error: "There is no selection to reject." };
-    return { workflow: advance(workflow, "searching", actor, "The accommodation team needs a different property.", { selectedOptionId: "", termsAcceptedAt: "" }) };
+    const reason = String(payload.reason ?? "").trim().slice(0, 500);
+    if (reason.length < 3) return { error: "Write why this place was declined." };
+    return { workflow: advance(workflow, "searching", actor, `Place declined. ${reason}`, { selectedOptionId: "", termsAcceptedAt: "", declineReason: reason }) };
   }
   if (action === "more_info") {
     const note = String(payload.note ?? "").trim().slice(0, 500);
@@ -321,6 +339,7 @@ function cleanOption(raw: unknown): StayOption {
     checkInRules: String(value.checkInRules ?? "").slice(0, 1000),
     images,
     videoUrl: String(value.videoUrl ?? "").slice(0, 400),
+    bills: String(value.bills ?? "").slice(0, 160),
   };
 }
 

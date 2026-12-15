@@ -266,6 +266,7 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
               <span><span className="block text-[15px] font-bold">My documents</span><span className="block text-[11px] text-[#6d7f96]">A secure place for your important files</span></span>
               <Link href="/dashboard/profile" className="ml-auto text-[11px] font-semibold text-[#2463eb]">Manage documents →</Link>
             </div>
+            <p className="mt-3 text-sm font-semibold">{profile.email}</p>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
               {documents.map((label) => (
                 <li key={label} className="flex h-[45px] items-center gap-2 rounded-[9px] border border-[#edf1f6] bg-[#fafbfd] px-3">

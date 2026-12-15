@@ -34,6 +34,15 @@ export function SimpleAccommodationDesk() {
   const [price, setPrice] = useState("");
   const [bedrooms, setBedrooms] = useState("");
   const [description, setDescription] = useState("");
+  const [bathrooms, setBathrooms] = useState("");
+  const [bills, setBills] = useState("All bills included");
+  const [parking, setParking] = useState(false);
+  const [wifi, setWifi] = useState(true);
+  const [furnished, setFurnished] = useState("Furnished");
+  const [deposit, setDeposit] = useState("");
+  const [image, setImage] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [reasonText, setReasonText] = useState("");
   const [review, setReview] = useState<{ action: string; payload: Record<string, unknown>; title: string } | null>(null);
   const [reviewed, setReviewed] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -69,21 +78,48 @@ export function SimpleAccommodationDesk() {
 
   function ask(action: string, payload: Record<string, unknown>, title: string) {
     setReviewed(false);
+    setReasonText("");
     setReview({ action, payload, title });
+  }
+
+  function clearPlace() {
+    setName("");
+    setAddress("");
+    setPrice("");
+    setBedrooms("");
+    setBathrooms("");
+    setDescription("");
+    setDeposit("");
+    setImage("");
+    setParking(false);
+    setWifi(true);
+    setBills("All bills included");
+    setFurnished("Furnished");
+  }
+
+  async function uploadPicture(file: File) {
+    setUploading(true);
+    setError("");
+    const form = new FormData();
+    form.set("file", file);
+    const response = await fetch("/api/accommodation/support", { method: "POST", body: form });
+    const body = (await response.json().catch(() => null)) as { url?: string; message?: string } | null;
+    setUploading(false);
+    if (!response.ok || !body?.url) {
+      setError(body?.message || "The picture could not be uploaded.");
+      return;
+    }
+    setImage(body.url);
   }
 
   async function confirmReview() {
     if (!selected || !review || !reviewed) return;
+    const needsReason = review.action === "decline_request" || review.action === "reject";
+    if (needsReason && reasonText.trim().length < 3) return;
     const current = review;
     setReview(null);
-    await act(selected.id, current.action, { ...current.payload, reviewed: true });
-    if (current.action === "save_option") {
-      setName("");
-      setAddress("");
-      setPrice("");
-      setBedrooms("");
-      setDescription("");
-    }
+    await act(selected.id, current.action, { ...current.payload, reviewed: true, ...(needsReason ? { reason: reasonText.trim() } : {}) });
+    if (current.action === "save_option") clearPlace();
   }
 
   return (
@@ -124,23 +160,48 @@ export function SimpleAccommodationDesk() {
               <Row label="Furnished" value={selected.furnished} />
               <Row label="Additional requirements" value={selected.notes} />
             </dl>
+            {selected.workflow.requestDecision === "declined" ? <p className="rounded-xl bg-[#fdeef0] px-3 py-2 text-sm text-[#c2414a]">Declined: {selected.workflow.supportDeclineReason}</p> : null}
             <div className="flex flex-wrap gap-2">
+              {selected.workflow.requestDecision !== "approved" ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => ask("approve_request", {}, "Approve this request and start looking")}>Approve request</button> : null}
+              <button type="button" className="h-9 rounded-full border border-[#c2414a] px-3 text-xs font-semibold text-[#c2414a]" onClick={() => ask("decline_request", {}, "Decline this request")}>Decline request</button>
               {simpleStages.filter((item) => item.id !== "completed").map((item) => (
                 <button key={item.id} type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => ask("move", { stage: item.id }, `Move to ${item.label}`)}>{item.label}</button>
               ))}
-              {selected.workflow.selectedOptionId ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => ask("approve", {}, "Approve this place and open payment")}>Approve</button> : null}
+              {selected.stage === "under_review" && selected.workflow.selectedOptionId ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => ask("approve", {}, "Approve this place and open payment")}>Approve place</button> : null}
+              {selected.stage === "under_review" ? <button type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => ask("reject", {}, "Decline this place and keep looking")}>Decline place</button> : null}
               {selected.workflow.payment.status !== "paid" && selected.stage === "payment_required" ? <button type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => ask("mark_paid", { method: "Demo payment", transactionId: "demo" }, "Record a demo payment")}>Record demo payment</button> : null}
-              {selected.workflow.payment.status === "paid" ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => ask("confirm_paid", {}, "Confirm payment and complete the request")}>Confirm payment</button> : null}
+              {selected.workflow.payment.status === "paid" && selected.stage !== "completed" ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => ask("confirm_paid", {}, "Confirm payment and complete the request")}>Confirm payment</button> : null}
               <button type="button" className="h-9 rounded-full bg-[#fdeef0] px-3 text-xs font-semibold text-[#c2414a]" onClick={() => setConfirmDelete(true)}>Delete request</button>
             </div>
             <div className="grid gap-2 rounded-xl border border-border p-4">
               <h3 className="text-sm font-semibold">Add a place for the member to view</h3>
-              <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Name" className="h-10 rounded-xl border border-border px-3 text-sm" />
-              <input value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Address" className="h-10 rounded-xl border border-border px-3 text-sm" />
-              <input value={price} onChange={(event) => setPrice(event.target.value)} placeholder="Price in pounds" className="h-10 rounded-xl border border-border px-3 text-sm" />
-              <input value={bedrooms} onChange={(event) => setBedrooms(event.target.value)} placeholder="Bedrooms" className="h-10 rounded-xl border border-border px-3 text-sm" />
-              <textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Details about the place" className="min-h-20 rounded-xl border border-border px-3 py-2 text-sm" />
-              <button type="button" className="h-10 w-fit rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => ask("save_option", { option: { published: true, name, address, location: selected.city, description, pricePence: Math.round(Number(price || 0) * 100), bedrooms } satisfies Partial<StayOption> }, "Send this place to the member")}>Send to member</button>
+              <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Name" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
+              <input value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Address" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input value={price} onChange={(event) => setPrice(event.target.value)} placeholder="Rent in pounds" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
+                <input value={deposit} onChange={(event) => setDeposit(event.target.value)} placeholder="Deposit in pounds" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
+                <input value={bedrooms} onChange={(event) => setBedrooms(event.target.value)} placeholder="Bedrooms" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
+                <input value={bathrooms} onChange={(event) => setBathrooms(event.target.value)} placeholder="Bathrooms" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
+              </div>
+              <label className="text-sm">Bills
+                <select value={bills} onChange={(event) => setBills(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm">
+                  {["All bills included", "Some bills included", "Bills not included"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </label>
+              <label className="text-sm">Furnished
+                <select value={furnished} onChange={(event) => setFurnished(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm">
+                  {["Furnished", "Unfurnished", "Part furnished"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={parking} onChange={(event) => setParking(event.target.checked)} />Parking space</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={wifi} onChange={(event) => setWifi(event.target.checked)} />Wi-Fi</label>
+              <label className="text-sm">Picture
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block text-sm" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPicture(file); }} />
+              </label>
+              {uploading ? <p className="text-xs text-muted">Uploading picture…</p> : null}
+              {image ? <img src={image} alt="" className="h-32 w-full rounded-xl object-cover" /> : null}
+              <textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Details about the place" className="min-h-20 rounded-xl border border-border bg-background px-3 py-2 text-sm" />
+              <button type="button" className="h-10 w-fit rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => ask("save_option", { option: { published: true, name, address, location: selected.city, description, pricePence: Math.round(Number(price || 0) * 100), depositPence: Math.round(Number(deposit || 0) * 100), bedrooms, bathrooms, bills, parking, wifi, furnished, images: image ? [image] : [] } satisfies Partial<StayOption> }, "Send this place to the member")}>Send to member</button>
             </div>
             {selected.workflow.options.length > 0 ? (
               <ul className="grid gap-1 text-sm">
@@ -158,12 +219,17 @@ export function SimpleAccommodationDesk() {
             <p className="mt-2 text-sm">{review.title}</p>
             <p className="mt-3 text-sm text-muted">{selected.fullName} · {selected.city} · {selected.accommodationType} · {selected.budget}</p>
             <p className="mt-1 text-sm text-muted">{selected.notes || "No additional requirements."}</p>
+            {review.action === "decline_request" || review.action === "reject" ? (
+              <label className="mt-4 grid gap-1 text-sm">Reason
+                <textarea value={reasonText} onChange={(event) => setReasonText(event.target.value)} className="min-h-20 rounded-xl border border-border bg-background px-3 py-2" placeholder="Tell the member why" />
+              </label>
+            ) : null}
             <label className="mt-4 flex items-start gap-2 text-sm">
               <input type="checkbox" checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} className="mt-1" />
               I have reviewed this request.
             </label>
             <div className="mt-4 flex gap-2">
-              <button type="button" disabled={!reviewed} className="h-10 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-40" onClick={() => void confirmReview()}>Continue</button>
+              <button type="button" disabled={!reviewed || ((review.action === "decline_request" || review.action === "reject") && reasonText.trim().length < 3)} className="h-10 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-40" onClick={() => void confirmReview()}>Continue</button>
               <button type="button" className="h-10 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => setReview(null)}>Cancel</button>
             </div>
           </div>
