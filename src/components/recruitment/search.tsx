@@ -35,6 +35,7 @@ export function RecruitmentSearch() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const [submitted, setSubmitted] = useState<(RecruitmentSearchInput & { id: string }) | null>(null);
+  const [otherJob, setOtherJob] = useState("");
 
   useEffect(() => {
     void currentAccount().then(async (account) => {
@@ -56,12 +57,20 @@ export function RecruitmentSearch() {
       const has = current[list].includes(value);
       return { ...current, [list]: has ? current[list].filter((item) => item !== value) : [...current[list], value] };
     });
-    setErrors((current) => ({ ...current, [list]: "" }));
+    if (list === "jobTypes" && value === "Other") setOtherJob("");
+    setErrors((current) => ({ ...current, [list]: "", otherJob: "" }));
   }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const parsed = recruitmentSearchSchema.safeParse(draft);
+    const otherSelected = draft.jobTypes.includes("Other");
+    const written = otherJob.trim();
+    if (otherSelected && written.length < 2) {
+      setErrors({ otherJob: "Write the type of work you intend to do." });
+      return;
+    }
+    const jobTypes = otherSelected ? [...draft.jobTypes.filter((item) => item !== "Other"), written] : draft.jobTypes;
+    const parsed = recruitmentSearchSchema.safeParse({ ...draft, jobTypes });
     if (!parsed.success) {
       const next: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
@@ -101,7 +110,7 @@ export function RecruitmentSearch() {
         {submitted.rightToWork !== "Yes" ? <RightToWorkNotice status={submitted.rightToWork} /> : null}
         <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
           <ButtonLink href="/dashboard/career">View My Career</ButtonLink>
-          <Button type="button" variant="secondary" onClick={() => { setSubmitted(null); setDraft(empty); }}>Submit another request</Button>
+          <Button type="button" variant="secondary" onClick={() => { setSubmitted(null); setDraft(empty); setOtherJob(""); }}>Submit another request</Button>
         </div>
       </div>
     );
@@ -124,13 +133,30 @@ export function RecruitmentSearch() {
         </Section>
         <Section title="What type of work are you looking for?" reduce={Boolean(reduce)} delay={0.05}>
           <ChipSet label="Job types" values={draft.jobTypes} options={jobTypes} onToggle={(value) => toggle("jobTypes", value)} error={errors.jobTypes} />
+          {draft.jobTypes.includes("Other") ? (
+            <label className="grid gap-2 text-sm font-semibold">
+              Type of work
+              <input
+                value={otherJob}
+                onChange={(event) => {
+                  setOtherJob(event.target.value);
+                  setErrors((current) => ({ ...current, otherJob: "" }));
+                }}
+                maxLength={80}
+                placeholder="Write the type of work you intend to do"
+                className="h-12 rounded-2xl border border-border bg-background px-4 text-sm font-normal"
+                aria-invalid={Boolean(errors.otherJob)}
+              />
+              <FieldMessage id="other-job-message" error={errors.otherJob} />
+            </label>
+          ) : null}
           <ChipSet label="Employment type" values={draft.employmentTypes} options={employmentTypes} onToggle={(value) => toggle("employmentTypes", value)} error={errors.employmentTypes} />
           <RadioSet label="Experience level" name="experience" value={draft.experience} options={experienceLevels} error={errors.experience} onChange={(experience) => { setDraft((current) => ({ ...current, experience })); setErrors((current) => ({ ...current, experience: "" })); }} />
           <RadioSet label="Do you currently have permission to work in the UK?" name="rightToWork" value={draft.rightToWork} options={rightToWorkOptions} error={errors.rightToWork} onChange={(rightToWork) => { setDraft((current) => ({ ...current, rightToWork })); setErrors((current) => ({ ...current, rightToWork: "" })); }} />
         </Section>
         <Button type="submit" className="min-h-14 w-full text-base" disabled={pending}>
           {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Briefcase className="h-4 w-4" aria-hidden="true" />}
-          {pending ? "Submitting your request" : "Find Recruitment Agency"}
+          {pending ? "Submitting your request" : "Request for Agency"}
         </Button>
       </form>
 

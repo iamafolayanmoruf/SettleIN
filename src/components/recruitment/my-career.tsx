@@ -24,7 +24,7 @@ export function MyCareer({ email }: { email: string }) {
             {activity.searches[0].jobTypes.map((job) => <li key={job} className="rounded-full bg-lavender px-4 py-2 text-sm font-semibold text-primary">{job}</li>)}
           </ul>
         ) : <p className="text-sm text-muted">Your latest search will list the work you are looking for.</p>}
-        <Link href="/recruitment" className="text-sm font-semibold text-primary">Find Recruitment Agency</Link>
+        <Link href="/recruitment" className="text-sm font-semibold text-primary">Request for Agency</Link>
       </section>
       <section className="grid gap-3">
         <h2 className="text-xl font-semibold">Saved recruitment agencies</h2>

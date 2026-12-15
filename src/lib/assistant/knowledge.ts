@@ -51,7 +51,7 @@ const extras: KnowledgeChunk[] = [
     topics: ["job", "jobs", "work", "career", "recruitment", "agency", "salary", "cv", "interview"],
     text: "SettlingIN does not employ you and does not offer jobs. A recruitment agency or an employer decides whether to hire you, and they must check your right to work. Tell us the city and the kind of work you want and we will take a request and reply within 24 hours. Never pay an agency a fee to place you. A UK CV is usually one or two pages, reverse chronological, with no photograph, and with results rather than a list of duties. Interviews here are often practical: be on time, answer with an example, and ask who pays you if an agency is involved. Pay must meet the legal minimum. From April 2026 the National Living Wage is £12.71 an hour for workers aged 21 and over. Younger workers and apprentices have lower legal minimums. Check the current rate and the advert. I will not quote a typical salary I cannot source.",
     source: { label: "National Minimum Wage", href: "https://www.gov.uk/national-minimum-wage-rates" },
-    action: { label: "Find Recruitment Agency", href: "/recruitment" },
+    action: { label: "Request for Agency", href: "/recruitment" },
   },
   {
     id: "workplace",
@@ -59,7 +59,7 @@ const extras: KnowledgeChunk[] = [
     topics: ["workplace", "culture", "interview", "career", "notice"],
     text: "Workplaces differ, but a few habits travel. Arrive at the time you agreed. Email is often direct and short. A contract should say your pay, hours, and notice. Payslips show tax and National Insurance separately. If someone asks you to start before a right-to-work check, pause. SettlingIN cannot promise a job or a promotion.",
     source: { label: "Employment status and contracts", href: "https://www.gov.uk/employment-contracts-and-conditions" },
-    action: { label: "Find Recruitment Agency", href: "/recruitment" },
+    action: { label: "Request for Agency", href: "/recruitment" },
   },
   {
     id: "renting",
