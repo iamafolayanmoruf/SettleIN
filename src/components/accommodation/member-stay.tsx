@@ -3,7 +3,7 @@
 import { Check, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { OfferCard } from "@/components/accommodation/offer-card";
 import { formatPounds, simpleStageIndex, simpleStages, type StayOption, type StayStage } from "@/lib/accommodation/workflow";
 
@@ -105,6 +105,7 @@ export function MemberStay({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState("");
+  const offersRef = useRef<HTMLElement>(null);
 
   const load = useCallback(async () => {
     const response = await fetch(`/api/accommodation/workflow?id=${encodeURIComponent(id)}`);
@@ -194,6 +195,9 @@ export function MemberStay({ id }: { id: string }) {
                   <p className={`text-sm font-bold ${done || active ? "text-[#102443]" : "text-[#8aa0b8]"}`}>{item.label}</p>
                   <p className="mt-1 text-xs text-[#6d7f96]">{event ? `${when(event.at)} · ${event.actor}` : active ? "In progress" : done ? "Passed" : "Not reached yet."}</p>
                   {event ? <p className="mt-1 text-sm leading-6 text-[#334e68]">{event.body}</p> : active ? <p className="mt-1 text-sm leading-6 text-[#334e68]">{stay.message}</p> : null}
+                  {item.id === "options" && viewing ? (
+                    <button type="button" onClick={() => offersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} className="mt-3 rounded-full bg-[#2463eb] px-3 py-1.5 text-xs font-semibold text-white">View accommodation</button>
+                  ) : null}
                 </div>
               </li>
             );
@@ -212,7 +216,7 @@ export function MemberStay({ id }: { id: string }) {
         </dl>
       </section>
       {viewing ? (
-        <section className="grid gap-3">
+        <section ref={offersRef} id="accommodation-options" className="grid scroll-mt-6 gap-3">
           <h2 className="font-semibold">Accommodation options</h2>
           {stay.options.length === 0 ? <p className="text-sm text-[#6d7f96]">No places yet.</p> : stay.options.map((option) => (
             <OfferCard key={option.id} offer={option} pending={pending} onAccept={(agreed) => void act("accept", { optionId: option.id, agreed })} onDecline={(reason) => void act("decline", { reason })} />
