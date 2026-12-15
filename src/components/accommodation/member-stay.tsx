@@ -4,6 +4,7 @@ import { Check, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { OfferCard } from "@/components/accommodation/offer-card";
 import { formatPounds, simpleStageIndex, simpleStages, type StayOption, type StayStage } from "@/lib/accommodation/workflow";
 
 type PublicOption = StayOption & { totalPence: number };
@@ -31,8 +32,6 @@ type MemberStayData = {
   requestDecision: "pending" | "approved" | "declined";
   supportDeclineReason: string;
 };
-
-const reasons = ["Price too high", "Location not suitable", "Property does not meet expectations", "Need different options", "Other"];
 
 function eventStage(stage: StayStage) {
   if (stage === "pending_confirmation") return "options";
@@ -106,7 +105,6 @@ export function MemberStay({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState("");
-  const [reason, setReason] = useState(reasons[0]);
 
   const load = useCallback(async () => {
     const response = await fetch(`/api/accommodation/workflow?id=${encodeURIComponent(id)}`);
@@ -215,38 +213,9 @@ export function MemberStay({ id }: { id: string }) {
       </section>
       {viewing ? (
         <section className="grid gap-3">
-          <h2 className="font-semibold">The place from the support team</h2>
-          {stay.options.length === 0 ? <p className="text-sm text-[#6d7f96]">No place yet.</p> : stay.options.slice(0, 1).map((option) => (
-            <article key={option.id} className="rounded-2xl border border-[#e6ecf3] bg-white p-4">
-              {option.images.length > 0 ? (
-                <div className="mb-3 grid gap-2 sm:grid-cols-2">
-                  {option.images.map((url) => <img key={url} src={url} alt="" className="h-40 w-full rounded-xl object-cover" />)}
-                </div>
-              ) : null}
-              <p className="font-semibold">{option.name}</p>
-              <p className="mt-1 text-sm text-[#6d7f96]">{option.address || option.location}</p>
-              <p className="mt-2 text-sm">{option.description || "No description yet."}</p>
-              <dl className="mt-3 grid gap-1 text-sm">
-                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Rent</dt><dd>{formatPounds(option.totalPence)}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Deposit</dt><dd>{option.depositPence ? formatPounds(option.depositPence) : "Not provided yet"}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Bedrooms</dt><dd>{option.bedrooms || "Not provided yet"}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Bathrooms</dt><dd>{option.bathrooms || "Not provided yet"}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Bills</dt><dd>{option.bills || "Not provided yet"}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Parking</dt><dd>{option.parking ? "Parking space" : "No parking listed"}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Wi-Fi</dt><dd>{option.wifi ? "Included" : "Not listed"}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Furnished</dt><dd>{option.furnished || "Not provided yet"}</dd></div>
-              </dl>
-              {option.amenities ? <p className="mt-2 text-sm">Amenities: {option.amenities}</p> : null}
-              <div className="mt-3 flex flex-wrap items-end gap-2">
-                <button type="button" disabled={pending === "accept"} onClick={() => void act("accept", { optionId: option.id, agreed: true })} className="h-10 rounded-xl bg-[#2463eb] px-4 text-sm font-semibold text-white">Accept</button>
-                <label className="text-sm">Reason
-                  <select value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 block h-10 rounded-xl border border-[#e6ecf3] bg-white px-3">
-                    {reasons.map((item) => <option key={item}>{item}</option>)}
-                  </select>
-                </label>
-                <button type="button" disabled={pending === "decline"} onClick={() => void act("decline", { reason })} className="h-10 rounded-xl border border-[#e6ecf3] bg-white px-4 text-sm font-semibold">Decline</button>
-              </div>
-            </article>
+          <h2 className="font-semibold">Accommodation options</h2>
+          {stay.options.length === 0 ? <p className="text-sm text-[#6d7f96]">No places yet.</p> : stay.options.map((option) => (
+            <OfferCard key={option.id} offer={option} pending={pending} onAccept={(agreed) => void act("accept", { optionId: option.id, agreed })} onDecline={(reason) => void act("decline", { reason })} />
           ))}
         </section>
       ) : null}

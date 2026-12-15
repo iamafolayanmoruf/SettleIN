@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   }
   const stay = body?.id ? await loadAnyStay(body.id) : null;
   if (!stay || !body?.action) return Response.json({ message: "Choose a request." }, { status: 400 });
-  if ((body.action === "move" || body.action === "approve" || body.action === "confirm_paid" || body.action === "save_option" || body.action === "mark_paid" || body.action === "approve_request" || body.action === "decline_request" || body.action === "reject") && body.payload?.reviewed !== true) {
+  if ((body.action === "move" || body.action === "approve" || body.action === "confirm_paid" || body.action === "mark_paid" || body.action === "approve_request" || body.action === "decline_request" || body.action === "reject") && body.payload?.reviewed !== true) {
     return Response.json({ message: "Review the request before moving it to another stage." }, { status: 400 });
   }
   const result = supportDecision(stay.workflow, body.action, body.payload ?? {}, "Accommodation team");
@@ -115,7 +115,8 @@ function esc(value: string) {
 function noticeFor(action: string, fallback: string, reason = "") {
   if (action === "approve_request") return { subject: "Accommodation request approved", body: "The support team approved your request and is looking for a place." };
   if (action === "decline_request") return { subject: "Accommodation request declined", body: reason || "The support team declined this request." };
-  if (action === "save_option") return { subject: "Accommodation options are ready", body: "The accommodation team has added a place for you to view." };
+  if (action === "move" && fallback.includes("Accommodation options are ready")) return { subject: "Accommodation options are ready", body: "The support team has published places for you to compare." };
+  if (action === "save_option") return undefined;
   if (action === "approve") return { subject: "Accommodation approved", body: "Your accommodation has been approved. Payment is now required." };
   if (action === "reject") return { subject: "Accommodation update", body: reason || fallback };
   if (action === "search") return { subject: "Accommodation update", body: fallback };

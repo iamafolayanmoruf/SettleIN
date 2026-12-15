@@ -40,7 +40,32 @@ export type StayOption = {
   checkInRules: string;
   images: string[];
   videoUrl: string;
+  videos: string[];
   bills: string;
+  propertyType: string;
+  country: string;
+  postalCode: string;
+  mapUrl: string;
+  priceKind: "monthly" | "total";
+  currency: string;
+  additionalFeesPence: number;
+  checkIn: string;
+  beds: string;
+  amenityList: string[];
+  coverImage: string;
+  listingUrl: string;
+  nearbyAttractions: string;
+  nearbyTransport: string;
+  nearbySchools: string;
+  nearbyHospitals: string;
+  nearbyShops: string;
+  smoking: string;
+  petsPolicy: string;
+  visitors: string;
+  quietHours: string;
+  checkOutRules: string;
+  termsUrl: string;
+  staffNotes: string;
 };
 
 export type StayEvent = { id: string; stage: StayStage; at: string; actor: string; body: string };
@@ -68,8 +93,8 @@ export type StayWorkflow = {
 export const stageLabels: Record<StayStage, string> = {
   submitted: "Accommodation Request",
   searching: "Looking for Accommodation",
-  options: "View Accommodation",
-  pending_confirmation: "View Accommodation",
+  options: "Accommodation Options Available",
+  pending_confirmation: "Accommodation Options Available",
   under_review: "Waiting for Approval",
   payment_required: "Payment",
   confirmed: "Payment",
@@ -79,7 +104,7 @@ export const stageLabels: Record<StayStage, string> = {
 export const simpleStages = [
   { id: "submitted", label: "Accommodation Request" },
   { id: "searching", label: "Looking for Accommodation" },
-  { id: "options", label: "View Accommodation" },
+  { id: "options", label: "Accommodation Options Available" },
   { id: "under_review", label: "Waiting for Approval" },
   { id: "payment_required", label: "Payment" },
   { id: "completed", label: "Completed" },
@@ -137,7 +162,7 @@ export function readWorkflow(raw: unknown, createdAt: string): StayWorkflow {
 export function stageMessage(stage: StayStage, paid = false) {
   if (stage === "submitted") return "Your accommodation request has been received. The support team will approve it, or decline it and tell you why.";
   if (stage === "searching") return "The support team is looking for accommodation that matches what you asked for.";
-  if (stage === "options" || stage === "pending_confirmation") return "These are the places the support team found. Accept one, or decline and they will look again.";
+  if (stage === "options" || stage === "pending_confirmation") return "Accommodation options are ready. Compare the places, read the terms, then accept one or decline.";
   if (stage === "under_review") return "You accepted a place. Waiting for the support team to approve it.";
   if (stage === "payment_required" && paid) return "Payment received. Waiting for the support team to confirm it.";
   if (stage === "payment_required" || stage === "confirmed") return "The support team approved this place. Pay to continue.";
@@ -153,7 +178,7 @@ export function selectedOption(workflow: StayWorkflow) {
 }
 
 export function optionTotal(option: StayOption) {
-  return option.pricePence + option.serviceFeePence + option.taxPence;
+  return option.pricePence + option.serviceFeePence + option.taxPence + (option.additionalFeesPence || 0);
 }
 
 export function poundsToPence(value: unknown) {
@@ -178,6 +203,8 @@ export function memberDecision(workflow: StayWorkflow, input: { action: "accept"
   }
   const option = publishedOptions(workflow).find((item) => item.id === input.optionId);
   if (!option) return { error: "Choose a place." };
+  const hasTerms = [option.terms, option.cancellation, option.refund, option.damage, option.paymentTerms].some((item) => (item ?? "").trim());
+  if (hasTerms && !input.agreed) return { error: "Read and accept the terms before accepting this accommodation." };
   return {
     workflow: advance(workflow, "under_review", input.name, `Selected ${option.name}.`, {
       selectedOptionId: option.id,
@@ -206,13 +233,21 @@ export function supportDecision(workflow: StayWorkflow, action: string, payload:
   if (action === "save_option") {
     const option = cleanOption(payload.option);
     if (!option.name) return { error: "Add a property name." };
-    if (workflow.requestDecision !== "approved") return { error: "Approve the request before sending a place to the member." };
-    if (workflow.stage === "under_review" || workflow.stage === "payment_required" || workflow.stage === "completed" || workflow.stage === "confirmed") {
-      return { error: "Only one accommodation is open at a time. Finish this one before sending another." };
+    if (workflow.requestDecision !== "approved") return { error: "Approve the request before creating an accommodation offer." };
+    if (workflow.stage === "payment_required" || workflow.stage === "completed" || workflow.stage === "confirmed") {
+      return { error: "This request is already past the offer stage." };
     }
-    const only = { ...option, published: true };
-    const next = advance({ ...workflow, options: [only], selectedOptionId: "" }, "options", actor, `${only.name} is ready to view.`, { declineReason: "" });
-    return { workflow: next };
+    if (option.published && !option.name) return { error: "Add a property name before publishing." };
+    const options = workflow.options.some((item) => item.id === option.id)
+      ? workflow.options.map((item) => (item.id === option.id ? option : item))
+      : [...workflow.options, option];
+    return {
+      workflow: {
+        ...workflow,
+        options,
+        events: [...workflow.events, event(workflow.stage, actor, option.published ? `${option.name} was published.` : `${option.name} was saved as a draft.`)],
+      },
+    };
   }
   if (action === "remove_option") {
     const id = String(payload.optionId ?? "");
@@ -248,7 +283,7 @@ export function supportDecision(workflow: StayWorkflow, action: string, payload:
     const next = String(payload.stage ?? "") as StayStage;
     const allowed: StayStage[] = ["submitted", "searching", "options", "under_review", "payment_required"];
     if (!allowed.includes(next)) return { error: "Choose a stage." };
-    if (next === "options" && publishedOptions({ ...workflow, options: workflow.options }).length === 0) return { error: "Add an accommodation before this stage." };
+    if (next === "options" && publishedOptions(workflow).length === 0) return { error: "You must create and publish at least one accommodation offer before making it available to the user." };
     if (next === "under_review" && !selectedOption(workflow)) return { error: "The member has not accepted a place yet." };
     if (next === "payment_required" && !selectedOption(workflow)) return { error: "Approve a selected place before payment." };
     return { workflow: advance(workflow, next, actor, `Moved to ${stageLabels[next]}.`) };
@@ -303,9 +338,18 @@ function event(stage: StayStage, actor: string, body: string): StayEvent {
   return { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, stage, at: new Date().toISOString(), actor, body };
 }
 
+export function emptyOffer(partial: Partial<StayOption> = {}): StayOption {
+  return cleanOption({ id: partial.id || `opt-${Date.now().toString(36)}`, country: "United Kingdom", currency: "GBP", priceKind: "monthly", ...partial });
+}
+
+function textList(value: unknown, limit: number) {
+  return Array.isArray(value) ? value.map((item) => String(item).trim()).filter(Boolean).slice(0, limit) : [];
+}
+
 function cleanOption(raw: unknown): StayOption {
   const value = raw && typeof raw === "object" ? raw as Partial<StayOption> : {};
-  const images = Array.isArray(value.images) ? value.images.map((item) => String(item).trim()).filter(Boolean).slice(0, 8) : [];
+  const images = textList(value.images, 12);
+  const amenityList = textList(value.amenityList, 40);
   return {
     id: String(value.id || `opt-${Date.now().toString(36)}`).slice(0, 40),
     published: Boolean(value.published),
@@ -320,7 +364,7 @@ function cleanOption(raw: unknown): StayOption {
     depositPence: Number(value.depositPence) || 0,
     bedrooms: String(value.bedrooms ?? "").slice(0, 20),
     bathrooms: String(value.bathrooms ?? "").slice(0, 20),
-    amenities: String(value.amenities ?? "").slice(0, 500),
+    amenities: String(value.amenities || amenityList.join(", ")).slice(0, 500),
     wifi: Boolean(value.wifi),
     parking: Boolean(value.parking),
     furnished: String(value.furnished ?? "").slice(0, 40),
@@ -335,7 +379,32 @@ function cleanOption(raw: unknown): StayOption {
     checkInRules: String(value.checkInRules ?? "").slice(0, 1000),
     images,
     videoUrl: String(value.videoUrl ?? "").slice(0, 400),
+    videos: textList(value.videos, 4),
     bills: String(value.bills ?? "").slice(0, 160),
+    propertyType: String(value.propertyType ?? "").slice(0, 80),
+    country: String(value.country ?? "United Kingdom").slice(0, 80),
+    postalCode: String(value.postalCode ?? "").slice(0, 16),
+    mapUrl: String(value.mapUrl ?? "").slice(0, 400),
+    priceKind: value.priceKind === "total" ? "total" : "monthly",
+    currency: String(value.currency || "GBP").slice(0, 8),
+    additionalFeesPence: Number(value.additionalFeesPence) || 0,
+    checkIn: String(value.checkIn ?? "").slice(0, 20),
+    beds: String(value.beds ?? "").slice(0, 20),
+    amenityList,
+    coverImage: String(value.coverImage ?? "").slice(0, 400),
+    listingUrl: String(value.listingUrl ?? "").slice(0, 400),
+    nearbyAttractions: String(value.nearbyAttractions ?? "").slice(0, 500),
+    nearbyTransport: String(value.nearbyTransport ?? "").slice(0, 500),
+    nearbySchools: String(value.nearbySchools ?? "").slice(0, 500),
+    nearbyHospitals: String(value.nearbyHospitals ?? "").slice(0, 500),
+    nearbyShops: String(value.nearbyShops ?? "").slice(0, 500),
+    smoking: String(value.smoking ?? "").slice(0, 240),
+    petsPolicy: String(value.petsPolicy ?? "").slice(0, 240),
+    visitors: String(value.visitors ?? "").slice(0, 240),
+    quietHours: String(value.quietHours ?? "").slice(0, 240),
+    checkOutRules: String(value.checkOutRules ?? "").slice(0, 500),
+    termsUrl: String(value.termsUrl ?? "").slice(0, 400),
+    staffNotes: String(value.staffNotes ?? "").slice(0, 2000),
   };
 }
 

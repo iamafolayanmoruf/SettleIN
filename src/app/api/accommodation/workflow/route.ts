@@ -87,5 +87,6 @@ export async function POST(request: Request) {
 }
 
 function publicOption(option: StayOption) {
-  return { ...option, totalPence: optionTotal(option) };
+  const { staffNotes: _private, ...rest } = option;
+  return { ...rest, totalPence: optionTotal(option) };
 }

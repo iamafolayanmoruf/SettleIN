@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { formatPounds, stageLabels, stayStages, type StayOption, type StayStage, type StayWorkflow } from "@/lib/accommodation/workflow";
+import { emptyOffer, formatPounds, stageLabels, stayStages, type StayOption, type StayStage, type StayWorkflow } from "@/lib/accommodation/workflow";
 
 type DeskStay = {
   id: string;
@@ -22,37 +22,7 @@ type DeskStay = {
   workflow: StayWorkflow;
 };
 
-const blank = (): StayOption => ({
-  id: "",
-  published: false,
-  name: "",
-  description: "",
-  address: "",
-  location: "",
-  distance: "",
-  pricePence: 0,
-  serviceFeePence: 0,
-  taxPence: 0,
-  depositPence: 0,
-  bedrooms: "",
-  bathrooms: "",
-  amenities: "",
-  wifi: false,
-  parking: false,
-  furnished: "",
-  nearby: "",
-  availability: "",
-  rules: "",
-  terms: "",
-  cancellation: "",
-  refund: "",
-  damage: "",
-  paymentTerms: "",
-  checkInRules: "",
-  images: [],
-  videoUrl: "",
-  bills: "",
-});
+const blank = (): StayOption => emptyOffer({ id: "" });
 
 export function AccommodationSupportDesk() {
   const [stays, setStays] = useState<DeskStay[]>([]);

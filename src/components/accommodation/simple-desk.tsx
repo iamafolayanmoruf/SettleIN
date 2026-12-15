@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
+import { OfferBuilder } from "@/components/accommodation/offer-builder";
 import { formatPounds, simpleStageIndex, simpleStages, stageLabels, type StayOption, type StayStage, type StayWorkflow } from "@/lib/accommodation/workflow";
 
 type DeskStay = {
@@ -29,19 +30,7 @@ export function SimpleAccommodationDesk() {
   const [selectedId, setSelectedId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [name, setName] = useState("");
-  const [address, setAddress] = useState("");
-  const [price, setPrice] = useState("");
-  const [bedrooms, setBedrooms] = useState("");
-  const [description, setDescription] = useState("");
-  const [bathrooms, setBathrooms] = useState("");
-  const [bills, setBills] = useState("All bills included");
-  const [parking, setParking] = useState(false);
-  const [wifi, setWifi] = useState(true);
-  const [furnished, setFurnished] = useState("Furnished");
-  const [deposit, setDeposit] = useState("");
-  const [images, setImages] = useState<string[]>([]);
-  const [uploading, setUploading] = useState(false);
+  const [builder, setBuilder] = useState<StayOption | "new" | null>(null);
   const [reasonText, setReasonText] = useState("");
   const [review, setReview] = useState<{ action: string; payload: Record<string, unknown>; title: string } | null>(null);
   const [reviewed, setReviewed] = useState(false);
@@ -82,34 +71,17 @@ export function SimpleAccommodationDesk() {
     setReview({ action, payload, title });
   }
 
-  function clearPlace() {
-    setName("");
-    setAddress("");
-    setPrice("");
-    setBedrooms("");
-    setBathrooms("");
-    setDescription("");
-    setDeposit("");
-    setImages([]);
-    setParking(false);
-    setWifi(true);
-    setBills("All bills included");
-    setFurnished("Furnished");
-  }
-
-  async function uploadPicture(file: File) {
-    setUploading(true);
-    setError("");
-    const form = new FormData();
-    form.set("file", file);
-    const response = await fetch("/api/accommodation/support", { method: "POST", body: form });
-    const body = (await response.json().catch(() => null)) as { url?: string; message?: string } | null;
-    setUploading(false);
-    if (!response.ok || !body?.url) {
-      setError(body?.message || "The picture could not be uploaded.");
-      return;
-    }
-    setImages((current) => [...current, body.url!].slice(0, 6));
+  async function saveOffer(option: StayOption) {
+    if (!selected) throw new Error("Choose a request.");
+    const response = await fetch("/api/accommodation/support", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: selected.id, action: "save_option", payload: { option } }),
+    });
+    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    if (!response.ok) throw new Error(body?.message || "The offer could not be saved.");
+    setNotice(option.published ? `${option.name} is published.` : "Draft saved.");
+    await load();
   }
 
   async function confirmReview() {
@@ -119,7 +91,6 @@ export function SimpleAccommodationDesk() {
     const current = review;
     setReview(null);
     await act(selected.id, current.action, { ...current.payload, reviewed: true, ...(needsReason ? { reason: reasonText.trim() } : {}) });
-    if (current.action === "save_option") clearPlace();
   }
 
   return (
@@ -176,9 +147,12 @@ export function SimpleAccommodationDesk() {
             </dl>
             {selected.workflow.requestDecision === "declined" ? <p className="rounded-xl bg-[#fdeef0] px-3 py-2 text-sm text-[#c2414a]">Declined: {selected.workflow.supportDeclineReason}</p> : null}
             <div className="flex flex-wrap gap-2">
-              {simpleStages.filter((item) => item.id !== "completed").map((item) => (
-                <button key={item.id} type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => ask("move", { stage: item.id }, `Move to ${item.label}`)}>{item.label}</button>
-              ))}
+              {simpleStages.filter((item) => item.id !== "completed").map((item) => {
+                const blocked = item.id === "options" && selected.workflow.options.every((option) => !option.published);
+                return (
+                  <button key={item.id} type="button" disabled={blocked} className="h-9 rounded-full border border-border px-3 text-xs font-semibold disabled:opacity-40" onClick={() => blocked ? setError("You must create and publish at least one accommodation offer before making it available to the user.") : ask("move", { stage: item.id }, `Move to ${item.label}`)}>{item.label}</button>
+                );
+              })}
               {selected.stage === "under_review" && selected.workflow.selectedOptionId ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => ask("approve", {}, "Approve this place and open payment")}>Approve place</button> : null}
               {selected.stage === "under_review" ? <button type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => ask("reject", {}, "Decline this place if it has been taken")}>Decline place</button> : null}
               {selected.workflow.payment.status !== "paid" && selected.stage === "payment_required" ? <button type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => ask("mark_paid", { method: "Demo payment", transactionId: "demo" }, "Record a demo payment")}>Record demo payment</button> : null}
@@ -186,45 +160,22 @@ export function SimpleAccommodationDesk() {
               <button type="button" className="h-9 rounded-full bg-[#fdeef0] px-3 text-xs font-semibold text-[#c2414a]" onClick={() => setConfirmDelete(true)}>Delete request</button>
             </div>
             <div className="grid gap-2 rounded-xl border border-border p-4">
-              <h3 className="text-sm font-semibold">Send one place</h3>
-              <p className="text-xs text-muted">Only one accommodation is open at a time. Sending another replaces the place the member can see.</p>
-              <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Name" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
-              <input value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Address" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
-              <div className="grid gap-2 sm:grid-cols-2">
-                <input value={price} onChange={(event) => setPrice(event.target.value)} placeholder="Rent in pounds" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
-                <input value={deposit} onChange={(event) => setDeposit(event.target.value)} placeholder="Deposit in pounds" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
-                <input value={bedrooms} onChange={(event) => setBedrooms(event.target.value)} placeholder="Bedrooms" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
-                <input value={bathrooms} onChange={(event) => setBathrooms(event.target.value)} placeholder="Bathrooms" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Accommodation offers</h3>
+                <button type="button" className="h-10 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setBuilder("new")}>Create Accommodation Offer</button>
               </div>
-              <label className="text-sm">Bills
-                <select value={bills} onChange={(event) => setBills(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm">
-                  {["All bills included", "Some bills included", "Bills not included"].map((item) => <option key={item}>{item}</option>)}
-                </select>
-              </label>
-              <label className="text-sm">Furnished
-                <select value={furnished} onChange={(event) => setFurnished(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm">
-                  {["Furnished", "Unfurnished", "Part furnished"].map((item) => <option key={item}>{item}</option>)}
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={parking} onChange={(event) => setParking(event.target.checked)} />Parking space</label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={wifi} onChange={(event) => setWifi(event.target.checked)} />Wi-Fi</label>
-              <label className="text-sm">Pictures
-                <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block text-sm" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPicture(file); event.target.value = ""; }} />
-              </label>
-              {uploading ? <p className="text-xs text-muted">Uploading picture…</p> : null}
-              {images.length > 0 ? (
-                <div className="flex gap-2 overflow-x-auto">
-                  {images.map((url) => <img key={url} src={url} alt="" className="h-24 w-32 shrink-0 rounded-xl object-cover" />)}
-                </div>
-              ) : null}
-              <textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Details about the place" className="min-h-20 rounded-xl border border-border bg-background px-3 py-2 text-sm" />
-              <button type="button" className="h-10 w-fit rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => ask("save_option", { option: { published: true, name, address, location: selected.city, description, pricePence: Math.round(Number(price || 0) * 100), depositPence: Math.round(Number(deposit || 0) * 100), bedrooms, bathrooms, bills, parking, wifi, furnished, images } satisfies Partial<StayOption> }, "Send this one place to the member")}>Send this place</button>
+              <p className="text-xs text-muted">Publish at least one offer before moving this request to Accommodation Options Available. You can add more than one so the member can compare them.</p>
+              {selected.workflow.options.length === 0 ? <p className="text-sm text-muted">No offers yet.</p> : (
+                <ul className="grid gap-2">
+                  {selected.workflow.options.map((option) => (
+                    <li key={option.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-sm">
+                      <span>{option.name || "Untitled"} · {formatPounds(option.pricePence)} · {option.published ? "Published" : "Draft"}{option.id === selected.workflow.selectedOptionId ? " · selected" : ""}</span>
+                      <button type="button" className="font-semibold text-primary" onClick={() => setBuilder(option)}>Edit</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            {selected.workflow.options.length > 0 ? (
-              <ul className="grid gap-1 text-sm">
-                {selected.workflow.options.map((option) => <li key={option.id}>{option.name} · {formatPounds(option.pricePence)}{option.id === selected.workflow.selectedOptionId ? " · selected" : ""}</li>)}
-              </ul>
-            ) : null}
             {selected.workflow.payment.status === "paid" ? <p className="text-sm">Paid {formatPounds(selected.workflow.payment.amountPence)}. Confirm payment to complete the request and email the receipt.</p> : null}
           </section>
         ) : null}
@@ -252,6 +203,7 @@ export function SimpleAccommodationDesk() {
           </div>
         </div>
       ) : null}
+      {builder && selected ? <OfferBuilder initial={builder === "new" ? null : builder} city={selected.city} onClose={() => setBuilder(null)} onSave={saveOffer} /> : null}
       {confirmDelete && selected ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-[#102443]/40 p-4">
           <div className="w-full max-w-md rounded-2xl bg-surface p-5">
