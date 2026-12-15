@@ -144,7 +144,7 @@ export function OfferBuilder({ initial, city, onClose, onSave }: {
               </label>
               <Field label="Full address" value={offer.address} onChange={(address) => patch({ address })} />
               <Field label="City" value={offer.location} onChange={(location) => patch({ location })} />
-              {city ? <p className="-mt-2 text-xs text-muted sm:col-span-2">City is filled from the member's request. Address, postal code, and map stay blank until you add them.</p> : null}
+              {city ? <p className="-mt-2 text-xs text-muted sm:col-span-2">City is filled from the member request. Address, postal code, and map stay blank until you add them.</p> : null}
               <Field label="Country" value={offer.country} onChange={(country) => patch({ country })} />
               <Field label="Postal code" value={offer.postalCode} onChange={(postalCode) => patch({ postalCode })} />
               <Field label="Google Maps location (optional)" value={offer.mapUrl} onChange={(mapUrl) => patch({ mapUrl })} />
