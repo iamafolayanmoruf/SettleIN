@@ -40,7 +40,8 @@ export async function POST(request: Request) {
   if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const contentType = request.headers.get("content-type") ?? "";
   if (contentType.includes("multipart/form-data")) return upload(request);
-  const body = (await request.json().catch(() => null)) as { id?: string; action?: string; payload?: Record<string, unknown> } | null;
+  const body = (await request.json().catch(() => null)) as { id?: string; action?: string; payload?: Record<string, unknown>; name?: string; type?: string; size?: number } | null;
+  if (body?.action === "sign_upload") return signUpload(body);
   if (body?.action === "delete" && body.id) {
     try {
       await deleteStay(body.id);
@@ -66,17 +67,53 @@ export async function POST(request: Request) {
   return Response.json({ ok: true, stage: workflow.stage });
 }
 
+const imageLimit = 10 * 1024 * 1024;
+const videoLimit = 25 * 1024 * 1024;
+
+function mediaKind(type: string, name: string) {
+  if (type.startsWith("image/") || /\.(jpe?g|png|webp|gif)$/i.test(name)) return "image" as const;
+  if (type.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(name)) return "video" as const;
+  return null;
+}
+
+function sizeMessage(kind: "image" | "video", size: number) {
+  if (kind === "image" && size > imageLimit) return "Pictures must be 10 MB or smaller.";
+  if (kind === "video" && size > videoLimit) return "Videos must be 25 MB or smaller.";
+  return "";
+}
+
+async function signUpload(body: { name?: unknown; type?: unknown; size?: unknown }) {
+  const name = String(body.name ?? "file");
+  const type = String(body.type ?? "");
+  const size = Number(body.size) || 0;
+  const kind = mediaKind(type, name);
+  if (!kind) return Response.json({ message: "Choose an image or a video." }, { status: 400 });
+  const tooBig = sizeMessage(kind, size);
+  if (tooBig) return Response.json({ message: tooBig }, { status: 400 });
+  const admin = createServiceClient();
+  if (!admin) return Response.json({ message: "File storage is not connected." }, { status: 400 });
+  const path = `${Date.now()}-${name.replace(/[^a-z0-9.]+/gi, "-").slice(-48)}`;
+  const signed = await admin.storage.from("accommodation-media").createSignedUploadUrl(path);
+  if (signed.error || !signed.data) return Response.json({ message: signed.error?.message || "The upload could not start." }, { status: 400 });
+  const url = admin.storage.from("accommodation-media").getPublicUrl(signed.data.path).data.publicUrl;
+  return Response.json({ path: signed.data.path, token: signed.data.token, url });
+}
+
 async function upload(request: Request) {
   const form = await request.formData();
   const file = form.get("file");
-  if (!(file instanceof File)) return Response.json({ message: "Choose an image or video." }, { status: 400 });
-  if (file.size > 8_000_000) return Response.json({ message: "Keep each file under 8 MB." }, { status: 400 });
+  if (!(file instanceof File)) return Response.json({ message: "Choose an image or a video." }, { status: 400 });
+  const kind = mediaKind(file.type, file.name);
+  if (!kind) return Response.json({ message: "Choose an image or a video." }, { status: 400 });
+  const tooBig = sizeMessage(kind, file.size);
+  if (tooBig) return Response.json({ message: tooBig }, { status: 400 });
   const admin = createServiceClient();
-  if (!admin) return Response.json({ message: "File storage is not connected. Paste an image or video link instead." }, { status: 400 });
-  const path = `${Date.now()}-${file.name.replace(/[^a-z0-9.]+/gi, "-").slice(-40)}`;
-  const saved = await admin.storage.from("accommodation-media").upload(path, file, { contentType: file.type, upsert: false });
+  if (!admin) return Response.json({ message: "File storage is not connected." }, { status: 400 });
+  const path = `${Date.now()}-${file.name.replace(/[^a-z0-9.]+/gi, "-").slice(-48)}`;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const saved = await admin.storage.from("accommodation-media").upload(path, bytes, { contentType: file.type || (kind === "image" ? "image/jpeg" : "video/mp4"), upsert: false });
   if (saved.error) return Response.json({ message: saved.error.message }, { status: 400 });
-  const url = admin.storage.from("accommodation-media").getPublicUrl(path).data.publicUrl;
+  const url = admin.storage.from("accommodation-media").getPublicUrl(saved.data.path).data.publicUrl;
   return Response.json({ url });
 }
 

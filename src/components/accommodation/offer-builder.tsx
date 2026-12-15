@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { OfferCard } from "@/components/accommodation/offer-card";
 import { emptyOffer, formatPounds, type StayOption } from "@/lib/accommodation/workflow";
+import { getSupabase } from "@/lib/supabase/browser";
 
 const steps = ["Basics", "Pricing", "Stay", "Amenities", "Gallery", "Area", "Rules", "Terms", "Notes"];
 const propertyTypes = ["Apartment", "Studio", "Shared House", "House", "Hotel", "Room", "Student hall"];
@@ -15,7 +16,8 @@ export function OfferBuilder({ initial, city, onClose, onSave }: {
   onSave: (offer: StayOption) => Promise<void>;
 }) {
   const [step, setStep] = useState(0);
-  const [offer, setOffer] = useState<StayOption>(() => emptyOffer(initial ?? { location: city, country: "United Kingdom" }));
+  const [offer, setOffer] = useState<StayOption>(() => emptyOffer(initial ?? { location: city, country: "" }));
+  const [uploading, setUploading] = useState("");
   const [customAmenity, setCustomAmenity] = useState("");
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState("");
@@ -69,16 +71,33 @@ export function OfferBuilder({ initial, city, onClose, onSave }: {
     }
   }
 
-  async function upload(file: File, kind: "image" | "video") {
-    const form = new FormData();
-    form.set("file", file);
-    const response = await fetch("/api/accommodation/support", { method: "POST", body: form });
-    const body = (await response.json().catch(() => null)) as { url?: string; message?: string } | null;
-    if (!response.ok || !body?.url) throw new Error(body?.message || "The file could not be uploaded.");
-    if (kind === "image") {
-      setOffer((current) => ({ ...current, images: [...current.images, body.url!].slice(0, 12), coverImage: current.coverImage || body.url! }));
-    } else {
-      setOffer((current) => ({ ...current, videos: [...current.videos, body.url!].slice(0, 4) }));
+  async function takeFiles(list: FileList | null) {
+    if (!list?.length) return;
+    setError("");
+    for (const file of Array.from(list)) {
+      try {
+        await upload(file);
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : "The file could not be uploaded.");
+      }
+    }
+  }
+
+  async function upload(file: File) {
+    const kind = file.type.startsWith("video") || /\.(mp4|webm|mov)$/i.test(file.name) ? "video" : file.type.startsWith("image") || /\.(jpe?g|png|webp|gif)$/i.test(file.name) ? "image" : "";
+    if (!kind) throw new Error("Choose an image or a video.");
+    if (kind === "image" && file.size > 10 * 1024 * 1024) throw new Error("Pictures must be 10 MB or smaller.");
+    if (kind === "video" && file.size > 25 * 1024 * 1024) throw new Error("Videos must be 25 MB or smaller.");
+    setUploading(file.name);
+    try {
+      const url = await sendMedia(file);
+      if (kind === "image") {
+        setOffer((current) => ({ ...current, images: [...current.images, url].slice(0, 12), coverImage: current.coverImage || url }));
+      } else {
+        setOffer((current) => ({ ...current, videos: [...current.videos, url].slice(0, 4) }));
+      }
+    } finally {
+      setUploading("");
     }
   }
 
@@ -125,6 +144,7 @@ export function OfferBuilder({ initial, city, onClose, onSave }: {
               </label>
               <Field label="Full address" value={offer.address} onChange={(address) => patch({ address })} />
               <Field label="City" value={offer.location} onChange={(location) => patch({ location })} />
+              {city ? <p className="-mt-2 text-xs text-muted sm:col-span-2">City is filled from the member's request. Address, postal code, and map stay blank until you add them.</p> : null}
               <Field label="Country" value={offer.country} onChange={(country) => patch({ country })} />
               <Field label="Postal code" value={offer.postalCode} onChange={(postalCode) => patch({ postalCode })} />
               <Field label="Google Maps location (optional)" value={offer.mapUrl} onChange={(mapUrl) => patch({ mapUrl })} />
@@ -171,9 +191,11 @@ export function OfferBuilder({ initial, city, onClose, onSave }: {
           ) : null}
           {step === 4 ? (
             <div className="grid gap-4">
-              <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const file = event.dataTransfer.files?.[0]; if (file) void upload(file, file.type.startsWith("video") ? "video" : "image").catch((reason: Error) => setError(reason.message)); }} className="grid min-h-36 place-items-center rounded-2xl border border-dashed border-border bg-background p-6 text-center text-sm">
-                Drop images or a video here, or choose a file
-                <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" className="mt-3" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file, file.type.startsWith("video") ? "video" : "image").catch((reason: Error) => setError(reason.message)); event.target.value = ""; }} />
+              <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); void takeFiles(event.dataTransfer.files); }} className="grid min-h-36 place-items-center rounded-2xl border border-dashed border-border bg-background p-6 text-center text-sm">
+                Drop pictures or a video here, or choose files
+                <span className="mt-1 block text-xs text-muted">Pictures up to 10 MB. Videos up to 25 MB.</span>
+                <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" className="mt-3" onChange={(event) => { void takeFiles(event.target.files); event.target.value = ""; }} />
+                {uploading ? <span className="mt-2 block text-xs font-semibold">Uploading {uploading}…</span> : null}
               </label>
               <div className="grid gap-2 sm:grid-cols-3">
                 {offer.images.map((url, index) => (
@@ -252,6 +274,34 @@ export function OfferBuilder({ initial, city, onClose, onSave }: {
       ) : null}
     </div>
   );
+}
+
+async function sendMedia(file: File) {
+  const supabase = getSupabase();
+  const response = await fetch("/api/accommodation/support", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "sign_upload", name: file.name, type: file.type, size: file.size }),
+  });
+  const signed = (await response.json().catch(() => null)) as { path?: string; token?: string; url?: string; message?: string } | null;
+  if (response.ok && signed?.path && signed.token && signed.url && supabase) {
+    const saved = await supabase.storage.from("accommodation-media").uploadToSignedUrl(signed.path, signed.token, file, { contentType: file.type || undefined });
+    if (!saved.error) return signed.url;
+  }
+  if (supabase) {
+    const path = `${Date.now()}-${file.name.replace(/[^a-z0-9.]+/gi, "-").slice(-48)}`;
+    const direct = await supabase.storage.from("accommodation-media").upload(path, file, { contentType: file.type || undefined, upsert: false });
+    if (!direct.error) return supabase.storage.from("accommodation-media").getPublicUrl(direct.data.path).data.publicUrl;
+  }
+  if (file.size <= 4 * 1024 * 1024) {
+    const form = new FormData();
+    form.set("file", file);
+    const fallback = await fetch("/api/accommodation/support", { method: "POST", body: form });
+    const body = (await fallback.json().catch(() => null)) as { url?: string; message?: string } | null;
+    if (fallback.ok && body?.url) return body.url;
+    throw new Error(body?.message || signed?.message || "The file could not be uploaded.");
+  }
+  throw new Error(signed?.message || "The file could not be uploaded.");
 }
 
 function Field({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
