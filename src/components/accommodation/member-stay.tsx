@@ -40,6 +40,60 @@ function eventStage(stage: StayStage) {
   return stage;
 }
 
+function DemoCheckout({ amount, place, pending, onPay }: { amount: string; place: string; pending: boolean; onPay: (last4: string) => void }) {
+  const [name, setName] = useState("");
+  const [card, setCard] = useState("");
+  const [expiry, setExpiry] = useState("");
+  const [cvc, setCvc] = useState("");
+  const [problem, setProblem] = useState("");
+  const digits = card.replace(/\D/g, "");
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (name.trim().length < 2) return setProblem("Enter the name on the card.");
+    if (digits.length < 16) return setProblem("Enter the 16-digit card number.");
+    if (!/^\d{2}\/\d{2}$/.test(expiry)) return setProblem("Enter the expiry as MM/YY.");
+    if (cvc.replace(/\D/g, "").length < 3) return setProblem("Enter the 3-digit security code.");
+    setProblem("");
+    onPay(digits.slice(-4));
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-4 overflow-hidden rounded-2xl border border-[#d7e3f2] bg-[#f7fafc]">
+      <div className="bg-[#102443] px-5 py-4 text-white">
+        <p className="text-xs tracking-wide text-white/70">PAY ACCOMMODATION</p>
+        <p className="mt-1 text-2xl font-bold">{amount}</p>
+        <p className="mt-1 text-sm text-white/80">{place}</p>
+      </div>
+      <div className="grid gap-3 p-5">
+        <label className="text-sm font-semibold">Name on card
+          <input value={name} onChange={(event) => setName(event.target.value)} autoComplete="cc-name" className="mt-1 h-11 w-full rounded-xl border border-[#d7e3f2] bg-white px-3 font-normal" />
+        </label>
+        <label className="text-sm font-semibold">Card number
+          <input value={card} inputMode="numeric" autoComplete="cc-number" placeholder="4242 4242 4242 4242" onChange={(event) => setCard(event.target.value.replace(/[^\d ]/g, "").slice(0, 19))} className="mt-1 h-11 w-full rounded-xl border border-[#d7e3f2] bg-white px-3 font-normal tracking-wider" />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="text-sm font-semibold">Expiry
+            <input value={expiry} inputMode="numeric" autoComplete="cc-exp" placeholder="MM/YY" onChange={(event) => setExpiry(formatExpiry(event.target.value))} className="mt-1 h-11 w-full rounded-xl border border-[#d7e3f2] bg-white px-3 font-normal" />
+          </label>
+          <label className="text-sm font-semibold">CVC
+            <input value={cvc} inputMode="numeric" autoComplete="cc-csc" placeholder="123" onChange={(event) => setCvc(event.target.value.replace(/\D/g, "").slice(0, 3))} className="mt-1 h-11 w-full rounded-xl border border-[#d7e3f2] bg-white px-3 font-normal" />
+          </label>
+        </div>
+        {problem ? <p className="text-sm text-[#b42318]">{problem}</p> : null}
+        <button type="submit" disabled={pending} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#2463eb] text-sm font-semibold text-white">{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Pay {amount}</button>
+        <p className="text-xs text-[#6d7f96]">Demo checkout. No card is charged. Use any 16-digit number.</p>
+      </div>
+    </form>
+  );
+}
+
+function formatExpiry(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 4);
+  if (digits.length < 3) return digits;
+  return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+}
+
 function when(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
@@ -161,10 +215,14 @@ export function MemberStay({ id }: { id: string }) {
       </section>
       {viewing ? (
         <section className="grid gap-3">
-          <h2 className="font-semibold">Places from the support team</h2>
-          {stay.options.length === 0 ? <p className="text-sm text-[#6d7f96]">No places yet.</p> : stay.options.map((option) => (
+          <h2 className="font-semibold">The place from the support team</h2>
+          {stay.options.length === 0 ? <p className="text-sm text-[#6d7f96]">No place yet.</p> : stay.options.slice(0, 1).map((option) => (
             <article key={option.id} className="rounded-2xl border border-[#e6ecf3] bg-white p-4">
-              {option.images[0] ? <img src={option.images[0]} alt="" className="mb-3 h-44 w-full rounded-xl object-cover" /> : null}
+              {option.images.length > 0 ? (
+                <div className="mb-3 grid gap-2 sm:grid-cols-2">
+                  {option.images.map((url) => <img key={url} src={url} alt="" className="h-40 w-full rounded-xl object-cover" />)}
+                </div>
+              ) : null}
               <p className="font-semibold">{option.name}</p>
               <p className="mt-1 text-sm text-[#6d7f96]">{option.address || option.location}</p>
               <p className="mt-2 text-sm">{option.description || "No description yet."}</p>
@@ -179,17 +237,17 @@ export function MemberStay({ id }: { id: string }) {
                 <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Furnished</dt><dd>{option.furnished || "Not provided yet"}</dd></div>
               </dl>
               {option.amenities ? <p className="mt-2 text-sm">Amenities: {option.amenities}</p> : null}
-              <button type="button" disabled={pending === "accept"} onClick={() => void act("accept", { optionId: option.id, agreed: true })} className="mt-3 h-10 rounded-xl bg-[#2463eb] px-4 text-sm font-semibold text-white">Approve</button>
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                <button type="button" disabled={pending === "accept"} onClick={() => void act("accept", { optionId: option.id, agreed: true })} className="h-10 rounded-xl bg-[#2463eb] px-4 text-sm font-semibold text-white">Accept</button>
+                <label className="text-sm">Reason
+                  <select value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 block h-10 rounded-xl border border-[#e6ecf3] bg-white px-3">
+                    {reasons.map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                </label>
+                <button type="button" disabled={pending === "decline"} onClick={() => void act("decline", { reason })} className="h-10 rounded-xl border border-[#e6ecf3] bg-white px-4 text-sm font-semibold">Decline</button>
+              </div>
             </article>
           ))}
-          <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void act("decline", { reason }); }}>
-            <label className="text-sm">Decline
-              <select value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 block h-10 rounded-xl border border-[#e6ecf3] bg-white px-3">
-                {reasons.map((item) => <option key={item}>{item}</option>)}
-              </select>
-            </label>
-            <button type="submit" disabled={pending === "decline"} className="h-10 rounded-xl border border-[#e6ecf3] bg-white px-4 text-sm font-semibold">Decline</button>
-          </form>
         </section>
       ) : null}
       {stay.selected && !viewing ? (
@@ -204,19 +262,22 @@ export function MemberStay({ id }: { id: string }) {
         <section className="rounded-2xl border border-[#e6ecf3] bg-white p-5">
           <h2 className="font-semibold">Payment</h2>
           <p className="mt-2 text-sm">Amount {formatPounds(stay.selected.totalPence)}</p>
-          {stay.payment.status === "paid" ? <p className="mt-2 text-sm">Paid. Waiting for the support team to confirm.</p> : (
-            <>
-              <button type="button" onClick={() => void act("demo_pay")} disabled={pending === "demo_pay"} className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2463eb] px-4 text-sm font-semibold text-white">{pending === "demo_pay" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Pay now (demo)</button>
-              <p className="mt-2 text-xs text-[#6d7f96]">This is a demo payment. No card is charged.</p>
-            </>
-          )}
+          {stay.payment.status === "paid" ? <p className="mt-2 text-sm">Paid. Waiting for the support team to confirm.</p> : <DemoCheckout amount={formatPounds(stay.selected.totalPence)} place={stay.selected.name} pending={pending === "demo_pay"} onPay={(last4) => void act("demo_pay", { last4 })} />}
         </section>
       ) : null}
-      {stay.stage === "completed" ? (
+      {stay.stage === "completed" && stay.selected ? (
         <section className="rounded-2xl border border-[#e6ecf3] bg-white p-5">
           <h2 className="font-semibold">Completed</h2>
           <p className="mt-2 text-sm">Booking {stay.confirmationNumber || stay.id}</p>
-          <p className="text-sm text-[#6d7f96]">A receipt and the accommodation details were sent to your email.</p>
+          <p className="mt-1 text-sm text-[#6d7f96]">The full accommodation details were emailed to you.</p>
+          {stay.selected.images[0] ? <img src={stay.selected.images[0]} alt="" className="mt-3 h-40 w-full rounded-xl object-cover" /> : null}
+          <dl className="mt-3 grid gap-1 text-sm">
+            <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Place</dt><dd>{stay.selected.name}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Address</dt><dd className="text-right">{stay.selected.address || stay.selected.location}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Paid</dt><dd>{formatPounds(stay.payment.amountPence || stay.selected.totalPence)}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Bills</dt><dd>{stay.selected.bills || "Not provided yet"}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[#6d7f96]">Parking</dt><dd>{stay.selected.parking ? "Parking space" : "No parking listed"}</dd></div>
+          </dl>
         </section>
       ) : null}
     </div>

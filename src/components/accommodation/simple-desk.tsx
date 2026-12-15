@@ -40,7 +40,7 @@ export function SimpleAccommodationDesk() {
   const [wifi, setWifi] = useState(true);
   const [furnished, setFurnished] = useState("Furnished");
   const [deposit, setDeposit] = useState("");
-  const [image, setImage] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [reasonText, setReasonText] = useState("");
   const [review, setReview] = useState<{ action: string; payload: Record<string, unknown>; title: string } | null>(null);
@@ -90,7 +90,7 @@ export function SimpleAccommodationDesk() {
     setBathrooms("");
     setDescription("");
     setDeposit("");
-    setImage("");
+    setImages([]);
     setParking(false);
     setWifi(true);
     setBills("All bills included");
@@ -109,7 +109,7 @@ export function SimpleAccommodationDesk() {
       setError(body?.message || "The picture could not be uploaded.");
       return;
     }
-    setImage(body.url);
+    setImages((current) => [...current, body.url!].slice(0, 6));
   }
 
   async function confirmReview() {
@@ -133,21 +133,35 @@ export function SimpleAccommodationDesk() {
       <div className="grid items-start gap-4 lg:grid-cols-[16rem_1fr]">
         <ul className="grid gap-2">
           {stays.map((stay) => (
-            <li key={stay.id}>
-              <button type="button" onClick={() => setSelectedId(stay.id)} className={`w-full rounded-xl border p-3 text-left ${selected?.id === stay.id ? "border-primary bg-lavender" : "border-border bg-surface"}`}>
+            <li key={stay.id} className={`rounded-xl border p-3 ${selected?.id === stay.id ? "border-primary bg-lavender" : "border-border bg-surface"}`}>
+              <button type="button" onClick={() => setSelectedId(stay.id)} className="w-full text-left">
                 <span className="block text-sm font-semibold">{stay.fullName}</span>
                 <span className="block text-xs text-muted">{stay.city} · {stageLabels[stay.stage]}</span>
               </button>
+              {stay.workflow.requestDecision !== "approved" ? (
+                <span className="mt-2 flex gap-2">
+                  <button type="button" className="h-8 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => { setSelectedId(stay.id); ask("approve_request", {}, "Confirm this request and start looking"); }}>Confirm</button>
+                  <button type="button" className="h-8 rounded-full border border-[#c2414a] px-3 text-xs font-semibold text-[#c2414a]" onClick={() => { setSelectedId(stay.id); ask("decline_request", {}, "Decline this request"); }}>Decline</button>
+                </span>
+              ) : null}
             </li>
           ))}
           {stays.length === 0 ? <li className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">No accommodation requests yet.</li> : null}
         </ul>
         {selected ? (
           <section className="grid gap-4 rounded-2xl border border-border bg-surface p-5">
-            <div>
-              <h2 className="text-lg font-semibold">{selected.fullName}</h2>
-              <p className="text-sm text-muted">{selected.email} · {selected.phone || "No phone"}</p>
-              <p className="mt-2 text-sm">Stage: {stageLabels[selected.stage]}</p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold">{selected.fullName}</h2>
+                <p className="text-sm text-muted">{selected.email} · {selected.phone || "No phone"}</p>
+                <p className="mt-2 text-sm">Stage: {stageLabels[selected.stage]}</p>
+              </div>
+              {selected.workflow.requestDecision !== "approved" ? (
+                <div className="flex gap-2">
+                  <button type="button" className="h-10 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => ask("approve_request", {}, "Confirm this request and start looking")}>Confirm</button>
+                  <button type="button" className="h-10 rounded-full border border-[#c2414a] px-4 text-sm font-semibold text-[#c2414a]" onClick={() => ask("decline_request", {}, "Decline this request")}>Decline</button>
+                </div>
+              ) : null}
             </div>
             <StageLine stage={selected.stage} events={selected.workflow.events} />
             <dl className="grid gap-1 text-sm">
@@ -162,19 +176,18 @@ export function SimpleAccommodationDesk() {
             </dl>
             {selected.workflow.requestDecision === "declined" ? <p className="rounded-xl bg-[#fdeef0] px-3 py-2 text-sm text-[#c2414a]">Declined: {selected.workflow.supportDeclineReason}</p> : null}
             <div className="flex flex-wrap gap-2">
-              {selected.workflow.requestDecision !== "approved" ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => ask("approve_request", {}, "Approve this request and start looking")}>Approve request</button> : null}
-              <button type="button" className="h-9 rounded-full border border-[#c2414a] px-3 text-xs font-semibold text-[#c2414a]" onClick={() => ask("decline_request", {}, "Decline this request")}>Decline request</button>
               {simpleStages.filter((item) => item.id !== "completed").map((item) => (
                 <button key={item.id} type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => ask("move", { stage: item.id }, `Move to ${item.label}`)}>{item.label}</button>
               ))}
               {selected.stage === "under_review" && selected.workflow.selectedOptionId ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => ask("approve", {}, "Approve this place and open payment")}>Approve place</button> : null}
-              {selected.stage === "under_review" ? <button type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => ask("reject", {}, "Decline this place and keep looking")}>Decline place</button> : null}
+              {selected.stage === "under_review" ? <button type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => ask("reject", {}, "Decline this place if it has been taken")}>Decline place</button> : null}
               {selected.workflow.payment.status !== "paid" && selected.stage === "payment_required" ? <button type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => ask("mark_paid", { method: "Demo payment", transactionId: "demo" }, "Record a demo payment")}>Record demo payment</button> : null}
               {selected.workflow.payment.status === "paid" && selected.stage !== "completed" ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => ask("confirm_paid", {}, "Confirm payment and complete the request")}>Confirm payment</button> : null}
               <button type="button" className="h-9 rounded-full bg-[#fdeef0] px-3 text-xs font-semibold text-[#c2414a]" onClick={() => setConfirmDelete(true)}>Delete request</button>
             </div>
             <div className="grid gap-2 rounded-xl border border-border p-4">
-              <h3 className="text-sm font-semibold">Add a place for the member to view</h3>
+              <h3 className="text-sm font-semibold">Send one place</h3>
+              <p className="text-xs text-muted">Only one accommodation is open at a time. Sending another replaces the place the member can see.</p>
               <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Name" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
               <input value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Address" className="h-10 rounded-xl border border-border bg-background px-3 text-sm" />
               <div className="grid gap-2 sm:grid-cols-2">
@@ -195,13 +208,17 @@ export function SimpleAccommodationDesk() {
               </label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={parking} onChange={(event) => setParking(event.target.checked)} />Parking space</label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={wifi} onChange={(event) => setWifi(event.target.checked)} />Wi-Fi</label>
-              <label className="text-sm">Picture
-                <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block text-sm" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPicture(file); }} />
+              <label className="text-sm">Pictures
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block text-sm" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPicture(file); event.target.value = ""; }} />
               </label>
               {uploading ? <p className="text-xs text-muted">Uploading picture…</p> : null}
-              {image ? <img src={image} alt="" className="h-32 w-full rounded-xl object-cover" /> : null}
+              {images.length > 0 ? (
+                <div className="flex gap-2 overflow-x-auto">
+                  {images.map((url) => <img key={url} src={url} alt="" className="h-24 w-32 shrink-0 rounded-xl object-cover" />)}
+                </div>
+              ) : null}
               <textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Details about the place" className="min-h-20 rounded-xl border border-border bg-background px-3 py-2 text-sm" />
-              <button type="button" className="h-10 w-fit rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => ask("save_option", { option: { published: true, name, address, location: selected.city, description, pricePence: Math.round(Number(price || 0) * 100), depositPence: Math.round(Number(deposit || 0) * 100), bedrooms, bathrooms, bills, parking, wifi, furnished, images: image ? [image] : [] } satisfies Partial<StayOption> }, "Send this place to the member")}>Send to member</button>
+              <button type="button" className="h-10 w-fit rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => ask("save_option", { option: { published: true, name, address, location: selected.city, description, pricePence: Math.round(Number(price || 0) * 100), depositPence: Math.round(Number(deposit || 0) * 100), bedrooms, bathrooms, bills, parking, wifi, furnished, images } satisfies Partial<StayOption> }, "Send this one place to the member")}>Send this place</button>
             </div>
             {selected.workflow.options.length > 0 ? (
               <ul className="grid gap-1 text-sm">
@@ -221,7 +238,7 @@ export function SimpleAccommodationDesk() {
             <p className="mt-1 text-sm text-muted">{selected.notes || "No additional requirements."}</p>
             {review.action === "decline_request" || review.action === "reject" ? (
               <label className="mt-4 grid gap-1 text-sm">Reason
-                <textarea value={reasonText} onChange={(event) => setReasonText(event.target.value)} className="min-h-20 rounded-xl border border-border bg-background px-3 py-2" placeholder="Tell the member why" />
+                <textarea value={reasonText} onChange={(event) => setReasonText(event.target.value)} className="min-h-20 rounded-xl border border-border bg-background px-3 py-2" placeholder={review.action === "reject" ? "For example, this accommodation has been taken by someone else" : "Tell the member why"} />
               </label>
             ) : null}
             <label className="mt-4 flex items-start gap-2 text-sm">

@@ -1,7 +1,8 @@
 import { requirePermission } from "@/lib/admin/permissions";
 import { deleteStay, listStays, loadAnyStay, saveStay } from "@/lib/accommodation/workflow-store";
-import { formatPounds, selectedOption, stageLabels, stageMessage, supportDecision, optionTotal } from "@/lib/accommodation/workflow";
-import { sendPartnerMail } from "@/lib/partner/mail";
+import { formatPounds, selectedOption, stageLabels, stageMessage, supportDecision, optionTotal, type StayWorkflow } from "@/lib/accommodation/workflow";
+import type { AccommodationRequest } from "@/lib/accommodation/types";
+import { sendSettlingInMail } from "@/lib/mail/send";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -60,18 +61,7 @@ export async function POST(request: Request) {
   const notice = noticeFor(body.action, stageMessage(workflow.stage, workflow.payment.status === "paid"), workflow.supportDeclineReason || workflow.declineReason);
   await saveStay(stay, workflow, notice);
   if (body.action === "confirm_paid" && stay.email) {
-    const option = selectedOption(workflow);
-    const lines = [
-      `Receipt for ${stay.fullName}`,
-      `Booking ${workflow.confirmationNumber || stay.id}`,
-      option ? `Place: ${option.name}` : "",
-      option?.address ? `Address: ${option.address}` : "",
-      option ? `Amount: ${formatPounds(optionTotal(option))}` : "",
-      `Check-in: ${stay.moveInDate || "Not set"}`,
-      `City: ${stay.city}`,
-      workflow.payment.transactionId ? `Payment reference: ${workflow.payment.transactionId}` : "",
-    ].filter(Boolean).join("\n");
-    await sendPartnerMail(stay.email, "Your accommodation receipt", lines);
+    await sendAccommodationPack(stay.email, stay.fullName, stay, workflow);
   }
   return Response.json({ ok: true, stage: workflow.stage });
 }
@@ -88,6 +78,38 @@ async function upload(request: Request) {
   if (saved.error) return Response.json({ message: saved.error.message }, { status: 400 });
   const url = admin.storage.from("accommodation-media").getPublicUrl(path).data.publicUrl;
   return Response.json({ url });
+}
+
+async function sendAccommodationPack(to: string, name: string, stay: AccommodationRequest, workflow: StayWorkflow) {
+  const option = selectedOption(workflow);
+  const amount = formatPounds(workflow.payment.amountPence || (option ? optionTotal(option) : 0));
+  const rows = [
+    ["Booking", workflow.confirmationNumber || stay.id],
+    ["Place", option?.name || "Not provided yet"],
+    ["Address", option?.address || "Not provided yet"],
+    ["City", [stay.city, stay.area].filter(Boolean).join(", ") || "Not provided yet"],
+    ["Move-in", stay.moveInDate || "Not set"],
+    ["Length of stay", stay.stayLength || "Not set"],
+    ["Amount paid", amount],
+    ["Deposit", option?.depositPence ? formatPounds(option.depositPence) : "Not provided yet"],
+    ["Bedrooms", option?.bedrooms || "Not provided yet"],
+    ["Bathrooms", option?.bathrooms || "Not provided yet"],
+    ["Bills", option?.bills || "Not provided yet"],
+    ["Parking", option?.parking ? "Parking space" : "No parking listed"],
+    ["Wi-Fi", option?.wifi ? "Included" : "Not listed"],
+    ["Furnished", option?.furnished || "Not provided yet"],
+    ["Payment", workflow.payment.method || "Card"],
+    ["Reference", workflow.payment.transactionId || "Not provided yet"],
+  ];
+  const htmlRows = rows.map(([label, value]) => `<tr><td style="padding:8px 0;color:#516175;">${esc(label)}</td><td style="padding:8px 0;text-align:right;font-weight:700;">${esc(value)}</td></tr>`).join("");
+  const pictures = (option?.images ?? []).map((url) => `<p style="margin:8px 0;"><a href="${esc(url)}">View picture</a></p>`).join("");
+  const html = `<!doctype html><body style="margin:0;background:#f4f7fb;font-family:Arial,sans-serif;color:#10233a;"><table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;"><tr><td align="center"><table width="100%" style="max-width:560px;background:#fff;border-radius:24px;padding:32px;"><tr><td><p style="margin:0;font-weight:700;color:#0b63f3;">SETTLINGIN</p><h1 style="font-family:Georgia,serif;font-size:28px;">Your accommodation is confirmed</h1><p style="font-size:15px;line-height:1.6;color:#516175;">Hello ${esc(name || "there")}. Payment is confirmed and this request is complete. Here is everything you need for the place.</p><table width="100%" style="margin-top:16px;">${htmlRows}</table><p style="font-size:15px;line-height:1.6;">${esc(option?.description || "No extra description was added.")}</p>${pictures}<p style="font-size:13px;line-height:1.6;color:#516175;">This email is from the support team handling your accommodation.</p></td></tr></table></td></tr></table></body>`;
+  const text = [`Hello ${name || "there"}. Your accommodation is confirmed.`, ...rows.map(([label, value]) => `${label}: ${value}`), option?.description || ""].join("\n");
+  await sendSettlingInMail({ to, subject: "Your accommodation is confirmed", html, text });
+}
+
+function esc(value: string) {
+  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] || char);
 }
 
 function noticeFor(action: string, fallback: string, reason = "") {

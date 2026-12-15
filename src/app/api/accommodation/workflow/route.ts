@@ -55,7 +55,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const user = await member();
   if (!user) return Response.json({ message: "Sign in to update this request." }, { status: 401 });
-  const body = (await request.json().catch(() => null)) as { id?: string; action?: string; optionId?: string; agreed?: boolean; reason?: string; review?: string; sessionId?: string } | null;
+  const body = (await request.json().catch(() => null)) as { id?: string; action?: string; optionId?: string; agreed?: boolean; reason?: string; review?: string; sessionId?: string; last4?: string } | null;
   const stay = body?.id ? await loadOwnedStay(user.id, body.id) : null;
   if (!stay || !body?.action) return Response.json({ message: "That accommodation request could not be found." }, { status: 404 });
   const name = stay.fullName || "You";
@@ -76,7 +76,8 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   }
   if (body.action === "demo_pay" || body.action === "confirm_payment") {
-    const result = markPaid(stay.workflow, name, body.action === "demo_pay" ? "demo" : body.sessionId || "paid", body.action === "demo_pay" ? "Demo payment" : "Card");
+    const last4 = String(body.last4 ?? "").replace(/\D/g, "").slice(0, 4);
+    const result = markPaid(stay.workflow, name, body.action === "demo_pay" ? `demo-${last4 || "card"}` : body.sessionId || "paid", body.action === "demo_pay" ? `Card ending ${last4 || "0000"}` : "Card");
     if ("error" in result && result.error) return Response.json({ message: result.error }, { status: 400 });
     await saveStay(stay, result.workflow!, { subject: "Payment received", body: "The support team will confirm your payment. You will get a receipt by email once it is confirmed." });
     await tellSupport("Payment received — confirm to complete", `${stay.fullName} paid for accommodation in ${stay.city}. Confirm the payment to complete the request.`, stay.id);

@@ -207,15 +207,11 @@ export function supportDecision(workflow: StayWorkflow, action: string, payload:
     const option = cleanOption(payload.option);
     if (!option.name) return { error: "Add a property name." };
     if (workflow.requestDecision !== "approved") return { error: "Approve the request before sending a place to the member." };
-    const options = workflow.options.some((item) => item.id === option.id)
-      ? workflow.options.map((item) => (item.id === option.id ? option : item))
-      : [...workflow.options, option];
-    let next = { ...workflow, options };
-    if (option.published && (next.stage === "submitted" || next.stage === "searching" || next.stage === "options" || next.stage === "pending_confirmation")) {
-      next = advance(next, "options", actor, `${option.name} is ready to view.`);
-    } else if (option.published) {
-      next = { ...next, events: [...next.events, event("options", actor, `${option.name} was updated.`)] };
+    if (workflow.stage === "under_review" || workflow.stage === "payment_required" || workflow.stage === "completed" || workflow.stage === "confirmed") {
+      return { error: "Only one accommodation is open at a time. Finish this one before sending another." };
     }
+    const only = { ...option, published: true };
+    const next = advance({ ...workflow, options: [only], selectedOptionId: "" }, "options", actor, `${only.name} is ready to view.`, { declineReason: "" });
     return { workflow: next };
   }
   if (action === "remove_option") {
