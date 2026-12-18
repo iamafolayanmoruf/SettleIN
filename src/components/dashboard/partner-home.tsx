@@ -10,6 +10,7 @@ import { greeting, loadFlag, saveFlag, todayLabel } from "@/lib/dashboard/model"
 import { VerificationBanner } from "@/components/partner/verification-banner";
 import { loadPartnerApplication } from "@/lib/partner/client";
 import { loadVerificationState } from "@/lib/partner/status";
+import { DriverBalances } from "./driver-balances";
 import { DriverJobs, isRidePartner } from "./driver-jobs";
 import { AppCard, EmptyMark } from "./individual-home";
 
@@ -31,13 +32,6 @@ function ApprovedCard({ userId, reviewedAt, role }: { userId: string; reviewedAt
     </section>
   );
 }
-
-const money = [
-  ["Today's earnings", "£0.00"],
-  ["This week", "£0.00"],
-  ["This month", "£0.00"],
-  ["Available balance", "£0.00"],
-];
 
 export function PartnerHome({ account }: { account: AccountProfile }) {
   const [online, setOnline] = useState(false);
@@ -83,14 +77,9 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
 
       <section>
         <h2 className="text-xl font-semibold">Earnings</h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {money.map(([label, value]) => (
-            <li key={label} className="rounded-[1.35rem] border border-border bg-surface p-5">
-              <p className="text-sm text-muted">{label}</p>
-              <p className="mt-3 text-3xl font-semibold tracking-tight">{value}</p>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-4">
+          <DriverBalances variant="cards" />
+        </div>
       </section>
 
       <section className="rounded-[1.75rem] border border-border bg-surface p-6">
@@ -154,7 +143,7 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
       <section className="rounded-[1.75rem] border border-border bg-surface p-6">
         <h2 className="text-xl font-semibold">Payouts</h2>
         <p className="mt-2 text-3xl font-semibold">£0.00</p>
-        <p className="mt-2 text-sm text-muted">Available balance. A withdrawal opens once a payout method is saved.</p>
+        <p className="mt-2 text-sm text-muted">Available funds are paid by SettlingIN every Friday. Pending fares become available after the completed trip is confirmed.</p>
         <Link href="/dashboard/payouts" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-card px-5 text-sm font-semibold">
           Payout details
         </Link>

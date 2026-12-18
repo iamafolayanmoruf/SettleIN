@@ -56,6 +56,11 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
       { key: "dropOff", label: "Drop-off" },
       { key: "passengers", label: "Passengers" },
       { key: "luggage", label: "Luggage" },
+      { key: "driverName", label: "Driver partner" },
+      { key: "driverPhone", label: "Driver phone" },
+      { key: "driverPlate", label: "Number plate" },
+      { key: "fare", label: "Fare" },
+      { key: "earningStatus", label: "Driver funds" },
     ],
   },
   job: {

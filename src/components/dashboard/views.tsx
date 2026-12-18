@@ -10,6 +10,7 @@ import { loadDriverDocuments, uploadProfilePhoto } from "@/lib/auth/driver-files
 import { useRouter } from "next/navigation";
 import { SettlingAssistant } from "@/components/assistant/chat";
 import { DriverVerification } from "@/components/dashboard/driver-verification";
+import { DriverBalances } from "@/components/dashboard/driver-balances";
 import { DriverJobs, isRidePartner } from "@/components/dashboard/driver-jobs";
 import { VerificationBanner } from "@/components/partner/verification-banner";
 import { loadAccountNotices, markAccountNoticesRead, type AccountNotice } from "@/lib/partner/notices";
@@ -250,15 +251,8 @@ export function RequestsView({ account }: { account: AccountProfile }) {
 
 export function EarningsView() {
   return (
-    <PageTitle title="Earnings" lead="A clear view of what has been paid, and what is still on the way.">
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {["Today's earnings", "This week", "This month", "Available balance"].map((label) => (
-          <li key={label} className="rounded-[1.35rem] border border-border bg-surface p-5">
-            <p className="text-sm text-muted">{label}</p>
-            <p className="mt-2 text-3xl font-semibold">£0.00</p>
-          </li>
-        ))}
-      </ul>
+    <PageTitle title="Earnings" lead="Pending fares stay on hold until they are confirmed. Available funds are paid every Friday.">
+      <DriverBalances variant="earnings" />
     </PageTitle>
   );
 }
@@ -300,19 +294,9 @@ export function VerificationView({ account }: { account: AccountProfile }) {
 
 export function PayoutsView() {
   return (
-    <PageTitle title="Payouts" lead="Balance, withdrawals, and where the money is sent.">
-      <div className="rounded-[1.75rem] border border-border bg-surface p-6">
-        <p className="text-sm text-muted">Available balance</p>
-        <p className="mt-2 text-4xl font-semibold">£0.00</p>
-        <button type="button" disabled className="mt-4 min-h-11 rounded-full bg-card px-5 text-sm font-semibold opacity-60">
-          Withdraw
-        </button>
-        <h2 className="mt-8 font-semibold">Transaction history</h2>
-        <p className="mt-2 text-sm text-muted">No payouts yet.</p>
-        <h2 className="mt-6 font-semibold">Bank details</h2>
-        <p className="mt-2 text-sm leading-6 text-muted">Add the account that should receive payouts. Nothing is stored until you save it in the app.</p>
-      </div>
-      <AppCard audience="Withdrawal alerts and job navigation are clearer in the app." />
+    <PageTitle title="Payouts" lead="SettlingIN sends available funds every Friday. A fare stays pending until the Support Team confirms the completed trip.">
+      <DriverBalances variant="payouts" />
+      <AppCard audience="Payout alerts and job navigation are clearer in the app." />
     </PageTitle>
   );
 }

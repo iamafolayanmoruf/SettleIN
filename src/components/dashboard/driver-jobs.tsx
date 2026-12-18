@@ -42,23 +42,23 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
     return () => window.clearInterval(timer);
   }, []);
 
-  async function accept(id: string) {
+  async function accept(id: string, action = "accept") {
     setPending(id);
     setMessage("");
     const response = await fetch("/api/partner/jobs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
+      body: JSON.stringify({ id, action }),
     });
     const body = (await response.json().catch(() => null)) as { message?: string } | null;
     setPending("");
     if (!response.ok) {
-      setMessage(body?.message || "Another driver accepted this request.");
+      setMessage(body?.message || (action === "deliver" ? "That trip could not be marked as delivered." : "Another driver accepted this request."));
       await load();
       return;
     }
-    setJobs((current) => current.map((job) => (job.id === id ? { ...job, mine: true } : job)));
-    setMessage("You accepted the request. It has left every other driver's list, and the member has been notified.");
+    setJobs((current) => current.map((job) => (job.id === id ? { ...job, mine: true, status: action === "deliver" ? "completed" : job.status } : job)));
+    setMessage(action === "deliver" ? "Trip delivered. The fare is pending until the Support Team confirms it." : "You accepted the request. It has left every other driver's list, and the member has been notified.");
     await load();
   }
 
@@ -95,6 +95,9 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
               <h3 className="mt-1 font-semibold">{job.passenger || "Member"}</h3>
               <p className="text-sm text-muted">{job.summary}</p>
               {job.phone ? <a href={`tel:${job.phone}`} className="mt-2 inline-flex text-sm font-semibold text-primary">Call {job.phone}</a> : null}
+              {job.status === "completed" ? <p className="mt-3 text-sm font-semibold">Delivered. The fare is pending until it is confirmed.</p> : (
+                <button type="button" disabled={pending === job.id} onClick={() => void accept(job.id, "deliver")} className="mt-4 min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Saving…" : "Mark as delivered"}</button>
+              )}
             </div>
             <RideChat jobId={job.id} />
           </article>

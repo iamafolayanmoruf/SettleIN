@@ -13,14 +13,24 @@ function when(value: string) {
 }
 
 function labelFor(status: string) {
+  if (status === "driver_assigned") return "Driver accepted";
+  if (status === "pending_driver") return "Finding a driver";
+  if (status === "completed" || status === "closed") return "Delivered";
   if (status === "in_progress") return "In progress";
   if (status === "replied") return "Replied";
   return "Submitted";
 }
 
+function fundsLabel(status: string) {
+  if (status === "available") return "Active";
+  if (status === "paid") return "Paid";
+  if (status === "pending") return "Pending";
+  return "Not delivered";
+}
+
 export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestCategory; initial?: ServiceRequest[]; hint?: string }) {
   const category = categoryCatalog[kind];
-  const [requests, setRequests] = useState<ServiceRequest[]>(initial.filter((item) => item.kind === kind && requestIsOpen(item.status)));
+  const [requests, setRequests] = useState<ServiceRequest[]>(initial.filter((item) => item.kind === kind && (kind === "pickup" ? item.status !== "cancelled" : requestIsOpen(item.status))));
   const [selected, setSelected] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
@@ -37,7 +47,7 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
       setMessage(body.message || "Requests could not be loaded.");
       return;
     }
-    setRequests((body.requests ?? []).filter((item) => item.kind === kind && requestIsOpen(item.status)));
+    setRequests((body.requests ?? []).filter((item) => item.kind === kind && (kind === "pickup" ? item.status !== "cancelled" : requestIsOpen(item.status))));
   }, [kind]);
 
   useEffect(() => {
@@ -80,9 +90,12 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
         <div>
           <p className="text-[10px] font-bold tracking-[0.14em] text-muted">SUPPORT TEAM</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-[-0.04em]">{category.deskTitle}</h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-muted">Only {category.label.toLowerCase()} requests arrive in this desk.</p>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted">{kind === "pickup" ? "Each airport pickup shows the member who booked it and the driver partner who accepted it. Confirm a delivered fare to make it available. Available funds are paid every Friday." : `Only ${category.label.toLowerCase()} requests arrive in this desk.`}</p>
         </div>
-        <span className={`grid h-12 w-12 place-items-center rounded-2xl ${category.tint}`}><img src={category.icon} alt="" width={22} height={22} /></span>
+        <div className="flex items-center gap-3">
+          {kind === "pickup" ? <button type="button" className="h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => void payFriday(setMessage, load)}>Send Friday payouts</button> : null}
+          <span className={`grid h-12 w-12 place-items-center rounded-2xl ${category.tint}`}><img src={category.icon} alt="" width={22} height={22} /></span>
+        </div>
       </header>
       <ul className="grid gap-3 sm:grid-cols-3">
         {[
@@ -118,6 +131,7 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
                       <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-primary">{labelFor(item.status)}</span>
                     </span>
                     <span className="mt-1 block truncate text-xs text-muted">{headline}</span>
+                    {kind === "pickup" ? <span className="mt-1 block truncate text-xs font-semibold">Driver: {item.details.driverName || "Waiting for a driver"}</span> : null}
                     <span className="mt-2 block text-[11px] text-muted">{when(item.createdAt)}</span>
                   </button>
                 </li>
@@ -141,6 +155,23 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
               <div className="p-5">
                 {tab === "details" ? (
                   <div className="grid gap-4">
+                    {kind === "pickup" ? (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="rounded-xl bg-card px-3 py-2">
+                          <p className="text-[10px] font-bold tracking-wide text-muted">MEMBER</p>
+                          <p className="mt-1 text-sm font-semibold">{current.fullName || "Member"}</p>
+                          <p className="text-xs text-muted">{current.email || "No email"}</p>
+                        </div>
+                        <div className="rounded-xl bg-card px-3 py-2">
+                          <p className="text-[10px] font-bold tracking-wide text-muted">DRIVER PARTNER</p>
+                          <p className="mt-1 text-sm font-semibold">{current.details.driverName || "Waiting for a driver"}</p>
+                          <p className="text-xs text-muted">{[current.details.driverPlate, fundsLabel(current.details.earningStatus || "")].filter(Boolean).join(" · ")}</p>
+                        </div>
+                      </div>
+                    ) : null}
+                    {kind === "pickup" && current.details.earningStatus === "pending" ? (
+                      <button type="button" className="h-11 w-fit rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => void act("confirm_funds")}>Confirm funds</button>
+                    ) : null}
                     <dl className="grid gap-3 sm:grid-cols-2">
                       {category.fields.map((field) => (
                         <div key={field.key} className="rounded-xl bg-card px-3 py-2">
@@ -195,6 +226,17 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
       ) : null}
     </div>
   );
+}
+
+async function payFriday(setMessage: (value: string) => void, load: () => Promise<void>) {
+  const response = await fetch("/api/admin/requests", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "pay_friday" }),
+  });
+  const body = (await response.json().catch(() => null)) as { message?: string } | null;
+  setMessage(body?.message || (response.ok ? "Friday payouts sent." : "Friday payouts could not be sent."));
+  if (response.ok) await load();
 }
 
 async function sendReply(id: string, text: string, setMessage: (value: string) => void, load: () => Promise<void>) {

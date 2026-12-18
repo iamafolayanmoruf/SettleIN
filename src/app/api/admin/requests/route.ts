@@ -24,6 +24,12 @@ export async function POST(request: Request) {
   if (!supabase) return Response.json({ message: "The admin session has expired." }, { status: 401 });
   await supabase.auth.getUser();
   const body = (await request.json().catch(() => null)) as { id?: string; reply?: string; action?: string; summary?: string; assignee?: string; status?: string } | null;
+  if (body?.action === "pay_friday") {
+    const paid = await supabase.rpc("pay_friday_driver_earnings");
+    if (paid.error) return Response.json({ message: paid.error.message }, { status: 400 });
+    const count = paid.data && typeof paid.data === "object" && "paid" in paid.data ? Number(paid.data.paid) : 0;
+    return Response.json({ ok: true, message: count ? `Sent ${count} Friday payout${count === 1 ? "" : "s"}.` : "No available funds were due this Friday." });
+  }
   const id = body?.id?.trim() ?? "";
   const reply = body?.reply?.trim().slice(0, 2000) ?? "";
   if (!id) return Response.json({ message: "Choose a request." }, { status: 400 });
@@ -32,6 +38,11 @@ export async function POST(request: Request) {
   const { data: auth } = await supabase.auth.getUser();
   const profile = auth.user ? await supabase.from("profiles").select("first_name, last_name").eq("id", auth.user.id).maybeSingle() : { data: null };
   const adminName = [profile.data?.first_name, profile.data?.last_name].filter(Boolean).join(" ") || gate.access.email || "SettlingIN";
+  if (body?.action === "confirm_funds") {
+    const confirmed = await supabase.rpc("confirm_driver_earning", { booking_id: id });
+    if (confirmed.error) return Response.json({ message: confirmed.error.message }, { status: 400 });
+    return Response.json({ ok: true, message: "Funds are now active on the driver partner dashboard. SettlingIN pays them on Friday." });
+  }
   if (body?.action === "close" || body?.action === "complete") {
     const completed = await supabase.rpc("complete_service_request", {
       request_id: id,
