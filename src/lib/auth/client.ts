@@ -290,6 +290,33 @@ export async function updateAccount(patch: Partial<Pick<AccountProfile, "firstNa
   return { ok: true };
 }
 
+export async function becomePartner(role: string, category: string): Promise<AuthResult> {
+  const supabase = getSupabase();
+  if (!supabase || !isSupabaseConfigured()) return { ok: false, message: missing };
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
+  if (!user) return { ok: false, message: "Sign in again to join as a partner." };
+  const { error } = await supabase.from("profiles").update({
+    account_type: "partner",
+    partner_role: role,
+    verification_status: "approved",
+    onboarding_complete: true,
+  }).eq("id", user.id);
+  if (error) return { ok: false, message: error.message };
+  const application = await supabase.from("partner_applications").upsert({
+    user_id: user.id,
+    category,
+    status: "approved",
+    payload: { category },
+    submitted_at: new Date().toISOString(),
+  });
+  if (application.error) return { ok: false, message: application.error.message };
+  const updated = await supabase.auth.updateUser({ data: { account_type: "partner", partner_role: role } });
+  if (updated.error) return { ok: false, message: updated.error.message };
+  await supabase.auth.refreshSession();
+  return { ok: true };
+}
+
 export async function markOnboardingComplete(): Promise<AuthResult> {
   const supabase = getSupabase();
   if (!supabase) return { ok: true };

@@ -8,7 +8,7 @@ import type { AccountProfile } from "@/lib/auth/types";
 import { individualTasks, loadChecklist, saveChecklist, syncBookings, type ChecklistItem, type DashBooking } from "@/lib/dashboard/model";
 import { starterPrompts } from "@/lib/assistant/types";
 import { readThreads, type StoredThread } from "@/lib/assistant/store";
-import { currentAccount } from "@/lib/auth/client";
+import { becomePartner, currentAccount } from "@/lib/auth/client";
 import { loadAccountNotices, type AccountNotice } from "@/lib/partner/notices";
 import { requestKindLabel, type ServiceRequest } from "@/lib/requests/shared";
 
@@ -39,7 +39,14 @@ const guides = [
   { href: "/knowledge/community", title: "Community", body: "Connect and feel at home", tint: "bg-[#fff3e5]", icon: "/dashboard/icons/2666d76969272fde.svg" },
 ];
 
-const partnerOffers = ["Drivers", "Recruitment agencies", "Estate agents", "Personal assistants", "Driving instructors", "Moving companies"];
+const partnerOffers = [
+  { id: "airport_driver", label: "Drivers" },
+  { id: "recruitment", label: "Recruitment agencies" },
+  { id: "accommodation", label: "Estate agents" },
+  { id: "personal_assistant", label: "Personal assistants" },
+  { id: "driving_instructor", label: "Driving instructors" },
+  { id: "other", label: "Moving companies" },
+];
 
 const communities = [
   { href: "/knowledge/community", label: "Local Communities" },
@@ -57,6 +64,9 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
   const [threads, setThreads] = useState<StoredThread[]>([]);
   const [question, setQuestion] = useState("");
+  const [partnerRole, setPartnerRole] = useState("");
+  const [joining, setJoining] = useState(false);
+  const [joinMessage, setJoinMessage] = useState("");
 
   useEffect(() => {
     const done = ["profile", profile.emailVerified ? "email" : ""].filter(Boolean);
@@ -266,11 +276,40 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
               <span><span className="block text-[15px] font-bold">Become a Settling Partner</span><span className="block text-[11px] text-[#6d7f96]">Offer a service and help newcomers settle in the UK.</span></span>
             </div>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-              {partnerOffers.map((label) => (
-                <li key={label} className="flex h-[45px] items-center gap-2 rounded-[9px] border border-[#edf1f6] bg-[#fafbfd] px-3 text-[11px] font-medium">{label}</li>
-              ))}
+              {partnerOffers.map((offer) => {
+                const selected = partnerRole === offer.id;
+                return (
+                  <li key={offer.id}>
+                    <button type="button" aria-pressed={selected} onClick={() => { setPartnerRole(offer.id); setJoinMessage(""); }} className={`flex h-[45px] w-full items-center rounded-[9px] border px-3 text-left text-[11px] font-medium ${selected ? "border-[#2463eb] bg-[#eaf2ff] text-[#1746b0]" : "border-[#edf1f6] bg-[#fafbfd]"}`}>{offer.label}</button>
+                  </li>
+                );
+              })}
             </ul>
-            <Link href="/partner/join" className="mt-4 inline-flex h-10 items-center rounded-full bg-[#2463eb] px-4 text-xs font-semibold text-white">Join the partner network</Link>
+            <button
+              type="button"
+              disabled={joining}
+              onClick={() => {
+                const offer = partnerOffers.find((item) => item.id === partnerRole);
+                if (!offer) {
+                  setJoinMessage("Choose the service you want to offer.");
+                  return;
+                }
+                setJoining(true);
+                setJoinMessage("");
+                void becomePartner(offer.label, offer.id).then((result) => {
+                  if (!result.ok) {
+                    setJoining(false);
+                    setJoinMessage(result.message);
+                    return;
+                  }
+                  window.location.assign("/dashboard");
+                });
+              }}
+              className="mt-4 inline-flex h-10 items-center rounded-full bg-[#2463eb] px-4 text-xs font-semibold text-white disabled:opacity-70"
+            >
+              {joining ? "Opening your partner dashboard…" : "Join the partner network"}
+            </button>
+            {joinMessage ? <p className="mt-2 text-[11px] text-[#b42318]">{joinMessage}</p> : null}
           </div>
           <div className="rounded-2xl border border-[#e6ecf3] bg-white p-4">
             <div className="flex items-center gap-3">
