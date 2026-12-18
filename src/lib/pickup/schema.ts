@@ -45,7 +45,8 @@ export function prepareBookingDraft(input: unknown) {
     if (Number.isFinite(value)) draft[key] = value;
   }
   if (typeof draft.departureCountry === "string") {
-    const exact = departureCountries.find((name) => name.toLowerCase() === draft.departureCountry.trim().toLowerCase());
+    const country = draft.departureCountry.trim().toLowerCase();
+    const exact = departureCountries.find((name) => name.toLowerCase() === country);
     if (exact) draft.departureCountry = exact;
   }
   if (typeof draft.flightNumber === "string") draft.flightNumber = draft.flightNumber.trim().slice(0, 12);
@@ -59,7 +60,8 @@ export function prepareBookingDraft(input: unknown) {
   if (draft.passenger && typeof draft.passenger === "object") {
     const passenger = { ...(draft.passenger as Record<string, unknown>) };
     for (const key of ["firstName", "lastName", "email", "phone"] as const) {
-      if (typeof passenger[key] === "string") passenger[key] = passenger[key].trim();
+      const value = passenger[key];
+      if (typeof value === "string") passenger[key] = value.trim();
     }
     draft.passenger = passenger;
   }
