@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { bookingInputSchema } from "@/lib/pickup/schema";
+import { bookingInputSchema, bookingProblem, prepareBookingDraft } from "@/lib/pickup/schema";
 import { markPaid } from "@/lib/pickup/payments";
 import { buildBooking } from "@/lib/pickup/service";
 import { getBooking, getHold, saveHold } from "@/lib/pickup/store";
@@ -11,8 +11,8 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => null)) as { bookingId?: string; draft?: unknown; method?: string } | null;
     let booking = body?.bookingId ? (await getBooking(body.bookingId)) ?? (await getHold(body.bookingId)) : null;
     if (!booking && body?.draft) {
-      const parsed = bookingInputSchema.safeParse(body.draft);
-      if (!parsed.success) return Response.json({ message: "Some booking details still need a look." }, { status: 400 });
+      const parsed = bookingInputSchema.safeParse(prepareBookingDraft(body.draft));
+      if (!parsed.success) return Response.json({ message: bookingProblem(parsed.error) }, { status: 400 });
       const built = await buildBooking(parsed.data, randomUUID());
       if (!built.ok) return Response.json({ message: built.message }, { status: 422 });
       booking = built.booking;

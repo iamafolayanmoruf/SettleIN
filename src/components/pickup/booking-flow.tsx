@@ -259,7 +259,7 @@ export function BookingFlow() {
             <Field label="Airline" value={airline} onChange={setAirline} />
             <Field label="Flight number" value={flightNumber} onChange={(value) => setFlightNumber(value.toUpperCase())} />
             <Field label="Arrival date" type="date" value={arrivalDate} onChange={setArrivalDate} />
-            <Field label="Arrival time" type="time" value={arrivalTime} onChange={setArrivalTime} />
+            <Field label="Arrival time" type="time" value={arrivalTime} onChange={(value) => setArrivalTime(value.slice(0, 5))} />
           </div>
         </section>
 

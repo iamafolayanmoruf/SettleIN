@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isDepartureCountry } from "./countries";
+import { departureCountries, isDepartureCountry } from "./countries";
 
 export const quoteInputSchema = z.object({
   airportId: z.string().min(1),
@@ -32,3 +32,63 @@ export const bookingInputSchema = quoteInputSchema.extend({
 
 export type QuoteInput = z.infer<typeof quoteInputSchema>;
 export type BookingInput = z.infer<typeof bookingInputSchema>;
+
+export function prepareBookingDraft(input: unknown) {
+  if (!input || typeof input !== "object") return input;
+  const draft = { ...(input as Record<string, unknown>) };
+  if (typeof draft.arrivalTime === "string") {
+    const match = draft.arrivalTime.match(/^(\d{2}:\d{2})/);
+    if (match) draft.arrivalTime = match[1];
+  }
+  for (const key of ["passengers", "largeBags", "cabinBags"] as const) {
+    const value = Number(draft[key]);
+    if (Number.isFinite(value)) draft[key] = value;
+  }
+  if (typeof draft.departureCountry === "string") {
+    const exact = departureCountries.find((name) => name.toLowerCase() === draft.departureCountry.trim().toLowerCase());
+    if (exact) draft.departureCountry = exact;
+  }
+  if (typeof draft.flightNumber === "string") draft.flightNumber = draft.flightNumber.trim().slice(0, 12);
+  if (typeof draft.airline === "string") draft.airline = draft.airline.trim().slice(0, 60);
+  if (typeof draft.notes === "string") draft.notes = draft.notes.trim().slice(0, 500);
+  if (typeof draft.promoCode === "string") draft.promoCode = draft.promoCode.trim().slice(0, 32);
+  if (typeof draft.airportOther !== "string") draft.airportOther = "";
+  if (!Array.isArray(draft.addonIds)) draft.addonIds = [];
+  draft.childSeat = Boolean(draft.childSeat);
+  draft.assistance = Boolean(draft.assistance);
+  if (draft.passenger && typeof draft.passenger === "object") {
+    const passenger = { ...(draft.passenger as Record<string, unknown>) };
+    for (const key of ["firstName", "lastName", "email", "phone"] as const) {
+      if (typeof passenger[key] === "string") passenger[key] = passenger[key].trim();
+    }
+    draft.passenger = passenger;
+  }
+  return draft;
+}
+
+const fieldLabels: Record<string, string> = {
+  arrivalTime: "Arrival time",
+  arrivalDate: "Arrival date",
+  departureCountry: "Country of departure",
+  flightNumber: "Flight number",
+  destinationId: "Destination",
+  passengers: "Passengers",
+  "passenger.phone": "Phone number",
+  "passenger.email": "Email address",
+  "passenger.firstName": "First name",
+  "passenger.lastName": "Last name",
+};
+
+export function bookingProblem(error: z.ZodError) {
+  const issue = error.issues[0];
+  if (!issue) return "Some booking details still need a look.";
+  const path = issue.path.join(".");
+  const label = fieldLabels[path] || "A booking detail";
+  if (path === "arrivalTime") return "Set the arrival time again, using hours and minutes.";
+  if (path === "arrivalDate") return "Choose the arrival date.";
+  if (path === "departureCountry") return "Choose the country you are flying from from the list.";
+  if (path === "destinationId") return "Choose the destination again.";
+  if (path === "passenger.phone") return "Enter a phone number with at least 8 characters.";
+  if (path === "passenger.email") return "Enter a valid email address.";
+  return `${label} needs another look.`;
+}
