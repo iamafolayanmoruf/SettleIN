@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { rememberBooking, toDashBooking } from "@/lib/dashboard/model";
-import { formatPence } from "@/lib/pickup/money";
+import { formatMinutes, formatPence } from "@/lib/pickup/money";
 import type { PickupBooking } from "@/lib/pickup/types";
 import { MapPreview } from "./map-preview";
 
@@ -51,7 +51,7 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
       <header>
         <motion.p className="text-sm font-semibold text-primary" initial={reduce ? false : { scale: 0.8 }} animate={{ scale: 1 }}>Payment successful</motion.p>
         <h1 className="mt-2 text-4xl font-extrabold tracking-[-0.04em]">Your pickup is booked.</h1>
-        <p className="mt-3 text-muted">A confirmation has been prepared for {booking.passenger.email}.</p>
+        <p className="mt-3 text-muted">This was a demo payment, so no card was charged. The booking details are below.</p>
       </header>
       <MapPreview
         path={booking.quote.path}
@@ -62,17 +62,29 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
         loading={false}
       />
       <section className="rounded-[1.5rem] border border-border bg-surface p-6">
-        <dl className="grid gap-3 text-sm">
+        <h2 className="text-lg font-semibold">Booking details</h2>
+        <dl className="mt-4 grid gap-3 text-sm">
           <Item label="Booking reference" value={booking.reference} />
-          <Item label="Payment reference" value={booking.paymentReference} />
+          <Item label="Payment status" value="Payment successful" />
+          <Item label="Payment method" value={booking.paymentMethod || "Demo Card"} />
           <Item label="Amount paid" value={formatPence(booking.totalPence)} />
-          <Item label="Payment status" value="Paid" />
-          <Item label="Date and time" value={paidAt} />
-          <Item label="Driver assignment" value={booking.driver ? "Driver assigned" : "Pending"} />
-          <Item label="Estimated assignment" value={booking.driver ? booking.driver.name : "Usually within 2 hours"} />
+          <Item label="Payment reference" value={booking.paymentReference} />
+          <Item label="Paid at" value={paidAt} />
+          <Item label="Passenger" value={`${booking.passenger.firstName} ${booking.passenger.lastName}`} />
+          <Item label="Email" value={booking.passenger.email} />
+          <Item label="Phone" value={booking.passenger.phone} />
           <Item label="Country of departure" value={booking.flight.departureCountry} />
           <Item label="Airport" value={booking.flight.airportLabel} />
-          <Item label="Destination" value={booking.destination.label} />
+          <Item label="Airline" value={booking.flight.airline || "Not provided yet"} />
+          <Item label="Flight number" value={booking.flight.flightNumber || "Not provided yet"} />
+          <Item label="Arrival" value={`${booking.flight.arrivalDate} ${booking.flight.arrivalTime}`} />
+          <Item label="Passengers" value={String(booking.flight.passengers)} />
+          <Item label="Luggage" value={`${booking.flight.largeBags} large · ${booking.flight.cabinBags} cabin`} />
+          <Item label="Destination" value={booking.destination.address || booking.destination.label} />
+          <Item label="Vehicle" value={booking.vehicleName} />
+          <Item label="Distance" value={`${booking.quote.miles.toFixed(1)} miles`} />
+          <Item label="Driver time" value={formatMinutes(booking.quote.minutes)} />
+          <Item label="Driver" value={booking.driver ? booking.driver.name : "Pending assignment"} />
         </dl>
       </section>
       <div className="flex flex-wrap gap-3">

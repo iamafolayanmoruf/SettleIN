@@ -2,7 +2,6 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
-import { Lock, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -12,6 +11,12 @@ import type { PickupBooking } from "@/lib/pickup/types";
 import { Button } from "@/components/ui/button";
 
 const methods = ["Card", "Apple Pay", "Google Pay"] as const;
+
+function formatExpiry(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 4);
+  if (digits.length < 3) return digits;
+  return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+}
 
 function draftInput(draft: PickupDraft | null) {
   if (!draft) return null;
@@ -44,6 +49,10 @@ export function PayView({ bookingId }: { bookingId?: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [method, setMethod] = useState<(typeof methods)[number]>("Card");
+  const [cardName, setCardName] = useState("");
+  const [cardNumber, setCardNumber] = useState("");
+  const [expiry, setExpiry] = useState("");
+  const [cvc, setCvc] = useState("");
 
   useEffect(() => {
     if (bookingId) return;
@@ -54,15 +63,6 @@ export function PayView({ bookingId }: { bookingId?: string }) {
     }
     setDraft(saved);
   }, [bookingId, router]);
-
-  const stripeQuery = useQuery({
-    queryKey: ["pickup-payments-ready"],
-    queryFn: async () => {
-      const response = await fetch("/api/pickup/payments/status");
-      const body = (await response.json().catch(() => null)) as { stripe?: boolean } | null;
-      return Boolean(body?.stripe);
-    },
-  });
 
   const bookingQuery = useQuery({
     queryKey: ["pickup-booking", bookingId],
@@ -76,6 +76,12 @@ export function PayView({ bookingId }: { bookingId?: string }) {
   });
 
   async function pay() {
+    if (method === "Card") {
+      if (cardName.trim().length < 2) return setMessage("Enter the name on the card.");
+      if (cardNumber.replace(/\D/g, "").length < 16) return setMessage("Enter a 16-digit card number. Any number works for this demo.");
+      if (!/^\d{2}\/\d{2}$/.test(expiry)) return setMessage("Enter the expiry as MM/YY.");
+      if (cvc.replace(/\D/g, "").length < 3) return setMessage("Enter the 3-digit security code.");
+    }
     setPending(method);
     setMessage(null);
     const controller = new AbortController();
@@ -91,11 +97,6 @@ export function PayView({ bookingId }: { bookingId?: string }) {
       const session = await checkout.json().catch(() => ({ message: "Payment did not respond. Try again." }));
       if (!checkout.ok) {
         setMessage(session.message || "Payment could not start.");
-        return;
-      }
-      if (session.mode === "stripe" && session.url) {
-        setMessage("Opening the secure Stripe page…");
-        window.location.assign(session.url);
         return;
       }
       const paidId = session.booking?.id || session.holdId || bookingId;
@@ -149,25 +150,29 @@ export function PayView({ bookingId }: { bookingId?: string }) {
             </button>
           ))}
         </div>
-        <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
-          {["Visa", "Mastercard", "Amex", "Maestro"].map((brand) => (
-            <span key={brand} className="rounded-full bg-card px-3 py-1">{brand}</span>
-          ))}
-        </div>
+        {method === "Card" ? (
+          <div className="mt-4 grid gap-3">
+            <label className="text-sm font-semibold">Name on card
+              <input value={cardName} onChange={(event) => setCardName(event.target.value)} autoComplete="cc-name" className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 font-normal" />
+            </label>
+            <label className="text-sm font-semibold">Card number
+              <input value={cardNumber} inputMode="numeric" autoComplete="cc-number" placeholder="4242 4242 4242 4242" onChange={(event) => setCardNumber(event.target.value.replace(/[^\d ]/g, "").slice(0, 19))} className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 font-normal tracking-wider" />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-sm font-semibold">Expiry
+                <input value={expiry} inputMode="numeric" autoComplete="cc-exp" placeholder="MM/YY" onChange={(event) => setExpiry(formatExpiry(event.target.value))} className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 font-normal" />
+              </label>
+              <label className="text-sm font-semibold">CVC
+                <input value={cvc} inputMode="numeric" autoComplete="cc-csc" placeholder="123" onChange={(event) => setCvc(event.target.value.replace(/\D/g, "").slice(0, 3))} className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 font-normal" />
+              </label>
+            </div>
+          </div>
+        ) : null}
         <Button type="button" className="mt-5 w-full" disabled={pending !== null} onClick={() => void pay()}>
           {pending ? "Working…" : `Pay ${formatPence(total)} with ${method}`}
         </Button>
         {message ? <p className="mt-3 text-sm text-danger" role="alert">{message}</p> : null}
-        <ul className="mt-6 flex flex-wrap gap-4 text-xs font-semibold text-muted">
-          <li className="inline-flex items-center gap-1"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> Secure payment</li>
-          <li className="inline-flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> SSL encrypted</li>
-          <li>Powered by Stripe</li>
-        </ul>
-        <p className="mt-3 text-xs leading-5 text-muted">
-          {stripeQuery.data
-            ? "Pay opens Stripe Checkout. Card is always available there. Apple Pay and Google Pay appear when this device supports them."
-            : "Stripe is not connected on this site yet, so Pay confirms the booking without charging a card."}
-        </p>
+        <p className="mt-3 text-xs leading-5 text-muted">Demo payment. No card is charged. Any 16-digit number is accepted.</p>
       </section>
     </motion.div>
   );
