@@ -10,7 +10,7 @@ const field = "min-h-11 w-full rounded-xl border border-border bg-background px-
 const statuses: PickupBooking["status"][] = ["pending_driver", "driver_assigned", "en_route", "picked_up", "completed", "cancelled"];
 const labels: Record<string, string> = {
   awaiting_payment: "Awaiting payment",
-  pending_driver: "Pending Driver Assignment",
+  pending_driver: "Finding a driver",
   driver_assigned: "Driver Assigned",
   en_route: "Driver En Route",
   picked_up: "Passenger Picked Up",

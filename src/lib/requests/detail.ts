@@ -134,7 +134,8 @@ export function buildRequestDetail(input: {
     actions: actionsFor(kind, status, request),
     editHref: continueHref(serviceKind(kind)),
   };
-  return detail;
+  const accepted = Boolean(contact?.name || input.pickup?.driver?.name);
+  return presentRide(detail, accepted);
 }
 
 function fromPickup(booking: PickupBooking): RequestDetail {
@@ -158,6 +159,37 @@ function fromPickup(booking: PickupBooking): RequestDetail {
     messages: [],
   };
   return buildRequestDetail({ request, pickup: booking }) as RequestDetail;
+}
+
+function presentRide(detail: RequestDetail, accepted: boolean): RequestDetail {
+  if (detail.kind !== "pickup" && detail.kind !== "driving") return detail;
+  if (detail.status === "cancelled" || detail.status === "completed" || detail.status === "rejected") return detail;
+  if (!accepted) {
+    return {
+      ...detail,
+      status: "submitted",
+      statusLabel: "Finding a driver",
+      bannerTitle: "Finding a driver",
+      bannerBody: "This request is already with every driver partner. The first driver to accept it takes the ride.",
+      nextStep: "Stay on this page. Their photo, name, car colour, number plate, and phone number show up as soon as a driver accepts.",
+      timeline: [
+        { title: "Ride requested", at: detail.createdAt, actor: "You", body: "Your request went straight to driver partners.", state: "done" },
+        { title: "Waiting for the first driver", at: "", actor: "Driver partners", body: "The first driver to accept takes this ride. It then leaves every other driver's list.", state: "current" },
+      ],
+    };
+  }
+  return {
+    ...detail,
+    status: "confirmed",
+    statusLabel: "Driver accepted",
+    bannerTitle: "Driver accepted",
+    bannerBody: detail.contact?.name ? `${detail.contact.name} accepted your request. You can call or chat with them here.` : "A driver accepted your request. You can call or chat with them here.",
+    nextStep: "Use the phone number to call, or send a message in the chat.",
+    timeline: [
+      { title: "Ride requested", at: detail.createdAt, actor: "You", body: "Your request went straight to driver partners.", state: "done" },
+      { title: "Driver accepted", at: detail.updatedAt, actor: detail.contact?.name || "Driver", body: "This ride is no longer offered to other drivers.", state: "done" },
+    ],
+  };
 }
 
 function resolveKind(request: ServiceRequest): DetailKind {

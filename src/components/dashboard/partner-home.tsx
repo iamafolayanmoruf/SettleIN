@@ -10,6 +10,7 @@ import { greeting, loadFlag, saveFlag, todayLabel } from "@/lib/dashboard/model"
 import { VerificationBanner } from "@/components/partner/verification-banner";
 import { loadPartnerApplication } from "@/lib/partner/client";
 import { loadVerificationState } from "@/lib/partner/status";
+import { DriverJobs, isRidePartner } from "./driver-jobs";
 import { AppCard, EmptyMark } from "./individual-home";
 
 function ApprovedCard({ userId, reviewedAt, role }: { userId: string; reviewedAt: string; role: string }) {
@@ -94,16 +95,22 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
 
       <section className="rounded-[1.75rem] border border-border bg-surface p-6">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold">Booking requests</h2>
+          <h2 className="text-xl font-semibold">Ride requests</h2>
           <Link href="/dashboard/requests" className="text-sm font-semibold text-primary">
             View all
           </Link>
         </div>
-        <div className="mt-6 rounded-[1.35rem] bg-card px-5 py-8 text-center">
-          <EmptyMark />
-          <p className="mt-3 font-semibold">{status !== "approved" ? "Requests locked" : online ? "No requests yet" : "You are offline"}</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted">{status !== "approved" ? "Customer requests stay off until verification is complete." : online ? "New jobs from newcomers will appear here. You can accept or decline each one." : "Only partners who are online receive new requests."}</p>
-        </div>
+        {isRidePartner({ ...account, verificationStatus: status }) ? (
+          <div className="mt-6">
+            <DriverJobs embedded />
+          </div>
+        ) : (
+          <div className="mt-6 rounded-[1.35rem] bg-card px-5 py-8 text-center">
+            <EmptyMark />
+            <p className="mt-3 font-semibold">{status !== "approved" ? "Requests locked" : "No ride requests for this partner type"}</p>
+            <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted">{status !== "approved" ? "Customer requests stay off until verification is complete." : "Airport pickups and driving requests are offered to driver partners."}</p>
+          </div>
+        )}
       </section>
 
       <section className="rounded-[1.75rem] border border-border bg-surface p-6">
@@ -156,7 +163,7 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
       <section className="rounded-[1.75rem] bg-card p-6">
         <h2 className="text-xl font-semibold">Notifications</h2>
         <ul className="mt-4 grid gap-2 text-sm leading-6 text-muted">
-          <li>New booking alerts appear when you are online.</li>
+          <li>Ride requests reach every driver at the same time. The first acceptance takes the ride.</li>
           <li>Payment received will show after a completed job.</li>
           <li>Verification updates and reviews will collect here.</li>
         </ul>

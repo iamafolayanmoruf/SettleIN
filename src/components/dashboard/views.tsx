@@ -10,7 +10,7 @@ import { loadDriverDocuments, uploadProfilePhoto } from "@/lib/auth/driver-files
 import { useRouter } from "next/navigation";
 import { SettlingAssistant } from "@/components/assistant/chat";
 import { DriverVerification } from "@/components/dashboard/driver-verification";
-import { DriverJobs } from "@/components/dashboard/driver-jobs";
+import { DriverJobs, isRidePartner } from "@/components/dashboard/driver-jobs";
 import { VerificationBanner } from "@/components/partner/verification-banner";
 import { loadAccountNotices, markAccountNoticesRead, type AccountNotice } from "@/lib/partner/notices";
 import { individualTasks, loadBookings, loadChecklist, loadNotices, percent, saveChecklist, saveNotices, setBookingStatus, syncBookings, type ChecklistItem, type Notice } from "@/lib/dashboard/model";
@@ -40,7 +40,7 @@ export function BookingsView({ account }: { account: AccountProfile }) {
       <div className="flex flex-col gap-3 sm:flex-row">
         <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} aria-label="Search bookings" placeholder="Search service or date" className="min-h-12 flex-1 rounded-2xl border border-border bg-surface px-4" />
         <select value={status} aria-label="Filter by status" onChange={(event) => { setStatus(event.target.value); setPage(0); }} className="min-h-12 rounded-2xl border border-border bg-surface px-4">
-          {["All", "Pending Driver Assignment", "Driver Assigned", "Driver En Route", "Passenger Picked Up", "Trip Completed", "Cancelled"].map((item) => <option key={item}>{item}</option>)}
+          {["All", "Finding a driver", "Driver Assigned", "Driver En Route", "Passenger Picked Up", "Trip Completed", "Cancelled"].map((item) => <option key={item}>{item}</option>)}
         </select>
       </div>
       <div className="rounded-[1.75rem] border border-border bg-surface p-6">
@@ -50,7 +50,7 @@ export function BookingsView({ account }: { account: AccountProfile }) {
             actions={(booking) => (
               <>
                 {booking.service === "Airport pickup" ? <Link href={`/airport-pickup/confirmation/${booking.id}`} className="text-sm font-semibold text-primary">View details</Link> : <button type="button" className="text-sm font-semibold text-primary" onClick={() => setOpenId(booking.id)}>View details</button>}
-                {booking.status === "Pending Driver Assignment" || booking.status === "Driver Assigned" || booking.status === "Pending" || booking.status === "Confirmed" ? (
+                {booking.status === "Finding a driver" || booking.status === "Driver Assigned" || booking.status === "Pending" || booking.status === "Confirmed" ? (
                   <button
                     type="button"
                     className="text-sm font-semibold"
@@ -235,8 +235,7 @@ export function SettingsView({ account }: { account: AccountProfile }) {
 }
 
 export function RequestsView({ account }: { account: AccountProfile }) {
-  const driver = account.verificationStatus === "approved" && ["airport_driver", "driving_instructor", "Drivers", "Driver"].includes(account.partnerRole);
-  if (driver) return <DriverJobs />;
+  if (isRidePartner(account)) return <DriverJobs />;
   return (
     <PageTitle title="Booking requests" lead={account.verificationStatus === "approved" ? "Accept or decline a job. Only online partners receive new ones." : "Customer requests are locked until verification is complete."}>
       <div className="rounded-[1.75rem] border border-border bg-surface px-5 py-10 text-center">

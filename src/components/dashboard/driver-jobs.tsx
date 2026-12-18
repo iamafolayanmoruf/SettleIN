@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { AccountProfile } from "@/lib/auth/types";
 import { RideChat } from "@/components/pickup/ride-chat";
+
+export function isRidePartner(account: AccountProfile) {
+  const role = account.partnerRole.toLowerCase();
+  return account.verificationStatus === "approved" && (role.includes("driver") || role.includes("pickup") || ["airport_driver", "driving_instructor"].includes(role));
+}
 
 type Job = {
   id: string;
@@ -15,7 +21,7 @@ type Job = {
   mine: boolean;
 };
 
-export function DriverJobs() {
+export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState("");
@@ -32,7 +38,7 @@ export function DriverJobs() {
 
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => void load(), 8000);
+    const timer = window.setInterval(() => void load(), 3000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -47,10 +53,12 @@ export function DriverJobs() {
     const body = (await response.json().catch(() => null)) as { message?: string } | null;
     setPending("");
     if (!response.ok) {
-      setMessage(body?.message || "That request could not be accepted.");
+      setMessage(body?.message || "Another driver accepted this request.");
+      await load();
       return;
     }
-    setMessage("You accepted the request. The member has been notified.");
+    setJobs((current) => current.map((job) => (job.id === id ? { ...job, mine: true } : job)));
+    setMessage("You accepted the request. It has left every other driver's list, and the member has been notified.");
     await load();
   }
 
@@ -59,14 +67,16 @@ export function DriverJobs() {
 
   return (
     <div className="grid gap-6">
-      <header>
-        <h1 className="text-3xl font-semibold tracking-[-0.04em]">Booking requests</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Airport pickups and driving requests appear here. Any approved driver can accept one. The member is notified as soon as you do.</p>
-      </header>
+      {embedded ? null : (
+        <header>
+          <h1 className="text-3xl font-semibold tracking-[-0.04em]">Ride requests</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Airport pickups and driving requests go to every driver at the same time. The first driver to accept takes the ride, and it leaves every other dashboard.</p>
+        </header>
+      )}
       {message ? <p className="text-sm font-semibold">{message}</p> : null}
       <section className="grid gap-3">
         <h2 className="text-lg font-semibold">Open requests</h2>
-        {open.length === 0 ? <p className="rounded-[1.35rem] border border-border bg-surface px-5 py-8 text-sm text-muted">No open driving requests right now.</p> : open.map((job) => (
+        {open.length === 0 ? <p className="rounded-[1.35rem] border border-border bg-surface px-5 py-8 text-sm text-muted">No open rides right now. A new request shows up here for every driver until someone accepts it.</p> : open.map((job) => (
           <article key={job.id} className="rounded-[1.35rem] border border-border bg-surface p-5">
             <p className="text-xs font-semibold text-primary">{job.title}</p>
             <h3 className="mt-1 text-lg font-semibold">{job.passenger || "Member"}</h3>

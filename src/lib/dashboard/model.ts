@@ -30,7 +30,7 @@ export const verificationSteps = [
 export type DashBooking = {
   id: string;
   service: string;
-  status: "Pending Driver Assignment" | "Driver Assigned" | "Driver En Route" | "Passenger Picked Up" | "Trip Completed" | "Cancelled" | "Pending" | "Confirmed" | "Completed";
+  status: "Finding a driver" | "Driver Assigned" | "Driver En Route" | "Passenger Picked Up" | "Trip Completed" | "Cancelled" | "Pending" | "Confirmed" | "Completed";
   paymentStatus?: "Paid" | "Unpaid";
   date: string;
   amount: string;
@@ -43,7 +43,7 @@ export type DashBooking = {
 };
 
 export function customerStatus(status: string): DashBooking["status"] {
-  if (status === "pending_driver") return "Pending Driver Assignment";
+  if (status === "pending_driver") return "Finding a driver";
   if (status === "driver_assigned") return "Driver Assigned";
   if (status === "en_route") return "Driver En Route";
   if (status === "picked_up") return "Passenger Picked Up";
