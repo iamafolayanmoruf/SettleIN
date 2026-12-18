@@ -23,7 +23,7 @@ export function verificationCopyFor(status: string) {
 }
 
 export function portalOpen(status: string) {
-  return status === "approved" || status === "more_info" || status === "expired";
+  return status === "approved";
 }
 
 let pending: Promise<VerificationState> | null = null;

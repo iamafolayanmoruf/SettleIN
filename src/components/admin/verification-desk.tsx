@@ -100,8 +100,8 @@ export function VerificationDesk() {
   return (
     <div className="grid gap-4">
       <header>
-        <h1 className="text-3xl font-semibold tracking-[-0.04em]">Partner verification</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Review the full application, open each document, then approve, reject, or ask for more information. The partner is emailed and notified in the app.</p>
+        <h1 className="text-3xl font-semibold tracking-[-0.04em]">Partner Applications</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">The Support Team can review every application, open or download documents, approve, reject, ask for another document, suspend a partner, or reactivate them.</p>
       </header>
       {message ? <p className="text-sm font-semibold">{message}</p> : null}
       <div className="overflow-x-auto rounded-[1.5rem] border border-border">
@@ -171,13 +171,13 @@ export function VerificationDesk() {
 }
 
 function statusWord(status: string) {
-  if (status === "approved") return "Verification Complete";
-  if (status === "pending") return "Under Review";
+  if (status === "approved") return "Approved";
+  if (status === "pending" || status === "submitted") return "Pending Verification";
   if (status === "rejected") return "Rejected";
-  if (status === "more_info") return "Additional Information Required";
-  if (status === "expired") return "Verification Expired";
-  if (status === "in_progress") return "In Progress";
-  if (status === "not_submitted") return "Draft";
+  if (status === "more_info") return "Action Required";
+  if (status === "suspended") return "Suspended";
+  if (status === "expired") return "Action Required";
+  if (status === "in_progress" || status === "not_submitted" || status === "draft") return "Draft";
   return "Draft";
 }
 

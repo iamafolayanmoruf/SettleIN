@@ -6,13 +6,14 @@ const imageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export async function loadPartnerApplication(account: AccountProfile) {
   const supabase = getSupabase();
-  if (!supabase) return { status: "draft", reviewNote: "", form: mergeApplication(account, null), submittedAt: "" };
-  const { data } = await supabase.from("partner_applications").select("status, payload, review_note, submitted_at").eq("user_id", account.id).maybeSingle();
+  if (!supabase) return { status: "draft", reviewNote: "", form: mergeApplication(account, null), submittedAt: "", reviewedAt: "" };
+  const { data } = await supabase.from("partner_applications").select("status, payload, review_note, submitted_at, reviewed_at").eq("user_id", account.id).maybeSingle();
   const form = mergeApplication(account, data?.payload ?? null);
   const bank = await supabase.rpc("read_partner_bank", { account: account.id });
   if (bank.data && typeof bank.data === "object") {
     const row = bank.data as { bankName?: string; accountHolder?: string; accountNumber?: string; sortCode?: string };
     form.bank = {
+      ...form.bank,
       bankName: row.bankName || form.bank.bankName,
       accountHolder: row.accountHolder || form.bank.accountHolder,
       accountNumber: row.accountNumber || "",
@@ -23,6 +24,7 @@ export async function loadPartnerApplication(account: AccountProfile) {
     status: String(data?.status ?? "draft"),
     reviewNote: String(data?.review_note ?? ""),
     submittedAt: String(data?.submitted_at ?? ""),
+    reviewedAt: String(data?.reviewed_at ?? ""),
     form,
   };
 }
@@ -32,7 +34,7 @@ export async function savePartnerApplication(userId: string, form: PartnerApplic
   if (!supabase) return { ok: false as const, message: "Sign in again to save this application." };
   const payload = {
     ...form,
-    bank: { bankName: form.bank.bankName, accountHolder: form.bank.accountHolder, accountNumber: "", sortCode: "" },
+    bank: { bankName: form.bank.bankName, accountHolder: form.bank.accountHolder, accountNumber: "", sortCode: "", statement: form.bank.statement },
     nationalInsurance: form.nationalInsurance.replace(/\s+/g, "").toUpperCase(),
   };
   const saved = await supabase.from("partner_applications").upsert({

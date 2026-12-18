@@ -290,7 +290,7 @@ export async function updateAccount(patch: Partial<Pick<AccountProfile, "firstNa
   return { ok: true };
 }
 
-export async function becomePartner(role: string, category: string): Promise<AuthResult> {
+export async function becomePartner(category: string): Promise<AuthResult> {
   const supabase = getSupabase();
   if (!supabase || !isSupabaseConfigured()) return { ok: false, message: missing };
   const { data } = await supabase.auth.getUser();
@@ -298,20 +298,16 @@ export async function becomePartner(role: string, category: string): Promise<Aut
   if (!user) return { ok: false, message: "Sign in again to join as a partner." };
   const { error } = await supabase.from("profiles").update({
     account_type: "partner",
-    partner_role: role,
-    verification_status: "approved",
-    onboarding_complete: true,
+    partner_role: category,
+    verification_status: "in_progress",
   }).eq("id", user.id);
   if (error) return { ok: false, message: error.message };
-  const application = await supabase.from("partner_applications").upsert({
-    user_id: user.id,
-    category,
-    status: "approved",
-    payload: { category },
-    submitted_at: new Date().toISOString(),
-  });
+  const existing = await supabase.from("partner_applications").select("status").eq("user_id", user.id).maybeSingle();
+  const application = existing.data
+    ? await supabase.from("partner_applications").update({ category, status: existing.data.status === "pending" ? "pending" : "in_progress" }).eq("user_id", user.id)
+    : await supabase.from("partner_applications").insert({ user_id: user.id, category, status: "in_progress", payload: { category } });
   if (application.error) return { ok: false, message: application.error.message };
-  const updated = await supabase.auth.updateUser({ data: { account_type: "partner", partner_role: role } });
+  const updated = await supabase.auth.updateUser({ data: { account_type: "partner", partner_role: category } });
   if (updated.error) return { ok: false, message: updated.error.message };
   await supabase.auth.refreshSession();
   return { ok: true };

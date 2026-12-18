@@ -26,7 +26,11 @@ const fileLabels: Record<string, string> = {
   "driver.insurance": "Insurance certificate",
   "driver.mot": "MOT certificate",
   "driver.v5c": "V5C logbook",
-  "driver.privateHire": "Private hire licence",
+  "driver.privateHire": "Private hire vehicle licence",
+  "driver.privateHireDriver": "Private hire driver licence",
+  "driver.dbs": "DBS certificate",
+  "driver.inspection": "Vehicle inspection certificate",
+  "bank.statement": "Bank statement",
   "assistant.dbs": "DBS certificate",
   "accommodation.proofOfAddress": "Proof of address",
   "accommodation.companyRegistration": "Company registration",
@@ -44,20 +48,21 @@ function filesIn(value: unknown, trail: string, found: { label: string; path: st
 
 export async function GET(request: Request) {
   const supabase = await adminClient();
-  if (!supabase) return Response.json({ message: "Sign in as an admin to review applications." }, { status: 401 });
+  if (!supabase) return Response.json({ message: "Sign in on the Support Team desk to review applications." }, { status: 401 });
   const userId = new URL(request.url).searchParams.get("userId");
   if (!userId) {
     const { data, error } = await supabase.from("partner_applications").select("user_id, category, status, submitted_at, reviewed_at, review_note").order("submitted_at", { ascending: false });
     if (error) return Response.json({ message: error.message }, { status: 500 });
     const ids = (data ?? []).map((row) => row.user_id);
-    const profiles = ids.length ? await supabase.from("profiles").select("id, first_name, last_name").in("id", ids) : { data: [] };
+    const profiles = ids.length ? await supabase.from("profiles").select("id, first_name, last_name, account_status").in("id", ids) : { data: [] };
     const names = new Map((profiles.data ?? []).map((row) => [row.id, `${row.first_name} ${row.last_name}`.trim()]));
+    const accountStatus = new Map((profiles.data ?? []).map((row) => [row.id, row.account_status]));
     return Response.json({
       applications: (data ?? []).map((row) => ({
         userId: row.user_id,
         name: names.get(row.user_id) || "Partner",
         category: categoryLabel(row.category),
-        status: row.status,
+        status: accountStatus.get(row.user_id) === "suspended" ? "suspended" : row.status,
         submittedAt: row.submitted_at,
         reviewedAt: row.reviewed_at,
         reviewNote: row.review_note,
@@ -106,7 +111,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const supabase = await adminClient();
-  if (!supabase) return Response.json({ message: "Sign in as an admin to review applications." }, { status: 401 });
+  if (!supabase) return Response.json({ message: "Sign in on the Support Team desk to review applications." }, { status: 401 });
   const body = (await request.json().catch(() => null)) as { userId?: string; decision?: string; note?: string; documentTitle?: string; documentId?: string; documentStatus?: string } | null;
   const userId = body?.userId ?? "";
   const decision = body?.decision ?? "";

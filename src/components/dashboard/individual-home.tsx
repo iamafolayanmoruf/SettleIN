@@ -296,18 +296,18 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
                 }
                 setJoining(true);
                 setJoinMessage("");
-                void becomePartner(offer.label, offer.id).then((result) => {
+                void becomePartner(offer.id).then((result) => {
                   if (!result.ok) {
                     setJoining(false);
                     setJoinMessage(result.message);
                     return;
                   }
-                  window.location.assign("/dashboard");
+                  window.location.assign("/partner/onboarding");
                 });
               }}
               className="mt-4 inline-flex h-10 items-center rounded-full bg-[#2463eb] px-4 text-xs font-semibold text-white disabled:opacity-70"
             >
-              {joining ? "Opening your partner dashboard…" : "Join the partner network"}
+              {joining ? "Opening partner registration…" : "Join the partner network"}
             </button>
             {joinMessage ? <p className="mt-2 text-[11px] text-[#b42318]">{joinMessage}</p> : null}
           </div>

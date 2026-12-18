@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { currentAccount } from "@/lib/auth/client";
 import { loadPartnerApplication, savePartnerApplication, submitPartnerApplication, uploadPartnerFile } from "@/lib/partner/client";
+import { DriverRegistration } from "@/components/partner/driver-registration";
 import { categoryLabel, stepsFor, validateStep, type PartnerApplication, type PartnerFile } from "@/lib/partner/model";
 
 const field = "min-h-12 rounded-2xl border border-border bg-background px-4";
@@ -16,6 +17,7 @@ export function PartnerOnboarding() {
   const [status, setStatus] = useState("draft");
   const [submittedAt, setSubmittedAt] = useState("");
   const [reviewNote, setReviewNote] = useState("");
+  const [reviewedAt, setReviewedAt] = useState("");
   const [step, setStep] = useState(0);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -32,8 +34,12 @@ export function PartnerOnboarding() {
         router.replace("/dashboard");
         return;
       }
-      if (account.verificationStatus === "approved" || account.verificationStatus === "more_info" || account.verificationStatus === "expired") {
-        router.replace(account.verificationStatus === "approved" ? "/dashboard" : "/dashboard/verification");
+      if (account.verificationStatus === "approved") {
+        router.replace("/dashboard");
+        return;
+      }
+      if (account.verificationStatus === "expired") {
+        router.replace("/dashboard/verification");
         return;
       }
       const loaded = await loadPartnerApplication(account);
@@ -42,6 +48,7 @@ export function PartnerOnboarding() {
       setStatus(loaded.status === "draft" ? account.verificationStatus || "draft" : loaded.status);
       setSubmittedAt(loaded.submittedAt);
       setReviewNote(loaded.reviewNote);
+      setReviewedAt(loaded.reviewedAt);
     });
   }, [router]);
 
@@ -49,6 +56,9 @@ export function PartnerOnboarding() {
   const current = steps[Math.min(step, steps.length - 1)];
 
   if (!form || !current) return <p className="px-5 py-16 text-muted">Opening partner verification…</p>;
+  if (form.category === "airport_driver") {
+    return <DriverRegistration userId={userId} initialForm={form} initialStatus={status} submittedAt={submittedAt} reviewNote={reviewNote} reviewedAt={reviewedAt} />;
+  }
   if ((status === "pending" || status === "submitted") && submittedAt && !editing) return <Waiting reviewNote={reviewNote} />;
   if (status === "approved") return <p className="px-5 py-16 text-muted">Your dashboard is opening…</p>;
 
@@ -125,7 +135,7 @@ export function PartnerOnboarding() {
       <header>
         <p className="text-sm font-semibold text-primary">Partner verification</p>
         <h1 className="mt-2 text-4xl font-semibold tracking-[-0.045em]">Complete your application</h1>
-        <p className="mt-2 text-muted">The partner dashboard stays locked until SettlingIN approves this application.</p>
+        <p className="mt-2 text-muted">The partner dashboard stays locked until the Support Team approves this application.</p>
       </header>
       {status === "rejected" || status === "more_info" ? (
         <p className="rounded-2xl bg-accent px-4 py-3 text-sm leading-6">{status === "rejected" ? "The application was not approved." : "More information is needed."} {reviewNote} Update the documents and submit again.</p>
@@ -171,7 +181,7 @@ function Waiting({ reviewNote }: { reviewNote: string }) {
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-10">
       <h1 className="text-4xl font-semibold tracking-[-0.045em]">Your application is under review</h1>
-      <p className="text-muted">Thank you for submitting your partner application. Our verification team is now reviewing your documents. Estimated review time: 24–72 hours. The partner dashboard stays locked until approval.</p>
+      <p className="text-muted">Thank you for applying to become a SettlingIN Partner. Our Support Team is reviewing your documents. The partner dashboard stays locked until the application is approved.</p>
       {reviewNote ? <p className="rounded-2xl bg-card px-4 py-3 text-sm">{reviewNote}</p> : null}
       <ol className="grid gap-3 rounded-[1.75rem] border border-border bg-surface p-5">
         {marks.map(([label, done]) => (

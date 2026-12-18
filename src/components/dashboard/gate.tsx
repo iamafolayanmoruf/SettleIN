@@ -17,7 +17,7 @@ export function DashboardGate({ children }: { children: (account: AccountProfile
         router.replace("/login?next=/dashboard");
         return;
       }
-      if (profile.accountType === "partner" && !["approved", "more_info", "expired"].includes(profile.verificationStatus)) {
+      if (profile.accountType === "partner" && profile.verificationStatus !== "approved" && profile.verificationStatus !== "expired") {
         router.replace("/partner/onboarding");
         return;
       }

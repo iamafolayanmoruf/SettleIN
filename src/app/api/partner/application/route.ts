@@ -51,7 +51,7 @@ export async function POST() {
   if (submitted.error) return Response.json({ message: submitted.error.message }, { status: 500 });
   await supabase.from("profiles").update({ verification_status: "pending", partner_role: form.category }).eq("id", user.id);
   const subject = "Your SettlingIN application is under review";
-  const body = "Thank you for submitting your partner application. Our verification team is reviewing your documents. Estimated review time is 24–72 hours. The partner dashboard stays locked until the application is approved.";
+  const body = "Thank you for applying to become a SettlingIN Partner. Our Support Team is reviewing your application and documents. You'll receive a notification once it has been reviewed. Your partner dashboard stays locked until the application is approved.";
   await supabase.from("account_notices").insert({ account_id: user.id, channel: "in_app", subject, body });
   await supabase.rpc("notify_admins", {
     kind: "partner",

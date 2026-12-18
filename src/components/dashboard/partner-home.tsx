@@ -8,8 +8,28 @@ import { currentAccount } from "@/lib/auth/client";
 import { loadDriverDocuments } from "@/lib/auth/driver-files";
 import { greeting, loadFlag, saveFlag, todayLabel } from "@/lib/dashboard/model";
 import { VerificationBanner } from "@/components/partner/verification-banner";
+import { loadPartnerApplication } from "@/lib/partner/client";
 import { loadVerificationState } from "@/lib/partner/status";
 import { AppCard, EmptyMark } from "./individual-home";
+
+function ApprovedCard({ userId, reviewedAt, role }: { userId: string; reviewedAt: string; role: string }) {
+  const when = reviewedAt ? new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", year: "numeric" }).format(new Date(reviewedAt)) : "";
+  return (
+    <section className="rounded-[1.75rem] border border-border bg-surface p-6">
+      <p className="text-sm font-semibold text-primary">Approved</p>
+      <h2 className="mt-2 text-3xl font-semibold tracking-tight">Congratulations!</h2>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Your SettlingIN Partner account has been approved. Your Partner Dashboard is available and you can begin accepting requests.</p>
+      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <div><dt className="text-muted">Partner ID</dt><dd className="font-semibold">{userId.slice(0, 8).toUpperCase()}</dd></div>
+        <div><dt className="text-muted">Approval date</dt><dd className="font-semibold">{when || "Approved"}</dd></div>
+        <div><dt className="text-muted">Partner status</dt><dd className="font-semibold">Approved</dd></div>
+        <div><dt className="text-muted">Verification</dt><dd className="inline-flex rounded-full bg-emerald-100 px-3 py-1 font-semibold text-emerald-950">Verified partner</dd></div>
+      </dl>
+      <p className="mt-3 text-sm text-muted">{role === "airport_driver" ? "Airport Pickup Driver" : role}</p>
+      <Link href="/dashboard/requests" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">View Available Jobs</Link>
+    </section>
+  );
+}
 
 const money = [
   ["Today's earnings", "£0.00"],
@@ -23,14 +43,16 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
   const [progress, setProgress] = useState(verificationProgress(account, {}));
   const [needsFile, setNeedsFile] = useState(false);
   const [status, setStatus] = useState(account.verificationStatus);
+  const [approvedOn, setApprovedOn] = useState("");
 
   useEffect(() => {
     setOnline(loadFlag(account.email, "online"));
-    void Promise.all([currentAccount(), loadDriverDocuments(account.id), loadVerificationState()]).then(([profile, rows, live]) => {
+    void Promise.all([currentAccount(), loadDriverDocuments(account.id), loadVerificationState(), loadPartnerApplication(account)]).then(([profile, rows, live, application]) => {
       const docs: Record<string, { fileName: string; previewUrl: string }> = {};
       for (const row of rows) docs[row.kind] = { fileName: row.fileName, previewUrl: row.previewUrl };
       setNeedsFile(rows.some((row) => row.status === "Requested" || row.status === "Rejected"));
       setStatus(live.status);
+      setApprovedOn(application.reviewedAt);
       setProgress(verificationProgress(profile ?? account, docs));
     });
   }, [account]);
@@ -56,7 +78,7 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
           {status === "approved" ? (online ? "Online" : "Offline") : "Requests locked"}
         </button>
       </header>
-      <VerificationBanner initialStatus={account.verificationStatus} />
+      {status === "approved" ? <ApprovedCard userId={account.id} reviewedAt={approvedOn} role={account.partnerRole} /> : <VerificationBanner initialStatus={account.verificationStatus} />}
 
       <section>
         <h2 className="text-xl font-semibold">Earnings</h2>

@@ -50,7 +50,7 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
     items: [
       { href: "/admin/users", label: "Users", icon: Users },
       { href: "/admin/partners", label: "Partners", icon: UserRound },
-      { href: "/admin/verification", label: "Partner verification", icon: Shield },
+      { href: "/admin/verification", label: "Partner Applications", icon: Shield },
     ],
   },
   {

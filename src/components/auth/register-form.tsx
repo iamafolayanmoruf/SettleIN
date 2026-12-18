@@ -97,7 +97,7 @@ export function RegisterForm() {
         {(
           [
             ["individual", "I'm settling in"],
-            ["partner", "I'm a partner"],
+            ["partner", "Become a Partner"],
           ] as const
         ).map(([value, label]) => (
           <button

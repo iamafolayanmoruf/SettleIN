@@ -64,12 +64,12 @@ export async function updateSession(request: NextRequest) {
       await sendPartnerMail(user.email, "Verification expired", `The 5 days to submit ${names || "the requested documents"} have ended. Your partner dashboard is restricted. Sign in and submit the outstanding documents to start the review again. ${state.reviewNote || ""}`);
     }
   }
-  const partnerLocked = accountType === "partner" && !["approved", "more_info", "expired"].includes(partnerStatus);
+  const partnerLocked = accountType === "partner" && !["approved", "expired"].includes(partnerStatus);
   if (verified && accountType === "partner" && partnerStatus === "expired" && path.startsWith("/dashboard") && path !== "/dashboard/verification") {
     return redirectTo("/dashboard/verification");
   }
   if (verified && partnerLocked && path.startsWith("/dashboard")) return redirectTo("/partner/onboarding");
-  if (verified && accountType === "partner" && !partnerLocked && path.startsWith("/partner/onboarding")) return redirectTo("/dashboard");
+  if (verified && accountType === "partner" && partnerStatus === "approved" && path.startsWith("/partner/onboarding")) return redirectTo("/dashboard");
   if (isAuthPage && user) {
     if (path === "/login" && ["confirmed", "deleted", "reset"].some((key) => request.nextUrl.searchParams.get(key) === "1")) return response;
     if (!verified) {
