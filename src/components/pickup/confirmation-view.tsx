@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { rememberBooking, toDashBooking } from "@/lib/dashboard/model";
 import { formatPence } from "@/lib/pickup/money";
 import type { PickupBooking } from "@/lib/pickup/types";
+import { MapPreview } from "./map-preview";
 
 export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; sessionId?: string }) {
   const reduce = useReducedMotion();
@@ -52,6 +53,14 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
         <h1 className="mt-2 text-4xl font-extrabold tracking-[-0.04em]">Your pickup is booked.</h1>
         <p className="mt-3 text-muted">A confirmation has been prepared for {booking.passenger.email}.</p>
       </header>
+      <MapPreview
+        path={booking.quote.path}
+        origin={booking.quote.origin.label}
+        destination={booking.destination.label}
+        miles={booking.quote.miles}
+        minutes={booking.quote.minutes}
+        loading={false}
+      />
       <section className="rounded-[1.5rem] border border-border bg-surface p-6">
         <dl className="grid gap-3 text-sm">
           <Item label="Booking reference" value={booking.reference} />
