@@ -10,6 +10,7 @@ import { loadDriverDocuments, uploadProfilePhoto } from "@/lib/auth/driver-files
 import { useRouter } from "next/navigation";
 import { SettlingAssistant } from "@/components/assistant/chat";
 import { DriverVerification } from "@/components/dashboard/driver-verification";
+import { DriverJobs } from "@/components/dashboard/driver-jobs";
 import { VerificationBanner } from "@/components/partner/verification-banner";
 import { loadAccountNotices, markAccountNoticesRead, type AccountNotice } from "@/lib/partner/notices";
 import { individualTasks, loadBookings, loadChecklist, loadNotices, percent, saveChecklist, saveNotices, setBookingStatus, syncBookings, type ChecklistItem, type Notice } from "@/lib/dashboard/model";
@@ -234,6 +235,8 @@ export function SettingsView({ account }: { account: AccountProfile }) {
 }
 
 export function RequestsView({ account }: { account: AccountProfile }) {
+  const driver = account.verificationStatus === "approved" && ["airport_driver", "driving_instructor", "Drivers", "Driver"].includes(account.partnerRole);
+  if (driver) return <DriverJobs />;
   return (
     <PageTitle title="Booking requests" lead={account.verificationStatus === "approved" ? "Accept or decline a job. Only online partners receive new ones." : "Customer requests are locked until verification is complete."}>
       <div className="rounded-[1.75rem] border border-border bg-surface px-5 py-10 text-center">

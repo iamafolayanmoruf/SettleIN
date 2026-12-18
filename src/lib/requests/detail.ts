@@ -53,7 +53,7 @@ export type RequestDetail = {
   timeline: DetailEvent[];
   attachments: { name: string; uploadedAt: string; size: string; href: string }[];
   notesOpen: boolean;
-  contact: { name: string; role: string; email: string; phone: string } | null;
+  contact: { name: string; role: string; email: string; phone: string; photoUrl?: string; carPhotoUrl?: string; colour?: string; plate?: string } | null;
   relatedTitle: string;
   related: { title: string; body: string; href?: string }[];
   activity: { title: string; at: string; body: string }[];
@@ -105,7 +105,7 @@ export function buildRequestDetail(input: {
   const status = resolveStatus(input.accommodation?.status || request.status);
   const updatedAt = latestDate([request.createdAt, request.repliedAt, request.closedAt, ...request.messages.map((message) => message.createdAt)]);
   const fields = fieldsFor(kind, request, input.accommodation ?? null, input.pickup ?? null);
-  const contact = contactFor(kind, input.accommodation ?? null, input.pickup ?? null);
+  const contact = contactFor(kind, request, input.accommodation ?? null, input.pickup ?? null);
   const milestoneAt = milestoneDate(kind, input.accommodation ?? null, input.pickup ?? null);
   const detail: RequestDetail = {
     id: request.id,
@@ -308,8 +308,9 @@ function pickupFields(request: ServiceRequest, pickup: PickupBooking | null): De
     field("Passenger count", String(pickup.flight.passengers)),
     field("Luggage count", bags ? String(bags) : ""),
     field("Driver", pickup.driver?.name || ""),
-    field("Vehicle", pickup.vehicleName || pickup.driver?.model || ""),
-    field("Contact number", pickup.driver?.phone || pickup.passenger.phone),
+    field("Vehicle", [pickup.driver?.colour, pickup.vehicleName || pickup.driver?.model].filter(Boolean).join(" · ")),
+    field("Number plate", pickup.driver?.registration || ""),
+    field("Contact number", pickup.driver?.phone || ""),
     field("Fare", money(pickup.totalPence)),
     field("Booking reference", pickup.reference),
   ];
@@ -378,9 +379,12 @@ function drivingFields(request: ServiceRequest): DetailField[] {
   ];
 }
 
-function contactFor(kind: DetailKind, stay: AccommodationRequest | null, pickup: PickupBooking | null) {
+function contactFor(kind: DetailKind, request: ServiceRequest, stay: AccommodationRequest | null, pickup: PickupBooking | null) {
   if (kind === "pickup" && pickup?.driver?.name) {
-    return { name: pickup.driver.name, role: "Driver", email: "", phone: pickup.driver.phone || "" };
+    return { name: pickup.driver.name, role: "Driver", email: "", phone: pickup.driver.phone || "", photoUrl: pickup.driver.photoUrl, carPhotoUrl: pickup.driver.carPhotoUrl, colour: pickup.driver.colour, plate: pickup.driver.registration };
+  }
+  if (kind === "driving" && request.details.driverName) {
+    return { name: request.details.driverName, role: "Driver", email: "", phone: request.details.driverPhone || "", photoUrl: request.details.driverPhotoUrl, carPhotoUrl: request.details.driverCarUrl, colour: request.details.driverColour, plate: request.details.driverPlate };
   }
   if (kind === "accommodation" && stay?.partnerName) {
     return { name: stay.partnerName, role: "Accommodation partner", email: "", phone: "" };

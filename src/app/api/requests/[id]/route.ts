@@ -1,4 +1,5 @@
 import { listMyAccommodationRequests } from "@/lib/accommodation/service";
+import { withDriverPhotos } from "@/lib/pickup/photos";
 import { getBooking } from "@/lib/pickup/store";
 import { buildRequestDetail } from "@/lib/requests/detail";
 import { fromServiceRow } from "@/lib/requests/store";
@@ -24,14 +25,21 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const accommodation = request.kind === "accommodation"
       ? (await listMyAccommodationRequests(user.id, user.email)).find((item) => item.id === id) ?? null
       : null;
-    const pickup = request.kind === "pickup" ? await ownedPickup(id, user.email) : null;
+    if (request.details.driverPhoto || request.details.driverCar) {
+      const photo = await withDriverPhotos(supabase, { name: request.details.driverName || "Driver", rating: 5, model: request.details.driverModel || "", registration: request.details.driverPlate || "", phone: request.details.driverPhone || "", initials: "D", etaMinutes: 15, photoPath: request.details.driverPhoto, carPhotoPath: request.details.driverCar, photoUrl: request.details.driverPhotoUrl });
+      if (photo?.photoUrl) request.details.driverPhotoUrl = photo.photoUrl;
+      if (photo?.carPhotoUrl) request.details.driverCarUrl = photo.carPhotoUrl;
+    }
+    const pickupBooking = request.kind === "pickup" ? await ownedPickup(id, user.email) : null;
+    const pickup = pickupBooking?.driver ? { ...pickupBooking, driver: await withDriverPhotos(supabase, pickupBooking.driver) } : pickupBooking;
     const detail = buildRequestDetail({ request, accommodation, pickup });
     if (!detail) return Response.json({ message: "That request could not be found." }, { status: 404 });
     const messages = request.messages.length > 0 ? request.messages : request.summary ? [{ id: "opening", role: "user" as const, name: request.fullName || "You", body: request.summary, createdAt: request.createdAt }] : [];
     return Response.json({ detail, messages });
   }
 
-  const pickup = await ownedPickup(id, user.email);
+  const stored = await ownedPickup(id, user.email);
+  const pickup = stored?.driver ? { ...stored, driver: await withDriverPhotos(supabase, stored.driver) } : stored;
   const detail = pickup ? buildRequestDetail({ pickup }) : null;
   if (!detail) return Response.json({ message: "That request could not be found." }, { status: 404 });
   return Response.json({ detail, messages: [] });

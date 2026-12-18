@@ -251,9 +251,11 @@ export function RequestDetailView({
             <h2 className="text-sm font-bold">Assigned</h2>
             {detail.contact ? (
               <div className="mt-4">
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-[#e7f0ff] text-sm font-bold text-[#2463eb]">{initials(detail.contact.name)}</span>
+                {detail.contact.photoUrl ? <img src={detail.contact.photoUrl} alt="" className="h-12 w-12 rounded-full object-cover" /> : <span className="grid h-12 w-12 place-items-center rounded-full bg-[#e7f0ff] text-sm font-bold text-[#2463eb]">{initials(detail.contact.name)}</span>}
                 <p className="mt-3 font-semibold">{detail.contact.name}</p>
                 <p className="text-xs text-[#6d7f96]">{detail.contact.role}</p>
+                {detail.contact.colour || detail.contact.plate ? <p className="mt-2 text-sm">{[detail.contact.colour, detail.contact.plate].filter(Boolean).join(" · ")}</p> : null}
+                {detail.contact.carPhotoUrl ? <img src={detail.contact.carPhotoUrl} alt="" className="mt-3 h-16 w-24 rounded-xl object-cover" /> : null}
                 <p className="mt-3 text-sm">{detail.contact.email || "Email not provided yet"}</p>
                 <p className="text-sm">{detail.contact.phone || "Phone not provided yet"}</p>
                 <div className="mt-4 flex flex-wrap gap-2">

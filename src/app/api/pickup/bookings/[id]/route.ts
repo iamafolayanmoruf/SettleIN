@@ -1,5 +1,7 @@
+import { withDriverPhotos } from "@/lib/pickup/photos";
 import { loadPayable } from "@/lib/pickup/payments";
 import { getBooking, saveBooking } from "@/lib/pickup/store";
+import { createSupabaseServer } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +9,9 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const booking = await loadPayable(id);
   if (!booking) return Response.json({ message: "That booking could not be found." }, { status: 404 });
-  return Response.json({ booking });
+  const supabase = await createSupabaseServer();
+  const driver = await withDriverPhotos(supabase, booking.driver);
+  return Response.json({ booking: { ...booking, driver } });
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {

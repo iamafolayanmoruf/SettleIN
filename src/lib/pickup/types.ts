@@ -92,6 +92,12 @@ export type DriverProfile = {
   phone: string;
   initials: string;
   etaMinutes: number;
+  partnerId?: string;
+  colour?: string;
+  photoPath?: string;
+  carPhotoPath?: string;
+  photoUrl?: string;
+  carPhotoUrl?: string;
 };
 
 export type PickupBooking = {

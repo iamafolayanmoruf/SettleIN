@@ -7,7 +7,9 @@ import { useEffect, useState } from "react";
 import { rememberBooking, toDashBooking } from "@/lib/dashboard/model";
 import { formatMinutes, formatPence } from "@/lib/pickup/money";
 import type { PickupBooking } from "@/lib/pickup/types";
+import { DriverCard } from "./driver-card";
 import { MapPreview } from "./map-preview";
+import { RideChat } from "./ride-chat";
 
 export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; sessionId?: string }) {
   const reduce = useReducedMotion();
@@ -16,7 +18,7 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
   const bookingQuery = useQuery({
     queryKey: ["pickup-booking", bookingId, ready],
     enabled: ready,
-    refetchInterval: (query) => (query.state.data?.status === "pending_driver" ? 8000 : false),
+    refetchInterval: (query) => (query.state.data?.status === "pending_driver" || query.state.data?.status === "driver_assigned" ? 8000 : false),
     queryFn: async () => {
       const response = await fetch(`/api/pickup/bookings/${bookingId}`);
       const body = await response.json();
@@ -84,9 +86,11 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
           <Item label="Vehicle" value={booking.vehicleName} />
           <Item label="Distance" value={`${booking.quote.miles.toFixed(1)} miles`} />
           <Item label="Driver time" value={formatMinutes(booking.quote.minutes)} />
-          <Item label="Driver" value={booking.driver ? booking.driver.name : "Pending assignment"} />
+          <Item label="Driver" value={booking.driver ? booking.driver.name : "Waiting for a driver to accept"} />
         </dl>
       </section>
+      {booking.driver ? <DriverCard driver={booking.driver} /> : <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm text-muted">A driver partner can accept this pickup. You will see their photo, name, car colour, plate number, and phone number here.</p>}
+      {booking.driver ? <RideChat jobId={booking.id} /> : null}
       <div className="flex flex-wrap gap-3">
         <Link href="/dashboard/bookings" className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">View booking</Link>
         <Link href="/dashboard" className="inline-flex min-h-12 items-center rounded-full bg-card px-5 text-sm font-semibold">Go to dashboard</Link>
