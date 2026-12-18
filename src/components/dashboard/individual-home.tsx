@@ -39,7 +39,7 @@ const guides = [
   { href: "/knowledge/community", title: "Community", body: "Connect and feel at home", tint: "bg-[#fff3e5]", icon: "/dashboard/icons/2666d76969272fde.svg" },
 ];
 
-const documents = ["Passport", "Visa", "National Insurance Letter", "Share Code", "CV", "Driving Licence", "Tenancy Agreement", "Employment Contract"];
+const partnerOffers = ["Drivers", "Recruitment agencies", "Estate agents", "Personal assistants", "Driving instructors", "Moving companies"];
 
 const communities = [
   { href: "/knowledge/community", label: "Local Communities" },
@@ -263,20 +263,14 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
           <div className="rounded-2xl border border-[#e6ecf3] bg-white p-4">
             <div className="flex items-center gap-3">
               <span className="grid h-[38px] w-[38px] place-items-center rounded-[11px] bg-[#eaf2ff]"><img src="/dashboard/icons/3d97e903e924808e.svg" alt="" width={20} height={20} /></span>
-              <span><span className="block text-[15px] font-bold">My documents</span><span className="block text-[11px] text-[#6d7f96]">A secure place for your important files</span></span>
-              <Link href="/dashboard/profile" className="ml-auto text-[11px] font-semibold text-[#2463eb]">Manage documents →</Link>
+              <span><span className="block text-[15px] font-bold">Become a Settling Partner</span><span className="block text-[11px] text-[#6d7f96]">Offer a service and help newcomers settle in the UK.</span></span>
             </div>
-            <p className="mt-3 text-sm font-semibold">{profile.email}</p>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-              {documents.map((label) => (
-                <li key={label} className="flex h-[45px] items-center gap-2 rounded-[9px] border border-[#edf1f6] bg-[#fafbfd] px-3">
-                  <img src="/dashboard/icons/5cce16ba68a3f78e.svg" alt="" width={18} height={18} />
-                  <span className="text-[11px] font-medium">{label}</span>
-                  <Link href="/dashboard/profile" className="ml-auto text-[10px] font-semibold text-[#2463eb]">Add ＋</Link>
-                </li>
+              {partnerOffers.map((label) => (
+                <li key={label} className="flex h-[45px] items-center gap-2 rounded-[9px] border border-[#edf1f6] bg-[#fafbfd] px-3 text-[11px] font-medium">{label}</li>
               ))}
             </ul>
-            <p className="mt-3 text-[10px] text-[#91a1b4]">Only you can manage your documents.</p>
+            <Link href="/partner/join" className="mt-4 inline-flex h-10 items-center rounded-full bg-[#2463eb] px-4 text-xs font-semibold text-white">Join the partner network</Link>
           </div>
           <div className="rounded-2xl border border-[#e6ecf3] bg-white p-4">
             <div className="flex items-center gap-3">
