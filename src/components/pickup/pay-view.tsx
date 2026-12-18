@@ -43,6 +43,7 @@ export function PayView({ bookingId }: { bookingId?: string }) {
   const [draft, setDraft] = useState<PickupDraft | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
+  const [method, setMethod] = useState<(typeof methods)[number]>("Card");
 
   useEffect(() => {
     if (bookingId) return;
@@ -53,6 +54,15 @@ export function PayView({ bookingId }: { bookingId?: string }) {
     }
     setDraft(saved);
   }, [bookingId, router]);
+
+  const stripeQuery = useQuery({
+    queryKey: ["pickup-payments-ready"],
+    queryFn: async () => {
+      const response = await fetch("/api/pickup/payments/status");
+      const body = (await response.json().catch(() => null)) as { stripe?: boolean } | null;
+      return Boolean(body?.stripe);
+    },
+  });
 
   const bookingQuery = useQuery({
     queryKey: ["pickup-booking", bookingId],
@@ -65,7 +75,7 @@ export function PayView({ bookingId }: { bookingId?: string }) {
     },
   });
 
-  async function pay(method: (typeof methods)[number]) {
+  async function pay() {
     setPending(method);
     setMessage(null);
     const controller = new AbortController();
@@ -131,28 +141,33 @@ export function PayView({ bookingId }: { bookingId?: string }) {
       <section className="rounded-[1.5rem] border border-border bg-surface p-6">
         <p className="text-sm text-muted">Total amount payable</p>
         <p className="mt-1 text-3xl font-semibold">{formatPence(total)}</p>
-        <p className="mt-4 text-sm leading-6 text-muted">
-          Visa, Mastercard, American Express and Maestro are accepted, including international cards Stripe supports. Apple Pay and Google Pay appear in the payment sheet when this device supports them.
-        </p>
+        <p className="mt-4 text-sm font-semibold">Payment method</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Payment method">
+          {methods.map((item) => (
+            <button key={item} type="button" role="radio" aria-checked={method === item} disabled={pending !== null} onClick={() => setMethod(item)} className={`min-h-16 rounded-2xl border px-4 text-sm font-semibold ${method === item ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>
+              {item}
+            </button>
+          ))}
+        </div>
         <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
-          {["Visa", "Mastercard", "Amex", "Maestro", "Apple Pay", "Google Pay"].map((brand) => (
+          {["Visa", "Mastercard", "Amex", "Maestro"].map((brand) => (
             <span key={brand} className="rounded-full bg-card px-3 py-1">{brand}</span>
           ))}
         </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          {methods.map((method) => (
-            <Button key={method} type="button" disabled={pending !== null} onClick={() => void pay(method)}>
-              {pending === method ? "Working…" : method}
-            </Button>
-          ))}
-        </div>
+        <Button type="button" className="mt-5 w-full" disabled={pending !== null} onClick={() => void pay()}>
+          {pending ? "Working…" : `Pay ${formatPence(total)} with ${method}`}
+        </Button>
         {message ? <p className="mt-3 text-sm text-danger" role="alert">{message}</p> : null}
         <ul className="mt-6 flex flex-wrap gap-4 text-xs font-semibold text-muted">
           <li className="inline-flex items-center gap-1"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> Secure payment</li>
           <li className="inline-flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> SSL encrypted</li>
           <li>Powered by Stripe</li>
         </ul>
-        <p className="mt-3 text-xs leading-5 text-muted">On this preview, choosing a method confirms the booking without charging a card. With Stripe connected, the same button opens Stripe Checkout.</p>
+        <p className="mt-3 text-xs leading-5 text-muted">
+          {stripeQuery.data
+            ? "Pay opens Stripe Checkout. Card is always available there. Apple Pay and Google Pay appear when this device supports them."
+            : "Stripe is not connected on this site yet, so Pay confirms the booking without charging a card."}
+        </p>
       </section>
     </motion.div>
   );
