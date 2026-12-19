@@ -105,10 +105,6 @@ function Partners({ snapshot }: { snapshot: AdminSnapshot }) {
           />
         )}
       </Panel>
-      <Panel title="Directory records">
-        <p className="mb-3 text-sm leading-6 text-muted">These names are the matching directory used for accommodation requests. They are not verified businesses and they have no earnings on file.</p>
-        <DataTable columns={["Name", "Category", "Cities"]} rows={snapshot.directoryPartners.map((partner) => [partner.name, partner.kind, partner.cities.join(", ") || "Any city"])} />
-      </Panel>
     </div>
   );
 }
