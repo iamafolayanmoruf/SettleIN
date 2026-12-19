@@ -7,7 +7,8 @@ import { loadPartnerApplication, savePartnerApplication, submitPartnerApplicatio
 import { DriverRegistration } from "@/components/partner/driver-registration";
 import { countries } from "@/lib/auth/countries";
 import { RequestedDocuments } from "@/components/partner/requested-documents";
-import { categoryLabel, identityDocumentOptions, stepsFor, validateStep, type PartnerApplication, type PartnerFile } from "@/lib/partner/model";
+import { ApplicationSubmitted } from "@/components/partner/application-submitted";
+import { categoryLabel, firstIncompleteStep, identityDocumentOptions, stepsFor, validateStep, type PartnerApplication, type PartnerFile } from "@/lib/partner/model";
 
 const field = "min-h-12 rounded-2xl border border-border bg-background px-4";
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -61,7 +62,7 @@ export function PartnerOnboarding() {
   if (form.category === "airport_driver") {
     return <DriverRegistration userId={userId} initialForm={form} initialStatus={status} submittedAt={submittedAt} reviewNote={reviewNote} reviewedAt={reviewedAt} />;
   }
-  if ((status === "pending" || status === "submitted") && submittedAt && !editing) return <Waiting reviewNote={reviewNote} />;
+  if ((status === "pending" || status === "submitted") && submittedAt && !editing) return <ApplicationSubmitted reviewNote={reviewNote} />;
   if (status === "approved") return <p className="px-5 py-16 text-muted">Your dashboard is opening…</p>;
   if (status === "more_info" || status === "expired") return <RequestedDocuments userId={userId} reviewNote={reviewNote} />;
 
@@ -76,6 +77,12 @@ export function PartnerOnboarding() {
   }
 
   async function go(nextStep: number) {
+    const missing = firstIncompleteStep(form!);
+    if (missing && nextStep > step && nextStep > missing.index) {
+      setStep(missing.index);
+      setMessage(`${missing.title} still needs to be filled in. ${missing.problem}`);
+      return;
+    }
     const problem = validateStep(current.id, form!);
     if (nextStep > step && problem) {
       setMessage(problem);
@@ -93,9 +100,10 @@ export function PartnerOnboarding() {
   }
 
   async function submit() {
-    const problem = steps.map((item) => validateStep(item.id, form!)).find(Boolean);
-    if (problem) {
-      setMessage(problem);
+    const missing = firstIncompleteStep(form!);
+    if (missing) {
+      setStep(missing.index);
+      setMessage(`${missing.title} still needs to be filled in. ${missing.problem}`);
       return;
     }
     setPending(true);
@@ -168,29 +176,6 @@ export function PartnerOnboarding() {
           <button type="submit" disabled={pending} className="min-h-12 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{pending ? "Saving…" : current.id === "review" ? "Submit verification" : "Continue"}</button>
         </div>
       </form>
-    </div>
-  );
-}
-
-function Waiting({ reviewNote }: { reviewNote: string }) {
-  const marks = [
-    ["Account created", true],
-    ["Email verified", true],
-    ["Verification submitted", true],
-    ["Under review", true],
-    ["Approved", false],
-    ["Dashboard activated", false],
-  ];
-  return (
-    <div className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-10">
-      <h1 className="text-4xl font-semibold tracking-[-0.045em]">Your application is under review</h1>
-      <p className="text-muted">Thank you for applying to become a SettlingIN Partner. Our Support Team is reviewing your documents. The partner dashboard stays locked until the application is approved.</p>
-      {reviewNote ? <p className="rounded-2xl bg-card px-4 py-3 text-sm">{reviewNote}</p> : null}
-      <ol className="grid gap-3 rounded-[1.75rem] border border-border bg-surface p-5">
-        {marks.map(([label, done]) => (
-          <li key={String(label)} className="flex items-center gap-3 text-sm font-semibold"><span className={`grid h-7 w-7 place-items-center rounded-full ${done ? "bg-primary text-primary-foreground" : "bg-card"}`}>{done ? "✓" : ""}</span>{label}</li>
-        ))}
-      </ol>
     </div>
   );
 }

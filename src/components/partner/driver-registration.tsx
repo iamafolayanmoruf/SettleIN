@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { savePartnerApplication, submitPartnerApplication, uploadPartnerFile } from "@/lib/partner/client";
 import { countries } from "@/lib/auth/countries";
-import { identityDocumentOptions, stepsFor, validateStep, type DocumentRecord, type PartnerApplication, type PartnerFile } from "@/lib/partner/model";
+import { firstIncompleteStep, identityDocumentOptions, stepsFor, validateStep, type DocumentRecord, type PartnerApplication, type PartnerFile } from "@/lib/partner/model";
+import { ApplicationSubmitted } from "@/components/partner/application-submitted";
 import { RequestedDocuments } from "@/components/partner/requested-documents";
 
 const field = "min-h-12 w-full rounded-2xl border border-border bg-background px-4";
@@ -71,12 +72,28 @@ export function DriverRegistration({
     setStep(nextStep >= steps.length ? steps.length - 1 : nextStep);
   }
 
+  function openStep(index: number) {
+    if (index === step) {
+      setStep(-1);
+      return;
+    }
+    const missing = firstIncompleteStep(form);
+    if (missing && index > missing.index) {
+      setStep(missing.index);
+      setMessage(`${missing.title} still needs to be filled in. ${missing.problem}`);
+      window.setTimeout(() => document.getElementById(`partner-step-${missing.index}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 40);
+      return;
+    }
+    setStep(index);
+    setMessage("");
+  }
+
   async function submit() {
-    const problem = steps.map((item) => validateStep(item.id, form)).find(Boolean);
-    if (problem) {
-      setMessage(problem);
-      const index = steps.findIndex((item) => validateStep(item.id, form));
-      if (index >= 0) setStep(index);
+    const missing = firstIncompleteStep(form);
+    if (missing) {
+      setStep(missing.index);
+      setMessage(`${missing.title} still needs to be filled in. ${missing.problem}`);
+      window.setTimeout(() => document.getElementById(`partner-step-${missing.index}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 40);
       return;
     }
     setPending(true);
@@ -115,12 +132,7 @@ export function DriverRegistration({
   if (approved) return <Approved userId={userId} reviewedAt={reviewedAt} />;
   if (status === "more_info" || status === "expired") return <RequestedDocuments userId={userId} reviewNote={reviewNote} />;
   if (waiting) {
-    return (
-      <Pending
-        reviewNote={reviewNote}
-        onEdit={() => setEditing(true)}
-      />
-    );
+    return <ApplicationSubmitted reviewNote={reviewNote} onView={() => setEditing(true)} />;
   }
 
   return (
@@ -139,8 +151,8 @@ export function DriverRegistration({
           const open = index === step;
           const done = !validateStep(item.id, form) && !open;
           return (
-            <li key={item.id} className="overflow-hidden rounded-2xl">
-              <button type="button" aria-expanded={open} onClick={() => setStep(open ? -1 : index)} className={`flex min-h-11 w-full items-center gap-3 px-3 text-left text-sm font-semibold ${open ? "bg-primary text-primary-foreground" : "bg-card"}`}>
+            <li key={item.id} id={`partner-step-${index}`} className="overflow-hidden rounded-2xl">
+              <button type="button" aria-expanded={open} onClick={() => openStep(index)} className={`flex min-h-11 w-full items-center gap-3 px-3 text-left text-sm font-semibold ${open ? "bg-primary text-primary-foreground" : "bg-card"}`}>
                 <span className={`grid h-7 w-7 place-items-center rounded-full text-xs ${done ? "bg-emerald-600 text-white" : open ? "bg-white/20" : "bg-background"}`}>{done ? "✓" : index + 1}</span>
                 {item.title}
               </button>
@@ -355,22 +367,6 @@ function Review({ form, onChange, onEdit }: { form: PartnerApplication; onChange
         <input type="checkbox" checked={form.confirmed} onChange={(event) => onChange({ ...form, confirmed: event.target.checked })} />
         I confirm that all information and uploaded documents are accurate and up to date.
       </label>
-    </div>
-  );
-}
-
-function Pending({ reviewNote, onEdit }: { reviewNote: string; onEdit: () => void }) {
-  return (
-    <div className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-10">
-      <p className="text-sm font-semibold text-primary">Application Submitted</p>
-      <h1 className="text-4xl font-semibold tracking-[-0.045em]">Pending Verification</h1>
-      <p className="text-muted">Thank you for applying to become a SettlingIN Partner. Our Support Team is currently reviewing your application and documents. You&apos;ll receive a notification once your application has been reviewed.</p>
-      {reviewNote ? <p className="rounded-2xl bg-card px-4 py-3 text-sm">{reviewNote}</p> : null}
-      <p className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm font-semibold">You cannot receive Airport Pickup jobs while this application is pending.</p>
-      <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={onEdit} className="min-h-12 rounded-full bg-card px-5 text-sm font-semibold">View submitted documents</button>
-        <Link href="/help" className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">Contact Support</Link>
-      </div>
     </div>
   );
 }

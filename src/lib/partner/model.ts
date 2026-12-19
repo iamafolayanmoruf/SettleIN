@@ -387,6 +387,15 @@ export function applicationReady(form: PartnerApplication) {
   return stepsFor(form.category).every((step) => !validateStep(step.id, form));
 }
 
+export function firstIncompleteStep(form: PartnerApplication) {
+  const steps = stepsFor(form.category);
+  const index = steps.findIndex((step) => step.id !== "review" && validateStep(step.id, form));
+  if (index >= 0) return { index, title: steps[index].title, problem: validateStep(steps[index].id, form) };
+  const review = steps.findIndex((step) => step.id === "review");
+  if (review >= 0 && validateStep("review", form)) return { index: review, title: steps[review].title, problem: validateStep("review", form) };
+  return null;
+}
+
 function driverPersonalProblem(form: PartnerApplication) {
   if (!form.personal.firstName.trim() || !form.personal.lastName.trim()) return "Enter your first and last name.";
   if (!adult(form.personal.dateOfBirth)) return "Enter your date of birth. You need to be 18 or over.";
