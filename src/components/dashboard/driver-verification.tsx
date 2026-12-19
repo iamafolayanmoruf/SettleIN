@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { VerificationBanner } from "@/components/partner/verification-banner";
-import { loadVerificationState } from "@/lib/partner/status";
 import { updateAccount } from "@/lib/auth/client";
-import { driverDocumentKinds, loadDriverDocuments, submitDriverVerification, submitPartnerReview, uploadDriverDocument, uploadFollowUp, uploadProfilePhoto, type StoredDocument } from "@/lib/auth/driver-files";
+import { RequestedDocuments } from "@/components/partner/requested-documents";
+import { driverDocumentKinds, loadDriverDocuments, submitDriverVerification, uploadDriverDocument, uploadProfilePhoto } from "@/lib/auth/driver-files";
 import type { AccountProfile } from "@/lib/auth/types";
 
 const niPattern = /^[A-CEGHJ-PR-TW-Z]{2}\d{6}[A-D]$/;
@@ -178,80 +178,17 @@ export function DriverVerification({ account }: { account: AccountProfile }) {
 }
 
 function ApprovedVerification({ userId, complete }: { userId: string; complete: boolean }) {
-  const [rows, setRows] = useState<StoredDocument[]>([]);
-  const [refresh, setRefresh] = useState(0);
-  const [message, setMessage] = useState("");
-  const [pending, setPending] = useState(false);
-  const [chosen, setChosen] = useState<Record<string, File>>({});
-
-  useEffect(() => {
-    void loadDriverDocuments(userId).then(setRows);
-  }, [userId]);
-
-  const open = rows.filter((row) => row.status === "Requested" || row.status === "Rejected" || row.status === "Pending");
-  const waiting = open.filter((row) => row.status !== "Pending");
-
-  async function send(event: React.FormEvent) {
-    event.preventDefault();
-    if (waiting.some((row) => !chosen[row.id])) {
-      setMessage("Choose every requested document, then press Submit.");
-      return;
-    }
-    setPending(true);
-    setMessage("");
-    for (const row of waiting) {
-      const uploaded = await uploadFollowUp(userId, row.id, chosen[row.id]);
-      if (!uploaded.ok) {
-        setPending(false);
-        setMessage(uploaded.message);
-        return;
-      }
-    }
-    const submitted = await submitPartnerReview();
-    setPending(false);
-    if (!submitted.ok) {
-      setMessage(submitted.message);
-      return;
-    }
-    await loadVerificationState(true);
-    setChosen({});
-    setMessage(submitted.message);
-    setRows(await loadDriverDocuments(userId));
-    setRefresh((value) => value + 1);
+  if (!complete) {
+    return (
+      <div className="grid gap-6">
+        <VerificationBanner />
+        <RequestedDocuments userId={userId} />
+      </div>
+    );
   }
-
   return (
     <div className="grid gap-6">
-      <VerificationBanner key={refresh} initialStatus={complete && open.length === 0 ? "approved" : ""} />
-      {message ? <p role="status" className="text-sm font-semibold">{message}</p> : null}
-      {open.length > 0 ? (
-        <form onSubmit={(event) => void send(event)} className="grid gap-4">
-          <h2 className="text-lg font-semibold">Documents SettlingIN asked for</h2>
-          {open.map((row) => (
-            <article key={row.id} className="grid gap-3 rounded-[1.75rem] border border-border bg-surface p-5">
-              <div>
-                <p className="font-semibold">{row.kind}</p>
-                <p className="text-sm text-muted">{row.status === "Pending" ? "Submitted. Waiting for review." : row.status === "Rejected" ? "Not accepted. Choose a new file, then press Submit." : "Choose this document, then press Submit. Nothing is sent until you do."}</p>
-              </div>
-              {row.reviewNote ? <p className="text-sm leading-6">{row.reviewNote}</p> : null}
-              {row.fileName ? <p className="text-sm text-muted">{row.fileName}</p> : null}
-              {chosen[row.id] ? <p className="text-sm font-semibold">Ready: {chosen[row.id].name}</p> : null}
-              {row.status === "Pending" ? null : (
-                <label className="grid gap-2 text-sm font-medium">
-                  Choose file
-                  <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={pending} onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (!file) return;
-                    setChosen((current) => ({ ...current, [row.id]: file }));
-                  }} />
-                  <span className="font-normal text-muted">JPG, PNG, WebP, or PDF.</span>
-                </label>
-              )}
-            </article>
-          ))}
-          {waiting.length > 0 ? <button type="submit" disabled={pending} className="min-h-12 w-fit rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{pending ? "Submitting…" : "Submit"}</button> : null}
-        </form>
-      ) : null}
+      <VerificationBanner initialStatus="approved" />
     </div>
   );
 }

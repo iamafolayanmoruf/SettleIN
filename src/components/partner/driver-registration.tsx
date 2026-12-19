@@ -4,15 +4,12 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { savePartnerApplication, submitPartnerApplication, uploadPartnerFile } from "@/lib/partner/client";
-import { stepsFor, validateStep, type DocumentRecord, type PartnerApplication, type PartnerFile } from "@/lib/partner/model";
+import { countries } from "@/lib/auth/countries";
+import { identityDocumentOptions, stepsFor, validateStep, type DocumentRecord, type PartnerApplication, type PartnerFile } from "@/lib/partner/model";
+import { RequestedDocuments } from "@/components/partner/requested-documents";
 
 const field = "min-h-12 w-full rounded-2xl border border-border bg-background px-4";
 const fuels = ["Petrol", "Diesel", "Hybrid", "Electric"];
-const identityTypes = [
-  ["passport", "Passport"],
-  ["biometric_residence_permit", "UK Biometric Residence Permit"],
-  ["national_identity_card", "Government-issued photo ID"],
-];
 
 const progressTail = ["Pending Verification", "Approved"];
 
@@ -116,6 +113,7 @@ export function DriverRegistration({
   }
 
   if (approved) return <Approved userId={userId} reviewedAt={reviewedAt} />;
+  if (status === "more_info" || status === "expired") return <RequestedDocuments userId={userId} reviewNote={reviewNote} />;
   if (waiting) {
     return (
       <Pending
@@ -211,14 +209,28 @@ function Personal({ form, preview, onChange, onPhoto }: { form: PartnerApplicati
 
 function Identity({ form, previews, onChange, onFile }: FileStep) {
   const record = form.driver.records["identity-document"];
+  const options = identityDocumentOptions(form.identity.country, true);
+  const documentType = options.some(([value]) => value === form.identity.documentType) ? form.identity.documentType : options[0]?.[0] ?? "passport";
   return (
     <div className="grid gap-4">
-      <label className="grid gap-1 text-sm font-medium">Document
-        <select className={field} value={form.identity.documentType} onChange={(event) => onChange({ ...form, identity: { ...form.identity, documentType: event.target.value } })}>
-          {identityTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      <label className="grid gap-1 text-sm font-medium">Country you are from
+        <select className={field} value={form.identity.country} onChange={(event) => {
+          const country = event.target.value;
+          const next = identityDocumentOptions(country, true);
+          onChange({ ...form, identity: { ...form.identity, country, documentType: next[0]?.[0] ?? "passport" } });
+        }}>
+          <option value="">Choose a country</option>
+          {countries.map((country) => <option key={country.iso} value={country.name}>{country.name}</option>)}
         </select>
       </label>
-      <DropUpload label="Upload the document" fileName={form.identity.document?.fileName} preview={previewFor(previews, form.identity.document)} onFile={(file) => onFile("identity-document", file, (uploaded) => ({ ...form, identity: { ...form.identity, document: uploaded } }))} />
+      {form.identity.country ? (
+        <label className="grid gap-1 text-sm font-medium">Identity document from {form.identity.country}
+          <select className={field} value={documentType} onChange={(event) => onChange({ ...form, identity: { ...form.identity, documentType: event.target.value } })}>
+            {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+      ) : <p className="text-sm leading-6 text-muted">Choose the country first. The identity documents for that country will appear next.</p>}
+      {form.identity.country ? <DropUpload label="Upload the document" fileName={form.identity.document?.fileName} preview={previewFor(previews, form.identity.document)} onFile={(file) => onFile("identity-document", file, (uploaded) => ({ ...form, identity: { ...form.identity, country: form.identity.country, documentType, document: uploaded } }))} /> : null}
       <StatusLine record={record} applicationStatus="draft" />
     </div>
   );
@@ -323,7 +335,7 @@ function Bank({ form, previews, onChange, onFile }: FileStep) {
 function Review({ form, onChange, onEdit }: { form: PartnerApplication; onChange: (form: PartnerApplication) => void; onEdit: (id: string) => void }) {
   const rows = [
     ["Personal Information", `${form.personal.firstName} ${form.personal.lastName}, ${form.personal.city} ${form.personal.postcode}`, "personal"],
-    ["Identity Verification", form.identity.document?.fileName || "Missing", "identity"],
+    ["Identity Verification", form.identity.country ? `${form.identity.country} · ${form.identity.document?.fileName || "Missing"}` : "Missing", "identity"],
     ["Driving Licence", form.driver.licenceNumber || "Missing", "licence"],
     ["Driver Verification", form.driver.dbs?.fileName || "Missing", "driverCheck"],
     ["Vehicle Information", form.driver.ownVehicle === "no" ? "No personal vehicle" : `${form.driver.make} ${form.driver.model} ${form.driver.plate}`.trim() || "Missing", "vehicle"],
@@ -480,7 +492,7 @@ function downloadApplication(form: PartnerApplication) {
     `Date of birth: ${form.personal.dateOfBirth}`,
     `National Insurance: ${form.nationalInsurance}`,
     `Emergency contact: ${form.professional.emergencyName} ${form.professional.emergencyPhone}`,
-    `Identity: ${form.identity.document?.fileName || ""}`,
+    `Identity: ${form.identity.country} ${form.identity.documentType} ${form.identity.document?.fileName || ""}`,
     `Licence: ${form.driver.licenceNumber} expires ${form.driver.licenceExpiry}`,
     `Vehicle: ${form.driver.ownVehicle === "no" ? "No personal vehicle" : `${form.driver.make} ${form.driver.model} ${form.driver.plate}`}`,
     `Bank: ${form.bank.bankName} ${form.bank.accountHolder}`,

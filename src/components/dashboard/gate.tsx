@@ -17,11 +17,11 @@ export function DashboardGate({ children }: { children: (account: AccountProfile
         router.replace("/login?next=/dashboard");
         return;
       }
-      if (profile.accountType === "partner" && profile.verificationStatus !== "approved" && profile.verificationStatus !== "expired") {
+      if (profile.accountType === "partner" && profile.verificationStatus !== "approved" && profile.verificationStatus !== "expired" && profile.verificationStatus !== "more_info") {
         router.replace("/partner/onboarding");
         return;
       }
-      if (profile.accountType === "partner" && profile.verificationStatus === "expired" && pathname !== "/dashboard/verification") {
+      if (profile.accountType === "partner" && (profile.verificationStatus === "expired" || profile.verificationStatus === "more_info") && pathname !== "/dashboard/verification") {
         router.replace("/dashboard/verification");
         return;
       }

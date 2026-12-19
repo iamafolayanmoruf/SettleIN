@@ -64,12 +64,14 @@ export async function updateSession(request: NextRequest) {
       await sendPartnerMail(user.email, "Verification expired", `The 5 days to submit ${names || "the requested documents"} have ended. Your partner dashboard is restricted. Sign in and submit the outstanding documents to start the review again. ${state.reviewNote || ""}`);
     }
   }
-  const partnerLocked = accountType === "partner" && !["approved", "expired"].includes(partnerStatus);
-  if (verified && accountType === "partner" && partnerStatus === "expired" && path.startsWith("/dashboard") && path !== "/dashboard/verification") {
+  const followUp = partnerStatus === "more_info" || partnerStatus === "expired";
+  const partnerLocked = accountType === "partner" && !["approved", "expired", "more_info"].includes(partnerStatus);
+  if (verified && accountType === "partner" && followUp && path.startsWith("/dashboard") && path !== "/dashboard/verification") {
     return redirectTo("/dashboard/verification");
   }
   if (verified && partnerLocked && path.startsWith("/dashboard")) return redirectTo("/partner/onboarding");
   if (verified && accountType === "partner" && partnerStatus === "approved" && path.startsWith("/partner/onboarding")) return redirectTo("/dashboard");
+  if (verified && accountType === "partner" && followUp && path.startsWith("/partner/onboarding")) return redirectTo("/dashboard/verification");
   if (isAuthPage && user) {
     if (path === "/login" && ["confirmed", "deleted", "reset"].some((key) => request.nextUrl.searchParams.get(key) === "1")) return response;
     if (!verified) {
@@ -78,7 +80,7 @@ export async function updateSession(request: NextRequest) {
     }
     if (await opensAdmin(supabase, user.email)) return redirectTo("/admin");
     if (partnerLocked) return redirectTo("/partner/onboarding");
-    if (partnerStatus === "expired") return redirectTo("/dashboard/verification");
+    if (partnerStatus === "expired" || partnerStatus === "more_info") return redirectTo("/dashboard/verification");
     const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
     return redirectTo(requested ?? "/dashboard");
   }

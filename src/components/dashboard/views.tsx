@@ -286,6 +286,9 @@ export function ReviewsView() {
 }
 
 export function VerificationView({ account }: { account: AccountProfile }) {
+  if (account.verificationStatus === "more_info" || account.verificationStatus === "expired") {
+    return <DriverVerification account={account} />;
+  }
   return (
     <PageTitle title="Verification" lead="The status below is the current one. If SettlingIN asks for a document, upload only that file.">
       <DriverVerification account={account} />

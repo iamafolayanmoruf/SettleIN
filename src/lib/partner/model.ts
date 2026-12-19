@@ -43,7 +43,7 @@ export type PartnerApplication = {
     country: string;
   };
   category: string;
-  identity: { documentType: string; document: PartnerFile | null; selfie: PartnerFile | null };
+  identity: { country: string; documentType: string; document: PartnerFile | null; selfie: PartnerFile | null };
   rightToWork: { evidenceType: string; shareCode: string; document: PartnerFile | null; declaration: boolean };
   bank: { bankName: string; accountHolder: string; accountNumber: string; sortCode: string; statement: PartnerFile | null };
   confirmed: boolean;
@@ -122,7 +122,7 @@ export function emptyApplication(account: AccountProfile): PartnerApplication {
     profilePhoto: account.avatarUrl || "",
     confirmed: false,
     category: categoryFromRole(account.partnerRole),
-    identity: { documentType: "passport", document: null, selfie: null },
+    identity: { country: "", documentType: "passport", document: null, selfie: null },
     rightToWork: { evidenceType: "share_code", shareCode: "", document: null, declaration: false },
     bank: { bankName: "", accountHolder: "", accountNumber: "", sortCode: "", statement: null },
     nationalInsurance: account.nationalInsurance,
@@ -183,7 +183,7 @@ export function mergeApplication(account: AccountProfile, payload: unknown): Par
     profilePhoto: String((payload as PartnerApplication).profilePhoto || base.profilePhoto),
     confirmed: (payload as PartnerApplication).confirmed === true,
     personal: { ...base.personal, ...((payload as PartnerApplication).personal ?? {}), email: account.email },
-    identity: { ...base.identity, ...((payload as PartnerApplication).identity ?? {}) },
+    identity: { ...base.identity, ...((payload as PartnerApplication).identity ?? {}), country: String((payload as PartnerApplication).identity?.country || "") },
     rightToWork: { ...base.rightToWork, ...((payload as PartnerApplication).rightToWork ?? {}) },
     bank: { ...base.bank, ...((payload as PartnerApplication).bank ?? {}), statement: (payload as PartnerApplication).bank?.statement ?? null },
     professional: { ...base.professional, ...((payload as PartnerApplication).professional ?? {}) },
@@ -257,6 +257,53 @@ function adult(value: string) {
   return !Number.isNaN(born.getTime()) && born <= limit;
 }
 
+export function identityDocumentOptions(country: string, driver = false): [string, string][] {
+  if (country === "United Kingdom") {
+    return driver
+      ? [
+          ["passport", "Passport"],
+          ["biometric_residence_permit", "UK biometric residence permit"],
+          ["national_identity_card", "Government-issued photo ID"],
+        ]
+      : [
+          ["passport", "Passport"],
+          ["driving_licence", "UK driving licence"],
+          ["biometric_residence_permit", "UK biometric residence permit"],
+          ["national_identity_card", "Government-issued photo ID"],
+        ];
+  }
+  if (country === "Ireland") {
+    return driver
+      ? [
+          ["passport", "Passport"],
+          ["biometric_residence_permit", "Irish residence permit"],
+          ["national_identity_card", "National identity card"],
+        ]
+      : [
+          ["passport", "Passport"],
+          ["driving_licence", "Irish driving licence"],
+          ["biometric_residence_permit", "Irish residence permit"],
+          ["national_identity_card", "National identity card"],
+        ];
+  }
+  return driver
+    ? [
+        ["passport", "Passport"],
+        ["national_identity_card", "National identity card"],
+        ["biometric_residence_permit", "Residence permit"],
+      ]
+    : [
+        ["passport", "Passport"],
+        ["national_identity_card", "National identity card"],
+        ["driving_licence", "Driving licence"],
+        ["biometric_residence_permit", "Residence permit"],
+      ];
+}
+
+export function identityDocumentLabel(country: string, documentType: string, driver = false) {
+  return identityDocumentOptions(country, driver).find(([value]) => value === documentType)?.[1] || documentType.replaceAll("_", " ");
+}
+
 export function validateStep(id: string, form: PartnerApplication) {
   if (id === "personal" && form.category === "airport_driver") return driverPersonalProblem(form);
   if (id === "personal") {
@@ -274,10 +321,12 @@ export function validateStep(id: string, form: PartnerApplication) {
   }
   if (id === "category") return form.category ? "" : "Choose the service you want to provide.";
   if (id === "identity" && form.category === "airport_driver") {
-    if (!form.identity.document) return "Upload a passport, UK biometric residence permit, or government-issued photo ID.";
+    if (!form.identity.country.trim()) return "Choose the country your identity document is from.";
+    if (!form.identity.document) return "Upload the identity document for the country you chose.";
     return "";
   }
   if (id === "identity") {
+    if (!form.identity.country.trim()) return "Choose the country your identity document is from.";
     if (!form.identity.document) return "Upload a passport, driving licence, biometric residence permit, or national identity card.";
     if (!form.identity.selfie) return "Upload a clear profile photo with your face visible.";
     return "";

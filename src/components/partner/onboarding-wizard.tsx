@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { currentAccount } from "@/lib/auth/client";
 import { loadPartnerApplication, savePartnerApplication, submitPartnerApplication, uploadPartnerFile } from "@/lib/partner/client";
 import { DriverRegistration } from "@/components/partner/driver-registration";
-import { categoryLabel, stepsFor, validateStep, type PartnerApplication, type PartnerFile } from "@/lib/partner/model";
+import { countries } from "@/lib/auth/countries";
+import { RequestedDocuments } from "@/components/partner/requested-documents";
+import { categoryLabel, identityDocumentOptions, stepsFor, validateStep, type PartnerApplication, type PartnerFile } from "@/lib/partner/model";
 
 const field = "min-h-12 rounded-2xl border border-border bg-background px-4";
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -61,6 +63,7 @@ export function PartnerOnboarding() {
   }
   if ((status === "pending" || status === "submitted") && submittedAt && !editing) return <Waiting reviewNote={reviewNote} />;
   if (status === "approved") return <p className="px-5 py-16 text-muted">Your dashboard is opening…</p>;
+  if (status === "more_info" || status === "expired") return <RequestedDocuments userId={userId} reviewNote={reviewNote} />;
 
   function patch(next: PartnerApplication) {
     setForm(next);
@@ -218,11 +221,29 @@ function Personal({ form, onChange }: { form: PartnerApplication; onChange: (for
 }
 
 function Identity({ form, previews, onChange, onFile }: FileProps & { onChange: (form: PartnerApplication) => void }) {
+  const options = identityDocumentOptions(form.identity.country);
+  const documentType = options.some(([value]) => value === form.identity.documentType) ? form.identity.documentType : options[0]?.[0] ?? "passport";
   return (
     <div className="grid gap-4">
-      <Select label="Photo identity document" value={form.identity.documentType} options={["passport", "driving_licence", "biometric_residence_permit", "national_identity_card"]} onChange={(value) => onChange({ ...form, identity: { ...form.identity, documentType: value } })} />
-      <p className="text-sm leading-6 text-muted">Upload a passport, UK driving licence, biometric residence permit, or national identity card. Then add a selfie with your face clear, in good light, without sunglasses or filters. JPG, PNG, or PDF, up to 10 MB.</p>
-      <FileSlot label="Identity document" file={form.identity.document} preview={previewFor(previews, form.identity.document)} onChange={(file) => void onFile("identity-document", file, (uploaded) => ({ ...form, identity: { ...form.identity, document: uploaded } }))} />
+      <label className="grid gap-1 text-sm font-medium">Country you are from
+        <select className={field} value={form.identity.country} onChange={(event) => {
+          const country = event.target.value;
+          const next = identityDocumentOptions(country);
+          onChange({ ...form, identity: { ...form.identity, country, documentType: next[0]?.[0] ?? "passport" } });
+        }}>
+          <option value="">Choose a country</option>
+          {countries.map((country) => <option key={country.iso} value={country.name}>{country.name}</option>)}
+        </select>
+      </label>
+      {form.identity.country ? (
+        <label className="grid gap-1 text-sm font-medium">Identity document from {form.identity.country}
+          <select className={field} value={documentType} onChange={(event) => onChange({ ...form, identity: { ...form.identity, documentType: event.target.value } })}>
+            {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+      ) : <p className="text-sm leading-6 text-muted">Choose the country first. The identity documents for that country will appear next.</p>}
+      <p className="text-sm leading-6 text-muted">Then add a selfie with your face clear, in good light, without sunglasses or filters. JPG, PNG, or PDF, up to 10 MB.</p>
+      {form.identity.country ? <FileSlot label="Identity document" file={form.identity.document} preview={previewFor(previews, form.identity.document)} onChange={(file) => void onFile("identity-document", file, (uploaded) => ({ ...form, identity: { ...form.identity, documentType, document: uploaded } }))} /> : null}
       <FileSlot label="Profile photo / selfie" file={form.identity.selfie} preview={previewFor(previews, form.identity.selfie)} accept="image/jpeg,image/png,image/webp" onChange={(file) => void onFile("profile-selfie", file, (uploaded) => ({ ...form, identity: { ...form.identity, selfie: uploaded } }))} />
     </div>
   );
@@ -353,7 +374,7 @@ function Review({ form, onEdit }: { form: PartnerApplication; onEdit: (id: strin
   const rows = [
     ["Personal", `${form.personal.firstName} ${form.personal.lastName}, ${form.personal.city} ${form.personal.postcode}`, "personal"],
     ["Category", categoryLabel(form.category), ""],
-    ["Identity", form.identity.document?.fileName || "Missing", "identity"],
+    ["Identity", form.identity.country ? `${form.identity.country} · ${form.identity.document?.fileName || "Missing"}` : "Missing", "identity"],
     ["Right to work", form.rightToWork.document?.fileName || form.rightToWork.shareCode || "Missing", "work"],
     ["Bank", form.bank.bankName ? `${form.bank.bankName}, account ending ${form.bank.accountNumber.slice(-4)}` : "Missing", "bank"],
     ["National Insurance", form.nationalInsurance || "Missing", "ni"],

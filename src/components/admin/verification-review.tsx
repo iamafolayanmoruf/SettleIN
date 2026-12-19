@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { identityDocumentLabel } from "@/lib/partner/model";
 import { statusWord } from "./verification-desk";
 
 type Document = { label: string; path: string; fileName: string; url: string };
@@ -77,6 +78,9 @@ export function VerificationReview({ userId }: { userId: string }) {
   if (!detail) return <p className="text-sm text-muted">{message || "Opening the application."}</p>;
 
   const personal = detail.payload.personal && typeof detail.payload.personal === "object" ? detail.payload.personal as Record<string, unknown> : {};
+  const identity = detail.payload.identity && typeof detail.payload.identity === "object" ? detail.payload.identity as Record<string, unknown> : {};
+  const identityCountry = String(identity.country || "");
+  const identityType = String(identity.documentType || "");
 
   return (
     <div className="grid gap-5">
@@ -85,6 +89,7 @@ export function VerificationReview({ userId }: { userId: string }) {
         <p className="text-sm font-semibold text-primary">{detail.category}</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-[-0.04em]">{detail.name}</h1>
         <p className="mt-2 text-sm text-muted">{statusWord(detail.status)} · {String(personal.email || "No email")} · {String(personal.phone || "No phone")}</p>
+        {identityCountry ? <p className="mt-2 text-sm">Identity document from {identityCountry}: {identityDocumentLabel(identityCountry, identityType, detail.category.toLowerCase().includes("driver"))}</p> : <p className="mt-2 text-sm text-muted">Identity country was not chosen on this application.</p>}
         {detail.reviewNote ? <p className="mt-3 text-sm">Last note: {detail.reviewNote}</p> : null}
       </header>
       {message ? <p className="text-sm font-semibold">{message}</p> : null}
