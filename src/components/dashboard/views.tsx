@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { SettlingAssistant } from "@/components/assistant/chat";
 import { DriverVerification } from "@/components/dashboard/driver-verification";
 import { DriverBalances } from "@/components/dashboard/driver-balances";
+import { PartnerBankForm } from "@/components/dashboard/partner-bank";
 import { DriverJobs, isRidePartner } from "@/components/dashboard/driver-jobs";
 import { VerificationBanner } from "@/components/partner/verification-banner";
 import { loadAccountNotices, markAccountNoticesRead, type AccountNotice } from "@/lib/partner/notices";
@@ -292,10 +293,11 @@ export function VerificationView({ account }: { account: AccountProfile }) {
   );
 }
 
-export function PayoutsView() {
+export function PayoutsView({ account }: { account: AccountProfile }) {
   return (
     <PageTitle title="Payouts" lead="SettlingIN sends available funds every Friday. A fare stays pending until the Support Team confirms the completed trip.">
       <DriverBalances variant="payouts" />
+      <PartnerBankForm accountId={account.id} />
       <AppCard audience="Payout alerts and job navigation are clearer in the app." />
     </PageTitle>
   );

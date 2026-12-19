@@ -88,7 +88,7 @@ function SectionBody({ section, account }: { section: string; account: AccountPr
     case "verification":
       return <VerificationView account={account} />;
     case "payouts":
-      return <PayoutsView />;
+      return <PayoutsView account={account} />;
     default:
       return null;
   }

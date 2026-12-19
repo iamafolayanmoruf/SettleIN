@@ -148,7 +148,7 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
         <p className="mt-2 text-3xl font-semibold">£0.00</p>
         <p className="mt-2 text-sm text-muted">Available funds are paid by SettlingIN every Friday. Pending fares become available after the completed trip is confirmed.</p>
         <Link href="/dashboard/payouts" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-card px-5 text-sm font-semibold">
-          Payout details
+          Bank details and payouts
         </Link>
       </section>
 
