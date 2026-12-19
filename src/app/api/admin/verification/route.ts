@@ -51,21 +51,13 @@ export async function GET(request: Request) {
   if (!supabase) return Response.json({ message: "Sign in on the Support Team desk to review applications." }, { status: 401 });
   const userId = new URL(request.url).searchParams.get("userId");
   if (!userId) {
-    const { data, error } = await supabase.from("partner_applications").select("user_id, category, status, submitted_at, reviewed_at, review_note").order("submitted_at", { ascending: false });
-    if (error) return Response.json({ message: error.message }, { status: 500 });
-    const ids = (data ?? []).map((row) => row.user_id);
-    const profiles = ids.length ? await supabase.from("profiles").select("id, first_name, last_name, account_status").in("id", ids) : { data: [] };
-    const names = new Map((profiles.data ?? []).map((row) => [row.id, `${row.first_name} ${row.last_name}`.trim()]));
-    const accountStatus = new Map((profiles.data ?? []).map((row) => [row.id, row.account_status]));
+    const listed = await supabase.rpc("admin_list_partner_applications");
+    if (listed.error) return Response.json({ message: listed.error.message }, { status: 500 });
+    const rows = (typeof listed.data === "string" ? JSON.parse(listed.data) : listed.data) as { userId: string; name: string; category: string; status: string; submittedAt: string; reviewedAt: string; reviewNote: string }[] | null;
     return Response.json({
-      applications: (data ?? []).map((row) => ({
-        userId: row.user_id,
-        name: names.get(row.user_id) || "Partner",
+      applications: (Array.isArray(rows) ? rows : []).map((row) => ({
+        ...row,
         category: categoryLabel(row.category),
-        status: accountStatus.get(row.user_id) === "suspended" ? "suspended" : row.status,
-        submittedAt: row.submitted_at,
-        reviewedAt: row.reviewed_at,
-        reviewNote: row.review_note,
       })),
     });
   }
@@ -91,9 +83,14 @@ export async function GET(request: Request) {
       url: path.startsWith("http") ? path : signed?.data?.signedUrl ?? "",
     };
   }));
+  const profile = await supabase.from("profiles").select("first_name, last_name").eq("id", userId).maybeSingle();
+  const payload = data.payload as { personal?: { firstName?: string; lastName?: string } } | null;
+  const profileName = `${profile.data?.first_name ?? ""} ${profile.data?.last_name ?? ""}`.trim();
+  const payloadName = `${payload?.personal?.firstName ?? ""} ${payload?.personal?.lastName ?? ""}`.trim();
   return Response.json({
     application: {
       userId,
+      name: profileName || payloadName || "Partner",
       category: categoryLabel(String(data.category)),
       status: data.status,
       payload: data.payload,
@@ -117,6 +114,9 @@ export async function POST(request: Request) {
   const decision = body?.decision ?? "";
   if (!userId || !["approved", "rejected", "more_info", "note", "request_document", "review_document"].includes(decision)) {
     return Response.json({ message: "Choose an application and a decision." }, { status: 400 });
+  }
+  if (decision === "rejected" && !body?.note?.trim()) {
+    return Response.json({ message: "Write the reason before declining this application." }, { status: 400 });
   }
   if (decision === "request_document" || decision === "review_document") {
     const result = await reviewExtraDocument(supabase, userId, decision, body);
