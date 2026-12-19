@@ -27,6 +27,7 @@ type DeskStay = {
 
 export function SimpleAccommodationDesk() {
   const [stays, setStays] = useState<DeskStay[]>([]);
+  const [tab, setTab] = useState<"new" | "past">("new");
   const [selectedId, setSelectedId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -45,9 +46,15 @@ export function SimpleAccommodationDesk() {
 
   useEffect(() => {
     void load().catch((reason: Error) => setError(reason.message));
+    const timer = window.setInterval(() => void load().catch((reason: Error) => setError(reason.message)), 8000);
+    return () => window.clearInterval(timer);
   }, []);
 
-  const selected = stays.find((stay) => stay.id === selectedId) ?? stays[0] ?? null;
+  const openStays = stays.filter((stay) => stay.stage !== "completed" && stay.workflow.requestDecision !== "declined");
+  const pastStays = stays.filter((stay) => stay.stage === "completed" || stay.workflow.requestDecision === "declined");
+  const listed = tab === "past" ? pastStays : openStays;
+  const selected = listed.find((stay) => stay.id === selectedId) ?? listed[0] ?? null;
+  const past = tab === "past";
 
   async function act(id: string, action: string, payload: Record<string, unknown> = {}) {
     setError("");
@@ -97,19 +104,24 @@ export function SimpleAccommodationDesk() {
     <div className="grid gap-5">
       <header>
         <h1 className="text-2xl font-semibold">Accommodation Requests</h1>
-        <p className="mt-1 text-sm text-muted">New requests appear here. Move each one to the next stage.</p>
+        <p className="mt-1 text-sm text-muted">New requests appear here. A completed request moves to Past Request on its own.</p>
       </header>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => { setTab("new"); setSelectedId(""); }} className={`h-11 rounded-full px-4 text-sm font-semibold ${tab === "new" ? "bg-primary text-primary-foreground" : "border border-border bg-surface"}`}>New Requests{openStays.length ? ` · ${openStays.length}` : ""}</button>
+        <button type="button" onClick={() => { setTab("past"); setSelectedId(""); }} className={`h-11 rounded-full px-4 text-sm font-semibold ${tab === "past" ? "bg-primary text-primary-foreground" : "border border-border bg-surface"}`}>Past Request{pastStays.length ? ` · ${pastStays.length}` : ""}</button>
+      </div>
+      {tab === "new" && openStays.length > 0 ? <p className="text-sm font-semibold">{openStays.length} new request{openStays.length === 1 ? "" : "s"} waiting.</p> : null}
       {notice ? <p className="text-sm font-medium">{notice}</p> : null}
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       <div className="grid items-start gap-4 lg:grid-cols-[16rem_1fr]">
         <ul className="grid gap-2">
-          {stays.map((stay) => (
+          {listed.map((stay) => (
             <li key={stay.id} className={`rounded-xl border p-3 ${selected?.id === stay.id ? "border-primary bg-lavender" : "border-border bg-surface"}`}>
               <button type="button" onClick={() => setSelectedId(stay.id)} className="w-full text-left">
                 <span className="block text-sm font-semibold">{stay.fullName}</span>
-                <span className="block text-xs text-muted">{stay.city} · {stageLabels[stay.stage]}</span>
+                <span className="block text-xs text-muted">{past ? stay.email : `${stay.city} · ${stageLabels[stay.stage]}`}</span>
               </button>
-              {stay.workflow.requestDecision !== "approved" ? (
+              {!past && stay.workflow.requestDecision !== "approved" ? (
                 <span className="mt-2 flex gap-2">
                   <button type="button" className="h-8 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => { setSelectedId(stay.id); ask("approve_request", {}, "Confirm this request and start looking"); }}>Confirm</button>
                   <button type="button" className="h-8 rounded-full border border-[#c2414a] px-3 text-xs font-semibold text-[#c2414a]" onClick={() => { setSelectedId(stay.id); ask("decline_request", {}, "Decline this request"); }}>Decline</button>
@@ -117,7 +129,7 @@ export function SimpleAccommodationDesk() {
               ) : null}
             </li>
           ))}
-          {stays.length === 0 ? <li className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">No accommodation requests yet.</li> : null}
+          {listed.length === 0 ? <li className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">{past ? "No past accommodation requests yet." : "No new accommodation requests."}</li> : null}
         </ul>
         {selected ? (
           <section className="grid gap-4 rounded-2xl border border-border bg-surface p-5">
@@ -127,7 +139,7 @@ export function SimpleAccommodationDesk() {
                 <p className="text-sm text-muted">{selected.email} · {selected.phone || "No phone"}</p>
                 <p className="mt-2 text-sm">Stage: {stageLabels[selected.stage]}</p>
               </div>
-              {selected.workflow.requestDecision !== "approved" ? (
+              {!past && selected.workflow.requestDecision !== "approved" ? (
                 <div className="flex gap-2">
                   <button type="button" className="h-10 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => ask("approve_request", {}, "Confirm this request and start looking")}>Confirm</button>
                   <button type="button" className="h-10 rounded-full border border-[#c2414a] px-4 text-sm font-semibold text-[#c2414a]" onClick={() => ask("decline_request", {}, "Decline this request")}>Decline</button>
@@ -146,7 +158,7 @@ export function SimpleAccommodationDesk() {
               <Row label="Additional requirements" value={selected.notes} />
             </dl>
             {selected.workflow.requestDecision === "declined" ? <p className="rounded-xl bg-[#fdeef0] px-3 py-2 text-sm text-[#c2414a]">Declined: {selected.workflow.supportDeclineReason}</p> : null}
-            <div className="flex flex-wrap gap-2">
+            {past ? null : <div className="flex flex-wrap gap-2">
               {simpleStages.filter((item) => item.id !== "completed").map((item) => {
                 const blocked = item.id === "options" && selected.workflow.options.every((option) => !option.published);
                 return (
@@ -158,11 +170,12 @@ export function SimpleAccommodationDesk() {
               {selected.workflow.payment.status !== "paid" && selected.stage === "payment_required" ? <button type="button" className="h-9 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => ask("mark_paid", { method: "Demo payment", transactionId: "demo" }, "Record a demo payment")}>Record demo payment</button> : null}
               {selected.workflow.payment.status === "paid" && selected.stage !== "completed" ? <button type="button" className="h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => ask("confirm_paid", {}, "Confirm payment and complete the request")}>Confirm payment</button> : null}
               <button type="button" className="h-9 rounded-full bg-[#fdeef0] px-3 text-xs font-semibold text-[#c2414a]" onClick={() => setConfirmDelete(true)}>Delete request</button>
-            </div>
+            </div>}
+            {past ? <button type="button" className="h-9 w-fit rounded-full bg-[#fdeef0] px-3 text-xs font-semibold text-[#c2414a]" onClick={() => setConfirmDelete(true)}>Delete request</button> : null}
             <div className="grid gap-2 rounded-xl border border-border p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold">Accommodation offers</h3>
-                <button type="button" className="h-10 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setBuilder("new")}>Create Accommodation Offer</button>
+                {past ? null : <button type="button" className="h-10 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setBuilder("new")}>Create Accommodation Offer</button>}
               </div>
               <p className="text-xs text-muted">Publish at least one offer before moving this request to Accommodation Options Available. You can add more than one so the member can compare them.</p>
               {selected.workflow.options.length === 0 ? <p className="text-sm text-muted">No offers yet.</p> : (
@@ -170,13 +183,14 @@ export function SimpleAccommodationDesk() {
                   {selected.workflow.options.map((option) => (
                     <li key={option.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-sm">
                       <span>{option.name || "Untitled"} · {formatPounds(option.pricePence)} · {option.published ? "Published" : "Draft"}{option.id === selected.workflow.selectedOptionId ? " · selected" : ""}</span>
-                      <button type="button" className="font-semibold text-primary" onClick={() => setBuilder(option)}>Edit</button>
+                      {past ? null : <button type="button" className="font-semibold text-primary" onClick={() => setBuilder(option)}>Edit</button>}
                     </li>
                   ))}
                 </ul>
               )}
             </div>
-            {selected.workflow.payment.status === "paid" ? <p className="text-sm">Paid {formatPounds(selected.workflow.payment.amountPence)}. Confirm payment to complete the request and email the receipt.</p> : null}
+            {selected.workflow.payment.status === "paid" && !past ? <p className="text-sm">Paid {formatPounds(selected.workflow.payment.amountPence)}. Confirm payment to complete the request and email the receipt.</p> : null}
+            {past && selected.workflow.payment.status === "paid" ? <p className="text-sm">Paid {formatPounds(selected.workflow.payment.amountPence)}.</p> : null}
           </section>
         ) : null}
       </div>

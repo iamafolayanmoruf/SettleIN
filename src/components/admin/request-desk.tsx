@@ -124,7 +124,7 @@ export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: S
     ticket.current += 1;
     setRequests((items) => items.filter((item) => item.id !== id));
     setSelected("");
-    setMessage("Chat ended. It has left this page and is in Past Request Inbox.");
+    setMessage("Chat ended. It has left this page.");
     window.dispatchEvent(new Event("settlingin-admin-alerts"));
   }
 
@@ -132,7 +132,7 @@ export function RequestDesk({ kind, title, initial = [], hint = "" }: { kind?: S
     <div className="grid gap-4">
       <header>
         <h1 className="text-3xl font-semibold tracking-[-0.04em]">{title}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">New requests appear here. End chat removes it from this page and keeps it in Past Request Inbox.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">New requests appear here. End chat removes it from this page.</p>
       </header>
       {message && requests.length > 0 ? <p className="text-sm font-semibold">{message}</p> : null}
       {pending ? <p className="text-sm text-muted">Saving…</p> : null}

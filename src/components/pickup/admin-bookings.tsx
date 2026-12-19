@@ -12,8 +12,8 @@ const labels: Record<string, string> = {
   awaiting_payment: "Awaiting payment",
   pending_driver: "Finding a driver",
   driver_assigned: "Driver Assigned",
-  en_route: "Driver En Route",
-  picked_up: "Passenger Picked Up",
+  en_route: "Ride started",
+  picked_up: "Driver marked complete",
   completed: "Trip Completed",
   cancelled: "Cancelled",
 };

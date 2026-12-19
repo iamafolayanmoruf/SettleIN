@@ -56,7 +56,6 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
   {
     title: "Operations",
     items: [
-      { href: "/admin/bookings", label: "Past Request Inbox", icon: ClipboardList },
       { href: "/admin/accommodation", label: "Accommodation Requests", icon: House },
       { href: "/admin/pickups", label: "Airport Pickup Requests", icon: Plane },
       { href: "/admin/jobs", label: "Job Requests", icon: Briefcase },
@@ -198,7 +197,7 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
               <div className="absolute right-0 z-40 mt-2 w-80 rounded-3xl border border-border bg-surface p-4 shadow-[0_24px_60px_-36px_rgba(16,35,58,0.45)]">
                 <p className="font-semibold">New requests</p>
                 <ul className="mt-3 grid max-h-80 gap-3 overflow-y-auto">
-                  {alerts.length === 0 ? <li className="text-sm text-muted">Nothing is waiting. Finished requests and tickets stay in Past Request Inbox.</li> : alerts.map((alert) => (
+                  {alerts.length === 0 ? <li className="text-sm text-muted">Nothing is waiting. New accommodation requests and ride updates appear here.</li> : alerts.map((alert) => (
                     <li key={alert.id}>
                       <Link href={alert.href || "/admin/notifications"} className="block text-sm leading-6" onClick={() => setAlertsOpen(false)}>
                         <span className="font-semibold">{alert.title}</span>

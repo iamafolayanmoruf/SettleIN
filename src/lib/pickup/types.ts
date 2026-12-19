@@ -134,4 +134,7 @@ export type PickupBooking = {
   stripeSessionId: string | null;
   driver: DriverProfile | null;
   email: { sentAt: string; provider: "resend" | "preview"; to: string; subject: string; html: string } | null;
+  rideStartedAt?: string;
+  driverCompletedAt?: string;
+  memberConfirmedAt?: string;
 };

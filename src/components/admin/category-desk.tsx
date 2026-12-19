@@ -15,7 +15,9 @@ function when(value: string) {
 function labelFor(status: string) {
   if (status === "driver_assigned") return "Driver accepted";
   if (status === "pending_driver") return "Finding a driver";
-  if (status === "completed" || status === "closed") return "Delivered";
+  if (status === "en_route") return "Ride started";
+  if (status === "picked_up") return "Driver completed";
+  if (status === "completed" || status === "closed") return "Both confirmed";
   if (status === "in_progress") return "In progress";
   if (status === "replied") return "Replied";
   return "Submitted";
@@ -90,7 +92,7 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
         <div>
           <p className="text-[10px] font-bold tracking-[0.14em] text-muted">SUPPORT TEAM</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-[-0.04em]">{category.deskTitle}</h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-muted">{kind === "pickup" ? "Each airport pickup shows the member who booked it and the driver partner who accepted it. Confirm a delivered fare to make it available. Available funds are paid every Friday." : `Only ${category.label.toLowerCase()} requests arrive in this desk.`}</p>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted">{kind === "pickup" ? "Each airport pickup shows the date, the member, and the driver. The driver starts and completes the ride, then the member confirms. You can still move a ride if you need to, and you are notified when the driver completes it." : `Only ${category.label.toLowerCase()} requests arrive in this desk.`}</p>
         </div>
         <div className="flex items-center gap-3">
           {kind === "pickup" ? <button type="button" className="h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => void payFriday(setMessage, load)}>Send Friday payouts</button> : null}
@@ -145,7 +147,7 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
                   <h2 className="text-xl font-semibold">{current.fullName || "Member"}</h2>
                   <p className="text-sm text-muted">{current.email || "No email"} · {current.id}</p>
                 </div>
-                <button type="button" className="h-10 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setConfirming(true)}>Complete request</button>
+                {kind === "pickup" ? null : <button type="button" className="h-10 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setConfirming(true)}>Complete request</button>}
               </div>
               <div className="flex gap-2 px-5 pt-4">
                 {(["details", "chat", "activity"] as const).map((item) => (
@@ -169,6 +171,17 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
                         </div>
                       </div>
                     ) : null}
+                    {kind === "pickup" ? (
+                      <div className="grid gap-2 rounded-xl bg-card px-3 py-3">
+                        <p className="text-sm font-semibold">Ride checks</p>
+                        <p className="text-sm text-muted">Started: {current.details.rideStartedAt || "Not started"} · Driver completed: {current.details.driverCompletedAt || "Waiting"} · Member confirmed: {current.details.memberConfirmedAt || "Waiting"}</p>
+                        <div className="flex flex-wrap gap-2">
+                          {current.status === "driver_assigned" ? <button type="button" className="h-10 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => void act("ride_start")}>Record ride started</button> : null}
+                          {current.status === "driver_assigned" || current.status === "en_route" ? <button type="button" className="h-10 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => void act("ride_driver_complete")}>Record driver completed</button> : null}
+                          {current.status === "picked_up" ? <button type="button" className="h-10 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground" onClick={() => void act("ride_member_confirm")}>Record member confirmation</button> : null}
+                        </div>
+                      </div>
+                    ) : null}
                     {kind === "pickup" && current.details.earningStatus === "pending" ? (
                       <button type="button" className="h-11 w-fit rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => void act("confirm_funds")}>Confirm funds</button>
                     ) : null}
@@ -185,13 +198,15 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
                         <input value={assignee} onChange={(event) => setAssignee(event.target.value)} className="h-10 w-56 rounded-xl border border-border bg-background px-3 text-sm font-medium" placeholder="Support team member" />
                       </label>
                       <button type="button" className="h-10 rounded-xl border border-border px-3 text-xs font-semibold" onClick={() => void act("assign", { assignee })}>Save</button>
-                      <label className="grid gap-1 text-xs font-semibold">Status
-                        <select value={["submitted", "in_progress", "replied"].includes(current.status) ? current.status : "submitted"} onChange={(event) => void act("status", { status: event.target.value })} className="h-10 rounded-xl border border-border bg-background px-3 text-sm">
-                          <option value="submitted">Submitted</option>
-                          <option value="in_progress">In progress</option>
-                          <option value="replied">Replied</option>
-                        </select>
-                      </label>
+                      {kind === "pickup" ? null : (
+                        <label className="grid gap-1 text-xs font-semibold">Status
+                          <select value={["submitted", "in_progress", "replied"].includes(current.status) ? current.status : "submitted"} onChange={(event) => void act("status", { status: event.target.value })} className="h-10 rounded-xl border border-border bg-background px-3 text-sm">
+                            <option value="submitted">Submitted</option>
+                            <option value="in_progress">In progress</option>
+                            <option value="replied">Replied</option>
+                          </select>
+                        </label>
+                      )}
                     </div>
                   </div>
                 ) : null}

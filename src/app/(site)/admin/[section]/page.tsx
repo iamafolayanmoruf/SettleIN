@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AdminSection } from "@/components/admin/sections";
 import { adminAccess, canSection } from "@/lib/admin/permissions";
 import { defaultSettings, readSettings } from "@/lib/admin/settings";
@@ -11,6 +11,7 @@ const sections = new Set(["users", "partners", "verification", "bookings", "jobs
 export default async function AdminSectionPage({ params, searchParams }: { params: Promise<{ section: string }>; searchParams: Promise<{ q?: string }> }) {
   const { section } = await params;
   if (!sections.has(section)) notFound();
+  if (section === "bookings") redirect("/admin/accommodation");
   const access = await adminAccess();
   if (!canSection(section, access.permissions)) return <p className="text-sm leading-6 text-muted">Your role does not include this section.</p>;
   const query = (await searchParams).q ?? "";

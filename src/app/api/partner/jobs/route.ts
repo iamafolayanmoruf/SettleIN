@@ -22,6 +22,11 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { id?: string; action?: string } | null;
   const id = body?.id?.trim() ?? "";
   if (!id) return Response.json({ message: "Choose a request." }, { status: 400 });
+  if (body?.action === "start") {
+    const started = await supabase.rpc("driver_start_trip", { job_id: id });
+    if (started.error) return Response.json({ message: started.error.message }, { status: 400 });
+    return Response.json({ booking: started.data });
+  }
   if (body?.action === "deliver") {
     const delivered = await supabase.rpc("driver_complete_trip", { job_id: id });
     if (delivered.error) return Response.json({ message: delivered.error.message }, { status: 400 });

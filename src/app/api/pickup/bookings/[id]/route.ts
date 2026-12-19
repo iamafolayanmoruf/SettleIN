@@ -21,6 +21,15 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!booking || booking.passenger.email.toLowerCase() !== (body?.email || "").trim().toLowerCase()) {
     return Response.json({ message: "That booking could not be found." }, { status: 404 });
   }
+  if (body?.action === "confirm") {
+    const supabase = await createSupabaseServer();
+    const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+    if (!supabase || !user) return Response.json({ message: "Sign in to confirm this ride." }, { status: 401 });
+    const confirmed = await supabase.rpc("passenger_confirm_trip", { job_id: id });
+    if (confirmed.error) return Response.json({ message: confirmed.error.message }, { status: 400 });
+    const next = await getBooking(id);
+    return Response.json({ booking: next ?? confirmed.data });
+  }
   if (body?.action !== "cancel") return Response.json({ message: "Nothing to update." }, { status: 400 });
   if (booking.status !== "pending_driver" && booking.status !== "driver_assigned") {
     return Response.json({ message: "This ride can no longer be cancelled here." }, { status: 409 });

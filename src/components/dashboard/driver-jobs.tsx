@@ -21,6 +21,13 @@ type Job = {
   mine: boolean;
 };
 
+function rideLabel(status: string) {
+  if (status === "en_route") return "Ride started. The member can see that the ride has started.";
+  if (status === "picked_up") return "You marked this ride as completed. Waiting for the member to confirm.";
+  if (status === "completed") return "The member confirmed this ride. The fare is pending until the Support Team confirms it.";
+  return "";
+}
+
 export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [message, setMessage] = useState("");
@@ -53,12 +60,11 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
     const body = (await response.json().catch(() => null)) as { message?: string } | null;
     setPending("");
     if (!response.ok) {
-      setMessage(body?.message || (action === "deliver" ? "That trip could not be marked as delivered." : "Another driver accepted this request."));
+      setMessage(body?.message || (action === "start" ? "That ride could not be started." : action === "deliver" ? "That trip could not be marked as completed." : "Another driver accepted this request."));
       await load();
       return;
     }
-    setJobs((current) => current.map((job) => (job.id === id ? { ...job, mine: true, status: action === "deliver" ? "completed" : job.status } : job)));
-    setMessage(action === "deliver" ? "Trip delivered. The fare is pending until the Support Team confirms it." : "You accepted the request. It has left every other driver's list, and the member has been notified.");
+    setMessage(action === "start" ? "Ride started. The member can see that the ride has started." : action === "deliver" ? "Ride marked as completed. The Support Team has been notified, and the member needs to confirm." : "You accepted the request. It has left every other driver's list, and the member has been notified.");
     await load();
   }
 
@@ -94,10 +100,18 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
               <p className="text-xs font-semibold text-primary">{job.title}</p>
               <h3 className="mt-1 font-semibold">{job.passenger || "Member"}</h3>
               <p className="text-sm text-muted">{job.summary}</p>
+              {job.when ? <p className="mt-1 text-sm">{job.when}</p> : null}
               {job.phone ? <a href={`tel:${job.phone}`} className="mt-2 inline-flex text-sm font-semibold text-primary">Call {job.phone}</a> : null}
-              {job.status === "completed" ? <p className="mt-3 text-sm font-semibold">Delivered. The fare is pending until it is confirmed.</p> : (
+              {rideLabel(job.status) ? <p className="mt-3 text-sm font-semibold">{rideLabel(job.status)}</p> : null}
+              {job.kind === "pickup" && job.status === "driver_assigned" ? (
+                <button type="button" disabled={pending === job.id} onClick={() => void accept(job.id, "start")} className="mt-4 min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Starting…" : "Start ride"}</button>
+              ) : null}
+              {job.kind === "pickup" && job.status === "en_route" ? (
+                <button type="button" disabled={pending === job.id} onClick={() => void accept(job.id, "deliver")} className="mt-4 min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Saving…" : "Mark as completed"}</button>
+              ) : null}
+              {job.kind !== "pickup" && job.status !== "completed" ? (
                 <button type="button" disabled={pending === job.id} onClick={() => void accept(job.id, "deliver")} className="mt-4 min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Saving…" : "Mark as delivered"}</button>
-              )}
+              ) : null}
             </div>
             <RideChat jobId={job.id} />
           </article>

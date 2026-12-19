@@ -42,7 +42,7 @@ export function BookingsView({ account }: { account: AccountProfile }) {
       <div className="flex flex-col gap-3 sm:flex-row">
         <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} aria-label="Search bookings" placeholder="Search service or date" className="min-h-12 flex-1 rounded-2xl border border-border bg-surface px-4" />
         <select value={status} aria-label="Filter by status" onChange={(event) => { setStatus(event.target.value); setPage(0); }} className="min-h-12 rounded-2xl border border-border bg-surface px-4">
-          {["All", "Finding a driver", "Driver Assigned", "Driver En Route", "Passenger Picked Up", "Trip Completed", "Cancelled"].map((item) => <option key={item}>{item}</option>)}
+          {["All", "Finding a driver", "Driver Assigned", "Ride started", "Driver marked complete", "Trip Completed", "Cancelled"].map((item) => <option key={item}>{item}</option>)}
         </select>
       </div>
       <div className="rounded-[1.75rem] border border-border bg-surface p-6">

@@ -8,6 +8,11 @@ import type { AccountType } from "@/lib/auth/types";
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
+  if (request.nextUrl.pathname === "/admin/bookings") {
+    const next = request.nextUrl.clone();
+    next.pathname = "/admin/accommodation";
+    return NextResponse.redirect(next);
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return response;

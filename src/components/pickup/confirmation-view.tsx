@@ -18,7 +18,7 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
   const bookingQuery = useQuery({
     queryKey: ["pickup-booking", bookingId, ready],
     enabled: ready,
-    refetchInterval: (query) => (query.state.data?.status === "pending_driver" || query.state.data?.status === "driver_assigned" ? 8000 : false),
+    refetchInterval: (query) => (["pending_driver", "driver_assigned", "en_route", "picked_up"].includes(query.state.data?.status || "") ? 8000 : false),
     queryFn: async () => {
       const response = await fetch(`/api/pickup/bookings/${bookingId}`);
       const body = await response.json();
@@ -37,6 +37,8 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
   }, [bookingId, sessionId]);
 
   const booking = bookingQuery.data;
+  const [confirming, setConfirming] = useState(false);
+  const [confirmMessage, setConfirmMessage] = useState("");
 
   useEffect(() => {
     if (!booking || booking.status === "awaiting_payment") return;
@@ -90,6 +92,40 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
         </dl>
       </section>
       {booking.driver ? <DriverCard driver={booking.driver} /> : <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm text-muted">A driver partner can accept this pickup. You will see their photo, name, car colour, plate number, and phone number here.</p>}
+      {booking.status === "en_route" ? <p className="rounded-[1.5rem] border border-border bg-lavender px-5 py-4 text-sm font-semibold">Your ride has started. The Support Team can see this update.</p> : null}
+      {booking.status === "picked_up" ? (
+        <section className="rounded-[1.5rem] border border-border bg-surface p-6">
+          <h2 className="text-lg font-semibold">Confirm this ride</h2>
+          <p className="mt-2 text-sm leading-6 text-muted">Your driver marked this airport pickup as completed. Confirm it so the Support Team can see that both of you agree the ride finished.</p>
+          {confirmMessage ? <p className="mt-3 text-sm font-semibold">{confirmMessage}</p> : null}
+          <button
+            type="button"
+            disabled={confirming}
+            className="mt-4 min-h-12 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+            onClick={() => {
+              setConfirming(true);
+              setConfirmMessage("");
+              void fetch(`/api/pickup/bookings/${booking.id}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: booking.passenger.email, action: "confirm" }),
+              }).then(async (response) => {
+                const body = (await response.json().catch(() => null)) as { message?: string } | null;
+                setConfirming(false);
+                if (!response.ok) {
+                  setConfirmMessage(body?.message || "This ride could not be confirmed.");
+                  return;
+                }
+                setConfirmMessage("You confirmed this ride. The Support Team can see both confirmations.");
+                await bookingQuery.refetch();
+              });
+            }}
+          >
+            {confirming ? "Confirming…" : "I confirm this ride is complete"}
+          </button>
+        </section>
+      ) : null}
+      {booking.status === "completed" ? <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm font-semibold">This ride is complete. The driver marked it completed and you confirmed it.</p> : null}
       {booking.driver ? <RideChat jobId={booking.id} /> : null}
       <div className="flex flex-wrap gap-3">
         <Link href="/dashboard/bookings" className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">View booking</Link>

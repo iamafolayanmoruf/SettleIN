@@ -43,7 +43,16 @@ export async function POST(request: Request) {
     if (confirmed.error) return Response.json({ message: confirmed.error.message }, { status: 400 });
     return Response.json({ ok: true, message: "Funds are now active on the driver partner dashboard. SettlingIN pays them on Friday." });
   }
+  if (body?.action === "ride_start" || body?.action === "ride_driver_complete" || body?.action === "ride_member_confirm") {
+    const rideAction = body.action === "ride_start" ? "start" : body.action === "ride_driver_complete" ? "driver_complete" : "member_confirm";
+    const moved = await supabase.rpc("admin_move_pickup_ride", { booking_id: id, ride_action: rideAction });
+    if (moved.error) return Response.json({ message: moved.error.message }, { status: 400 });
+    const message = rideAction === "start" ? "Ride marked as started." : rideAction === "driver_complete" ? "Driver completion recorded. Waiting for the member to confirm." : "Member confirmation recorded. The fare is pending until you confirm funds.";
+    return Response.json({ ok: true, message });
+  }
   if (body?.action === "close" || body?.action === "complete") {
+    const current = await supabase.from("service_requests").select("kind").eq("id", id).maybeSingle();
+    if (current.data?.kind === "pickup") return Response.json({ message: "Airport pickups are completed by the driver and the member. Use the ride updates on this desk if you need to move one." }, { status: 400 });
     const completed = await supabase.rpc("complete_service_request", {
       request_id: id,
       summary: body.summary?.trim().slice(0, 2000) ?? "",
@@ -51,7 +60,7 @@ export async function POST(request: Request) {
       token,
     });
     if (completed.error) return Response.json({ message: completed.error.message }, { status: 400 });
-    return Response.json({ ok: true, message: "Request completed. It is saved in the member's history and in Past Request Inbox." });
+    return Response.json({ ok: true, message: "Request completed. It is saved in the member's history." });
   }
   if (body?.action === "assign") {
     const assignee = body.assignee?.trim().slice(0, 120) ?? "";

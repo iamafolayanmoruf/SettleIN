@@ -49,7 +49,9 @@ export async function POST(request: Request) {
     id: saved.id,
     userId: user.id,
     email: user.email,
+    fullName: saved.fullName,
     kind: "accommodation",
+    title: "New accommodation request",
     summary: `${saved.city}${saved.area ? ` · ${saved.area}` : ""} · ${saved.accommodationType} · ${saved.budget}`,
     details: detailRecord({
       destination: saved.city,
