@@ -220,13 +220,14 @@ export async function POST(request: Request) {
     const kind = body?.document?.kind?.trim() || "Document";
     const note = body?.document?.reviewNote?.trim() ?? "";
     if (status === "approved") {
+      await db.rpc("sync_partner_documents", { account: userId });
       const settled = await db.rpc("settle_partner_documents", { account: userId });
       const result = typeof settled.data === "string" ? settled.data : "";
       if (result.includes("@")) {
         await sendPartnerMail(result, "Verification complete", "Congratulations! Your verification has been successfully completed. Your SettlingIN Partner account is now fully verified, and you can start using your Partner Dashboard and receiving customer requests.");
-        return NextResponse.json({ message: "Document approved. Verification is complete." });
+        return NextResponse.json({ message: "Document approved and saved on the profile. Verification is complete." });
       }
-      return NextResponse.json({ message: result === "pending" ? "Document approved. The application is under review." : "Document approved." });
+      return NextResponse.json({ message: result === "pending" ? "Document approved and saved on the profile. The application is under review." : "Document approved and saved on the profile. Only the Support Team can open it." });
     }
     if (status === "requested" || status === "rejected") {
       const detail = status === "rejected" ? `${kind} was not accepted. ${note}` : `Please upload a new ${kind}. ${note}`;

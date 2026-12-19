@@ -71,8 +71,8 @@ export async function loadDriverDocuments(userId: string) {
   const rows = data ?? [];
   return Promise.all(rows.map(async (row) => {
     const path = String(row.file_url ?? "");
-    const signed = path.startsWith("http") ? { data: { signedUrl: path } } : path ? await supabase.storage.from("driver-documents").createSignedUrl(path, 60 * 30) : null;
     const status = String(row.status ?? "pending");
+    const signed = status === "approved" ? null : path.startsWith("http") ? { data: { signedUrl: path } } : path ? await supabase.storage.from("driver-documents").createSignedUrl(path, 60 * 30) : null;
     return {
       id: String(row.id),
       kind: String(row.kind),

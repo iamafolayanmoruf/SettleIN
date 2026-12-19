@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { identityDocumentLabel } from "@/lib/partner/model";
+import { DocumentPopup, isPdfDocument } from "./document-popup";
 import { statusWord } from "./verification-desk";
 
 type Document = { id: string; label: string; path: string; fileName: string; url: string; status: string; reviewNote: string };
@@ -27,7 +28,7 @@ function statusLabel(status: string) {
 export function VerificationReview({ userId }: { userId: string }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [message, setMessage] = useState("");
-  const [zoom, setZoom] = useState("");
+  const [viewing, setViewing] = useState<Document | null>(null);
   const [dialog, setDialog] = useState<"" | "approve" | "more" | "decline" | "approved">("");
   const [reason, setReason] = useState("");
   const [documentTitle, setDocumentTitle] = useState("");
@@ -134,7 +135,7 @@ export function VerificationReview({ userId }: { userId: string }) {
       {message ? <p className="text-sm font-semibold">{message}</p> : null}
       <section className="grid gap-3">
         <h2 className="text-xl font-semibold">Submitted documents</h2>
-        <p className="text-sm leading-6 text-muted">Each file the partner sent is saved on their profile. Open it, then mark it correct or not correct. Only the Support Team can see these files.</p>
+        <p className="text-sm leading-6 text-muted">Open each file in the viewer, then mark it correct or not correct. A correct file is saved on the profile, and only the Support Team can open it.</p>
         {detail.documents.length === 0 ? <p className="text-sm text-muted">No documents are on this application yet.</p> : (
           <div className="grid gap-3">
             {detail.documents.map((document) => (
@@ -146,12 +147,12 @@ export function VerificationReview({ userId }: { userId: string }) {
                   </div>
                 </div>
                 {document.reviewNote ? <p className="text-sm leading-6">{document.reviewNote}</p> : null}
-                {document.url && document.fileName && !document.fileName.toLowerCase().endsWith(".pdf") ? (
-                  <button type="button" className="block w-full" onClick={() => setZoom(document.url)}>
+                {document.url && document.fileName && !isPdfDocument(document.fileName, document.url) ? (
+                  <button type="button" className="block w-full" onClick={() => setViewing(document)}>
                     <img src={document.url} alt="" className="h-52 w-full rounded-2xl object-cover" />
                   </button>
                 ) : null}
-                {document.url ? <a className="inline-flex text-sm font-semibold text-primary" href={document.url} target="_blank" rel="noreferrer">Open document</a> : <p className="text-sm text-muted">{document.status === "requested" ? "The partner has not uploaded this file yet." : "This file could not be opened."}</p>}
+                {document.url ? <button type="button" className="inline-flex text-sm font-semibold text-primary" onClick={() => setViewing(document)}>Open document</button> : <p className="text-sm text-muted">{document.status === "requested" ? "The partner has not uploaded this file yet." : "This file could not be opened."}</p>}
                 {document.fileName && document.status !== "approved" ? (
                   <div className="grid gap-3">
                     <label className="grid gap-1 text-sm font-medium">Note if it is not correct
@@ -218,7 +219,7 @@ export function VerificationReview({ userId }: { userId: string }) {
           </div>
         </div>
       ) : null}
-      {zoom ? <button type="button" className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-6" onClick={() => setZoom("")}><img src={zoom} alt="" className="max-h-[90vh] max-w-[90vw] object-contain" /></button> : null}
+      {viewing?.url ? <DocumentPopup title={viewing.label} fileName={viewing.fileName} url={viewing.url} onClose={() => setViewing(null)} /> : null}
     </div>
   );
 }

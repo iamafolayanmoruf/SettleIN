@@ -4,6 +4,7 @@ import { adminDay, adminWhen, initials, pounds } from "@/lib/admin/format";
 import { monthSeries } from "@/lib/admin/snapshot";
 import { Bars, DataTable, Empty, Panel, Stat } from "./ui";
 import { AccountControls, DocumentForm, DocumentReview, ExportAccount, MessageList, NoteEditor, NoteForm, RequestDocument } from "./account-controls";
+import { DocumentOpenButton } from "./document-popup";
 import { roleTitle } from "@/lib/admin/rbac";
 import { RoleAccessCard } from "./role-select";
 
@@ -257,7 +258,7 @@ function Files({ account }: { account: AccountDossier }) {
       <RequestDocument accountId={account.summary.id} />
       <DocumentForm accountId={account.summary.id} />
       <Panel title="Documents">
-        <p className="text-sm leading-6 text-muted">Files the partner submitted are saved here. Only the Support Team can open them.</p>
+        <p className="text-sm leading-6 text-muted">Approved files are saved on this profile. Open a document in the viewer. Only the Support Team can see these files.</p>
         {account.documents.length === 0 ? <Empty>No passport, visa, CV, licence, or vehicle documents are on file.</Empty> : (
           <div className="grid gap-4">
             {account.documents.map((document) => (
@@ -267,10 +268,9 @@ function Files({ account }: { account: AccountDossier }) {
                     <p className="font-semibold">{document.kind}</p>
                     <p className="text-sm text-muted">{document.fileName || "No file yet"} · {document.status === "approved" ? "Correct" : document.status === "rejected" ? "Not correct" : document.status === "requested" ? "Waiting for a new file" : "Waiting for review"} · {adminWhen(document.createdAt)}</p>
                   </div>
-                  {document.fileUrl.startsWith("https://") ? <a href={document.fileUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary">Open document</a> : null}
+                  <DocumentOpenButton title={document.kind} fileName={document.fileName} url={document.fileUrl} />
                 </div>
                 {document.reviewNote ? <p className="text-sm leading-6">{document.reviewNote}</p> : null}
-                {document.fileUrl.startsWith("https://") && !/\.pdf(\?|$)/i.test(document.fileUrl) && !document.fileName.toLowerCase().endsWith(".pdf") ? <img src={document.fileUrl} alt="" className="max-h-80 rounded-xl object-contain" /> : null}
                 <DocumentReview accountId={account.summary.id} document={document} />
               </article>
             ))}
