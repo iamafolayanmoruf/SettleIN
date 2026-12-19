@@ -71,7 +71,7 @@ export function DriverRegistration({
       setMessage(saved.message);
       return;
     }
-    setStep(nextStep);
+    setStep(nextStep >= steps.length ? steps.length - 1 : nextStep);
   }
 
   async function submit() {
@@ -135,15 +135,33 @@ export function DriverRegistration({
       {status === "rejected" || status === "more_info" ? (
         <p className="rounded-2xl bg-accent px-4 py-3 text-sm leading-6">{status === "rejected" ? "The Support Team did not approve this application." : "The Support Team needs something else."} {reviewNote}</p>
       ) : null}
+      {message ? <p role="status" className="text-sm font-semibold">{message}</p> : null}
       <ol className="grid gap-2">
         {steps.map((item, index) => {
-          const done = !validateStep(item.id, form) && index !== step;
+          const open = index === step;
+          const done = !validateStep(item.id, form) && !open;
           return (
-            <li key={item.id}>
-              <button type="button" onClick={() => void go(index)} className={`flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 text-left text-sm font-semibold ${index === step ? "bg-primary text-primary-foreground" : "bg-card"}`}>
-                <span className={`grid h-7 w-7 place-items-center rounded-full text-xs ${done ? "bg-emerald-600 text-white" : index === step ? "bg-white/20" : "bg-background"}`}>{done ? "✓" : index + 1}</span>
+            <li key={item.id} className="overflow-hidden rounded-2xl">
+              <button type="button" aria-expanded={open} onClick={() => setStep(open ? -1 : index)} className={`flex min-h-11 w-full items-center gap-3 px-3 text-left text-sm font-semibold ${open ? "bg-primary text-primary-foreground" : "bg-card"}`}>
+                <span className={`grid h-7 w-7 place-items-center rounded-full text-xs ${done ? "bg-emerald-600 text-white" : open ? "bg-white/20" : "bg-background"}`}>{done ? "✓" : index + 1}</span>
                 {item.title}
               </button>
+              {open ? (
+                <motion.form initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} onSubmit={(event) => { event.preventDefault(); void (item.id === "review" ? submit() : go(index + 1)); }} className="grid gap-4 border border-t-0 border-border bg-surface p-5 sm:p-6">
+                  <p className="text-sm leading-6 text-muted">Fill in {item.title} here, then continue to the next section.</p>
+                  {item.id === "personal" ? <Personal form={form} preview={previews[form.identity.selfie?.path ?? ""]} onChange={patch} onPhoto={(file) => setCrop({ file, url: URL.createObjectURL(file) })} /> : null}
+                  {item.id === "identity" ? <Identity form={form} previews={previews} onChange={patch} onFile={(kind, file, apply) => void storeFile(kind, file, apply)} /> : null}
+                  {item.id === "licence" ? <Licence form={form} previews={previews} onChange={patch} onFile={(kind, file, apply) => void storeFile(kind, file, apply)} /> : null}
+                  {item.id === "driverCheck" ? <DriverCheck form={form} previews={previews} onChange={patch} onFile={(kind, file, apply) => void storeFile(kind, file, apply)} /> : null}
+                  {item.id === "vehicle" ? <Vehicle form={form} onChange={patch} /> : null}
+                  {item.id === "vehicleDocs" ? <VehicleDocs form={form} previews={previews} onChange={patch} onFile={(kind, file, apply) => void storeFile(kind, file, apply)} /> : null}
+                  {item.id === "bank" ? <Bank form={form} previews={previews} onChange={patch} onFile={(kind, file, apply) => void storeFile(kind, file, apply)} /> : null}
+                  {item.id === "review" ? <Review form={form} onChange={patch} onEdit={(id) => setStep(steps.findIndex((entry) => entry.id === id))} /> : null}
+                  <div className="flex flex-wrap gap-3">
+                    <button type="submit" disabled={pending} className="min-h-12 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{pending ? "Saving…" : item.id === "review" ? "Submit Partner Application" : "Continue"}</button>
+                  </div>
+                </motion.form>
+              ) : null}
             </li>
           );
         })}
@@ -154,22 +172,6 @@ export function DriverRegistration({
           </li>
         ))}
       </ol>
-      {message ? <p role="status" className="text-sm font-semibold">{message}</p> : null}
-      <motion.form key={current.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} onSubmit={(event) => { event.preventDefault(); void (current.id === "review" ? submit() : go(step + 1)); }} className="grid gap-4 rounded-[1.75rem] border border-border bg-surface p-5 sm:p-6">
-        <h2 className="text-2xl font-semibold tracking-tight">{current.title}</h2>
-        {current.id === "personal" ? <Personal form={form} preview={previews[form.identity.selfie?.path ?? ""]} onChange={patch} onPhoto={(file) => setCrop({ file, url: URL.createObjectURL(file) })} /> : null}
-        {current.id === "identity" ? <Identity form={form} previews={previews} onChange={patch} onFile={(kind, file, apply) => void storeFile(kind, file, apply)} /> : null}
-        {current.id === "licence" ? <Licence form={form} previews={previews} onChange={patch} onFile={(kind, file, apply) => void storeFile(kind, file, apply)} /> : null}
-        {current.id === "driverCheck" ? <DriverCheck form={form} previews={previews} onChange={patch} onFile={(kind, file, apply) => void storeFile(kind, file, apply)} /> : null}
-        {current.id === "vehicle" ? <Vehicle form={form} onChange={patch} /> : null}
-        {current.id === "vehicleDocs" ? <VehicleDocs form={form} previews={previews} onChange={patch} onFile={(kind, file, apply) => void storeFile(kind, file, apply)} /> : null}
-        {current.id === "bank" ? <Bank form={form} previews={previews} onChange={patch} onFile={(kind, file, apply) => void storeFile(kind, file, apply)} /> : null}
-        {current.id === "review" ? <Review form={form} onChange={patch} onEdit={(id) => setStep(steps.findIndex((item) => item.id === id))} /> : null}
-        <div className="flex flex-wrap gap-3">
-          {step > 0 ? <button type="button" onClick={() => setStep((value) => value - 1)} className="min-h-12 rounded-full bg-card px-5 text-sm font-semibold">Back</button> : null}
-          <button type="submit" disabled={pending} className="min-h-12 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{pending ? "Saving…" : current.id === "review" ? "Submit Partner Application" : "Continue"}</button>
-        </div>
-      </motion.form>
       {crop ? <Cropper file={crop.file} url={crop.url} onClose={() => { URL.revokeObjectURL(crop.url); setCrop(null); }} onSave={(file) => { setCrop(null); void storeFile("profile-selfie", file, (uploaded) => ({ ...form, identity: { ...form.identity, selfie: uploaded }, profilePhoto: "" })); }} /> : null}
     </div>
   );
