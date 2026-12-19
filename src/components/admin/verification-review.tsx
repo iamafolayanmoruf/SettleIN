@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { identityDocumentLabel } from "@/lib/partner/model";
 import { statusWord } from "./verification-desk";
 
-type Document = { label: string; path: string; fileName: string; url: string };
+type Document = { id: string; label: string; path: string; fileName: string; url: string; status: string; reviewNote: string };
 type Detail = {
   userId: string;
   name: string;
@@ -17,6 +17,13 @@ type Detail = {
   documents: Document[];
 };
 
+function statusLabel(status: string) {
+  if (status === "approved") return "Correct";
+  if (status === "rejected") return "Not correct";
+  if (status === "requested") return "Waiting for a new file";
+  return "Waiting for review";
+}
+
 export function VerificationReview({ userId }: { userId: string }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [message, setMessage] = useState("");
@@ -25,6 +32,7 @@ export function VerificationReview({ userId }: { userId: string }) {
   const [reason, setReason] = useState("");
   const [documentTitle, setDocumentTitle] = useState("");
   const [pending, setPending] = useState(false);
+  const [notes, setNotes] = useState<Record<string, string>>({});
 
   async function load() {
     const response = await fetch(`/api/admin/verification?userId=${userId}`);
@@ -75,6 +83,36 @@ export function VerificationReview({ userId }: { userId: string }) {
     await load();
   }
 
+  async function reviewDocument(document: Document, documentStatus: "approved" | "rejected") {
+    if (!detail) return;
+    const note = (notes[document.id] ?? "").trim();
+    if (documentStatus === "rejected" && !note) {
+      setMessage(`Write why ${document.label} is not correct.`);
+      return;
+    }
+    setPending(true);
+    setMessage("");
+    const response = await fetch("/api/admin/verification", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId: detail.userId,
+        decision: "review_document",
+        documentId: document.id,
+        documentStatus,
+        note,
+      }),
+    });
+    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    setPending(false);
+    if (!response.ok) {
+      setMessage(body?.message || "That document could not be reviewed.");
+      return;
+    }
+    setMessage(body?.message || "Saved.");
+    await load();
+  }
+
   if (!detail) return <p className="text-sm text-muted">{message || "Opening the application."}</p>;
 
   const personal = detail.payload.personal && typeof detail.payload.personal === "object" ? detail.payload.personal as Record<string, unknown> : {};
@@ -91,22 +129,40 @@ export function VerificationReview({ userId }: { userId: string }) {
         <p className="mt-2 text-sm text-muted">{statusWord(detail.status)} · {String(personal.email || "No email")} · {String(personal.phone || "No phone")}</p>
         {identityCountry ? <p className="mt-2 text-sm">Identity document from {identityCountry}: {identityDocumentLabel(identityCountry, identityType, detail.category.toLowerCase().includes("driver"))}</p> : <p className="mt-2 text-sm text-muted">Identity country was not chosen on this application.</p>}
         {detail.reviewNote ? <p className="mt-3 text-sm">Last note: {detail.reviewNote}</p> : null}
+        <Link href={`/admin/partners/${detail.userId}?tab=files`} className="mt-3 inline-flex text-sm font-semibold text-primary">Open this partner profile</Link>
       </header>
       {message ? <p className="text-sm font-semibold">{message}</p> : null}
       <section className="grid gap-3">
         <h2 className="text-xl font-semibold">Submitted documents</h2>
+        <p className="text-sm leading-6 text-muted">Each file the partner sent is saved on their profile. Open it, then mark it correct or not correct. Only the Support Team can see these files.</p>
         {detail.documents.length === 0 ? <p className="text-sm text-muted">No documents are on this application yet.</p> : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3">
             {detail.documents.map((document) => (
-              <article key={`${document.path}-${document.fileName}`} className="rounded-[1.35rem] border border-border bg-surface p-4">
-                <p className="font-semibold">{document.label}</p>
-                <p className="text-sm text-muted">{document.fileName}</p>
-                {document.url && !document.fileName.toLowerCase().endsWith(".pdf") ? (
-                  <button type="button" className="mt-3 block w-full" onClick={() => setZoom(document.url)}>
-                    <img src={document.url} alt="" className="h-44 w-full rounded-2xl object-cover" />
+              <article key={document.id || `${document.path}-${document.fileName}`} className="grid gap-3 rounded-[1.35rem] border border-border bg-surface p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold">{document.label}</p>
+                    <p className="text-sm text-muted">{document.fileName || "No file yet"} · {statusLabel(document.status)}</p>
+                  </div>
+                </div>
+                {document.reviewNote ? <p className="text-sm leading-6">{document.reviewNote}</p> : null}
+                {document.url && document.fileName && !document.fileName.toLowerCase().endsWith(".pdf") ? (
+                  <button type="button" className="block w-full" onClick={() => setZoom(document.url)}>
+                    <img src={document.url} alt="" className="h-52 w-full rounded-2xl object-cover" />
                   </button>
                 ) : null}
-                {document.url ? <a className="mt-3 inline-flex text-sm font-semibold text-primary" href={document.url} target="_blank" rel="noreferrer">Open document</a> : <p className="mt-3 text-sm text-muted">This file could not be opened.</p>}
+                {document.url ? <a className="inline-flex text-sm font-semibold text-primary" href={document.url} target="_blank" rel="noreferrer">Open document</a> : <p className="text-sm text-muted">{document.status === "requested" ? "The partner has not uploaded this file yet." : "This file could not be opened."}</p>}
+                {document.fileName && document.status !== "approved" ? (
+                  <div className="grid gap-3">
+                    <label className="grid gap-1 text-sm font-medium">Note if it is not correct
+                      <input className="min-h-11 rounded-2xl border border-border bg-background px-4" value={notes[document.id] ?? ""} onChange={(event) => setNotes((current) => ({ ...current, [document.id]: event.target.value }))} placeholder="What needs to change" />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" disabled={pending} onClick={() => void reviewDocument(document, "approved")} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Correct</button>
+                      <button type="button" disabled={pending} onClick={() => void reviewDocument(document, "rejected")} className="min-h-11 rounded-full bg-card px-4 text-sm font-semibold">Not correct</button>
+                    </div>
+                  </div>
+                ) : null}
               </article>
             ))}
           </div>

@@ -49,6 +49,7 @@ export async function POST() {
     review_note: "",
   }).eq("user_id", user.id);
   if (submitted.error) return Response.json({ message: submitted.error.message }, { status: 500 });
+  await supabase.rpc("sync_partner_documents", { account: user.id });
   await supabase.from("profiles").update({ verification_status: "pending", partner_role: form.category }).eq("id", user.id);
   const subject = "Your SettlingIN application is under review";
   const body = "Thank you for applying to become a SettlingIN Partner. Our Support Team is reviewing your application and documents. You'll receive a notification once it has been reviewed. Your partner dashboard stays locked until the application is approved.";

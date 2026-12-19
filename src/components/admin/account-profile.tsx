@@ -257,6 +257,7 @@ function Files({ account }: { account: AccountDossier }) {
       <RequestDocument accountId={account.summary.id} />
       <DocumentForm accountId={account.summary.id} />
       <Panel title="Documents">
+        <p className="text-sm leading-6 text-muted">Files the partner submitted are saved here. Only the Support Team can open them.</p>
         {account.documents.length === 0 ? <Empty>No passport, visa, CV, licence, or vehicle documents are on file.</Empty> : (
           <div className="grid gap-4">
             {account.documents.map((document) => (
@@ -264,11 +265,12 @@ function Files({ account }: { account: AccountDossier }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-semibold">{document.kind}</p>
-                    <p className="text-sm text-muted">{document.fileName || "No file yet"} · {document.status === "approved" ? "Approved" : document.status === "rejected" ? "Denied" : document.status === "requested" ? "Requested" : "Submitted"} · {adminWhen(document.createdAt)}</p>
+                    <p className="text-sm text-muted">{document.fileName || "No file yet"} · {document.status === "approved" ? "Correct" : document.status === "rejected" ? "Not correct" : document.status === "requested" ? "Waiting for a new file" : "Waiting for review"} · {adminWhen(document.createdAt)}</p>
                   </div>
-                  {document.fileUrl.startsWith("https://") ? <a href={document.fileUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary">Open</a> : null}
+                  {document.fileUrl.startsWith("https://") ? <a href={document.fileUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary">Open document</a> : null}
                 </div>
-                {document.fileUrl.startsWith("https://") && /\.(png|jpe?g|webp|gif)(\?|$)/i.test(document.fileUrl) ? <img src={document.fileUrl} alt="" className="max-h-80 rounded-xl object-contain" /> : null}
+                {document.reviewNote ? <p className="text-sm leading-6">{document.reviewNote}</p> : null}
+                {document.fileUrl.startsWith("https://") && !/\.pdf(\?|$)/i.test(document.fileUrl) && !document.fileName.toLowerCase().endsWith(".pdf") ? <img src={document.fileUrl} alt="" className="max-h-80 rounded-xl object-contain" /> : null}
                 <DocumentReview accountId={account.summary.id} document={document} />
               </article>
             ))}

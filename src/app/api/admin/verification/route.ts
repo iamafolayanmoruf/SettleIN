@@ -11,41 +11,6 @@ async function adminClient() {
   return createSupabaseServer();
 }
 
-const fileLabels: Record<string, string> = {
-  "identity.document": "Identity document",
-  "identity.selfie": "Profile photo",
-  "rightToWork.document": "Right to work document",
-  "driver.licenceFront": "Driving licence (front)",
-  "driver.licenceBack": "Driving licence (back)",
-  "driver.photos.front": "Vehicle front",
-  "driver.photos.rear": "Vehicle rear",
-  "driver.photos.left": "Vehicle left side",
-  "driver.photos.right": "Vehicle right side",
-  "driver.photos.interior": "Vehicle interior",
-  "driver.photos.boot": "Vehicle boot",
-  "driver.insurance": "Insurance certificate",
-  "driver.mot": "MOT certificate",
-  "driver.v5c": "V5C logbook",
-  "driver.privateHire": "Private hire vehicle licence",
-  "driver.privateHireDriver": "Private hire driver licence",
-  "driver.dbs": "DBS certificate",
-  "driver.inspection": "Vehicle inspection certificate",
-  "bank.statement": "Bank statement",
-  "assistant.dbs": "DBS certificate",
-  "accommodation.proofOfAddress": "Proof of address",
-  "accommodation.companyRegistration": "Company registration",
-};
-
-function filesIn(value: unknown, trail: string, found: { label: string; path: string; fileName: string }[]) {
-  if (!value || typeof value !== "object") return;
-  const file = value as { path?: unknown; fileName?: unknown };
-  if (typeof file.path === "string" && file.path) {
-    found.push({ label: fileLabels[trail] ?? "Document", path: file.path, fileName: String(file.fileName ?? "Document") });
-    return;
-  }
-  for (const [key, child] of Object.entries(value)) filesIn(child, trail ? `${trail}.${key}` : key, found);
-}
-
 export async function GET(request: Request) {
   const supabase = await adminClient();
   if (!supabase) return Response.json({ message: "Sign in on the Support Team desk to review applications." }, { status: 401 });
@@ -64,22 +29,18 @@ export async function GET(request: Request) {
   const { data } = await supabase.from("partner_applications").select("*").eq("user_id", userId).maybeSingle();
   if (!data) return Response.json({ message: "That application was not found." }, { status: 404 });
   const bank = await supabase.rpc("read_partner_bank", { account: userId });
-  const found: { label: string; path: string; fileName: string; url: string }[] = [];
-  filesIn(data.payload, "", found);
-  const documents = await Promise.all(found.map(async (file) => {
-    const signed = await supabase.storage.from("driver-documents").createSignedUrl(file.path, 60 * 20);
-    return { ...file, url: signed.data?.signedUrl ?? "" };
-  }));
-  const extras = await supabase.from("account_documents").select("id, kind, file_name, file_url, status, review_note").eq("account_id", userId).in("status", ["requested", "pending", "rejected"]).order("created_at", { ascending: false });
-  const followUps = await Promise.all((extras.data ?? []).map(async (row) => {
+  await supabase.rpc("sync_partner_documents", { account: userId });
+  const stored = await supabase.from("account_documents").select("id, kind, file_name, file_url, status, review_note").eq("account_id", userId).order("created_at", { ascending: true });
+  const documents = await Promise.all((stored.data ?? []).map(async (row) => {
     const path = String(row.file_url ?? "");
     const signed = path && !path.startsWith("http") ? await supabase.storage.from("driver-documents").createSignedUrl(path, 60 * 20) : null;
     return {
-      id: row.id,
-      kind: row.kind,
-      fileName: row.file_name,
-      status: row.status,
-      reviewNote: row.review_note,
+      id: String(row.id),
+      label: String(row.kind || "Document"),
+      path,
+      fileName: String(row.file_name || ""),
+      status: String(row.status || "pending"),
+      reviewNote: String(row.review_note || ""),
       url: path.startsWith("http") ? path : signed?.data?.signedUrl ?? "",
     };
   }));
@@ -101,7 +62,6 @@ export async function GET(request: Request) {
       submittedAt: data.submitted_at,
       bank: bank.data ?? null,
       documents,
-      followUps,
     },
   });
 }

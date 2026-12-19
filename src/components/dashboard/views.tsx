@@ -6,7 +6,7 @@ import { AppearanceChoice } from "@/components/marketing/theme";
 import type { AccountProfile } from "@/lib/auth/types";
 import { changePassword, signOut, updateAccount } from "@/lib/auth/client";
 import { DeleteAccountForm } from "./delete-account";
-import { loadDriverDocuments, uploadProfilePhoto } from "@/lib/auth/driver-files";
+import { uploadProfilePhoto } from "@/lib/auth/driver-files";
 import { useRouter } from "next/navigation";
 import { SettlingAssistant } from "@/components/assistant/chat";
 import { DriverVerification } from "@/components/dashboard/driver-verification";
@@ -399,7 +399,6 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
         ) : null}
         <p className="text-sm text-muted">Email {account.email} · {account.emailVerified ? "Verified" : "Not verified yet"}{account.accountType === "partner" && account.verificationStatus === "approved" ? " · Verification Complete" : ""}</p>
         {account.accountType === "partner" ? <VerificationBanner initialStatus={account.verificationStatus} /> : null}
-        {account.accountType === "partner" ? <SavedDocuments userId={account.id} /> : null}
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={marketing} onChange={(event) => setMarketing(event.target.checked)} />Email me relocation updates</label>
         <button type="submit" disabled={pending === "profile"} className="min-h-12 w-fit rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{pending === "profile" ? "Saving…" : "Save profile"}</button>
       </form>
@@ -415,28 +414,6 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
         <p className="mt-2 text-sm leading-6 text-muted">This browser is signed in. Sign out of other browsers from each device. A device list arrives with the mobile app.</p>
       </section>
       <DeleteAccountForm />
-    </div>
-  );
-}
-
-function SavedDocuments({ userId }: { userId: string }) {
-  const [rows, setRows] = useState<{ kind: string; fileName: string; previewUrl: string; status: string }[]>([]);
-  useEffect(() => {
-    void loadDriverDocuments(userId).then(setRows);
-  }, [userId]);
-  if (rows.length === 0) return null;
-  return (
-    <div className="grid gap-3">
-      <h3 className="text-base font-semibold">Documents</h3>
-      <ul className="grid gap-3">
-        {rows.map((row) => (
-          <li key={`${row.kind}-${row.fileName}`} className={`rounded-2xl border px-4 py-3 ${row.status === "Requested" || row.status === "Rejected" ? "border-orange-300 bg-orange-50" : "border-border bg-background"}`}>
-            <p className="text-sm font-semibold">{row.kind}</p>
-            <p className="text-sm text-muted">{row.status === "Requested" ? "SettlingIN asked for this. Open Verification to upload it." : `${row.fileName || "No file yet"} · ${row.status}`}</p>
-            {row.previewUrl && !row.fileName.toLowerCase().endsWith(".pdf") ? <img src={row.previewUrl} alt="" className="mt-2 h-28 w-full rounded-xl object-cover" /> : null}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

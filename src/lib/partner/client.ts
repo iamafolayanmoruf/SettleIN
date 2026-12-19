@@ -4,6 +4,37 @@ import { mergeApplication, type PartnerApplication, type PartnerFile } from "./m
 
 const imageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
+const documentKindLabels: Record<string, string> = {
+  "identity-document": "Identity document",
+  "profile-selfie": "Profile photo",
+  "right-to-work": "Right to work document",
+  "licence-front": "Driving licence (front)",
+  "licence-back": "Driving licence (back)",
+  "private-hire-driver": "Private hire driver licence",
+  "dbs-certificate": "DBS certificate",
+  dbs: "DBS certificate",
+  v5c: "V5C logbook",
+  "private-hire-vehicle": "Private hire vehicle licence",
+  "private-hire": "Private hire vehicle licence",
+  "vehicle-insurance": "Insurance certificate",
+  "vehicle-mot": "MOT certificate",
+  "vehicle-v5c": "V5C logbook",
+  "vehicle-inspection": "Vehicle inspection certificate",
+  "bank-statement": "Bank statement",
+  "proof-of-address": "Proof of address",
+  "company-registration": "Company registration",
+  "vehicle-front": "Vehicle front",
+  "vehicle-rear": "Vehicle rear",
+  "vehicle-left": "Vehicle left side",
+  "vehicle-right": "Vehicle right side",
+  "vehicle-interior": "Vehicle interior",
+  "vehicle-boot": "Vehicle boot",
+};
+
+export function documentKindLabel(kind: string) {
+  return documentKindLabels[kind] || kind;
+}
+
 export async function loadPartnerApplication(account: AccountProfile) {
   const supabase = getSupabase();
   if (!supabase) return { status: "draft", reviewNote: "", form: mergeApplication(account, null), submittedAt: "", reviewedAt: "" };
@@ -83,9 +114,10 @@ export async function uploadPartnerFile(userId: string, kind: string, file: File
   const path = `${userId}/${slug}-${Date.now()}.${ext}`;
   const uploaded = await supabase.storage.from("driver-documents").upload(path, file, { contentType: file.type });
   if (uploaded.error) return { ok: false, message: uploaded.error.message };
-  const existing = await supabase.from("account_documents").select("id, file_url").eq("account_id", userId).eq("kind", kind).order("created_at", { ascending: false }).limit(1);
+  const label = documentKindLabel(kind);
+  const existing = await supabase.from("account_documents").select("id, file_url, kind").eq("account_id", userId).in("kind", [kind, label]).order("created_at", { ascending: false }).limit(1);
   const previous = existing.data?.[0];
-  const row = { account_id: userId, kind, file_name: file.name, file_url: path, status: "pending", updated_at: new Date().toISOString() };
+  const row = { account_id: userId, kind: label, file_name: file.name, file_url: path, status: "pending", updated_at: new Date().toISOString() };
   const saved = previous
     ? await supabase.from("account_documents").update(row).eq("id", previous.id)
     : await supabase.from("account_documents").insert(row);

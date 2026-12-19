@@ -322,6 +322,7 @@ async function partnerMoney(id: string) {
 export async function loadAccountDossier(id: string): Promise<AccountDossier | null> {
   const admin = createServiceClient();
   if (!admin) return sessionDossier(id);
+  await admin.rpc("sync_partner_documents", { account: id });
   const [profileResult, userResult, accommodation, threads, feedback, careers, notes, audit, documents, notices, assistance, bookings] = await Promise.all([
     admin.from("profiles").select("*").eq("id", id).maybeSingle(),
     admin.auth.admin.getUserById(id),
@@ -481,6 +482,7 @@ async function sessionDossier(id: string): Promise<AccountDossier | null> {
   if (!supabase) return null;
   const allowed = await supabase.rpc("is_dashboard_admin");
   if (allowed.data !== true) return null;
+  await supabase.rpc("sync_partner_documents", { account: id });
   const directory = await supabase.rpc("admin_account_directory");
   const rows = Array.isArray(directory.data) ? directory.data as ProfileRow[] : [];
   const listed = rows.find((row) => String(row.id) === id);

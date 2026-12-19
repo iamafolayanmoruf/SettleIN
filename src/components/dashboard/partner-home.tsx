@@ -127,8 +127,8 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
           {status === "approved" || status === "more_info" || status === "expired" || status === "pending" ? (
             <>
               <p className="mt-4 text-2xl font-semibold tracking-tight">{status === "approved" ? "Verification Complete" : status === "more_info" ? "Additional Information Required" : status === "expired" ? "Verification Expired" : "Under Review"}</p>
-              <p className="mt-3 text-sm text-muted">{status === "approved" && !needsFile ? "Your documents are saved on your profile." : "Open verification to see what SettlingIN still needs."}</p>
-              <Link href={status === "approved" && !needsFile ? "/dashboard/profile" : "/dashboard/verification"} className="mt-4 inline-flex text-sm font-semibold text-primary">{status === "approved" && !needsFile ? "View profile" : "Open verification"}</Link>
+              <p className="mt-3 text-sm text-muted">{status === "approved" && !needsFile ? "Your verification is complete." : "Open verification to see what SettlingIN still needs."}</p>
+              <Link href={status === "approved" && !needsFile ? "/dashboard" : "/dashboard/verification"} className="mt-4 inline-flex text-sm font-semibold text-primary">{status === "approved" && !needsFile ? "Open dashboard" : "Open verification"}</Link>
             </>
           ) : (
             <>
