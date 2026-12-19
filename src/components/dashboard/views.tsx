@@ -295,7 +295,7 @@ export function VerificationView({ account }: { account: AccountProfile }) {
 
 export function PayoutsView({ account }: { account: AccountProfile }) {
   return (
-    <PageTitle title="Payouts" lead="SettlingIN sends available funds every Friday. A fare stays pending until the Support Team confirms the completed trip.">
+    <PageTitle title="Payouts" lead="A fare stays pending until SettlingIN pays it. After payment it moves to paid, and you receive an email.">
       <DriverBalances variant="payouts" />
       <PartnerBankForm accountId={account.id} />
       <AppCard audience="Payout alerts and job navigation are clearer in the app." />

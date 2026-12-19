@@ -152,6 +152,8 @@ export type AccountDossier = {
   notices: AccountNotice[];
   audit: AccountAudit[];
   timeline: AccountTimeline[];
+  bank: { bankName: string; accountHolder: string; accountNumber: string; sortCode: string } | null;
+  payouts: { bookingId: string; amountPence: number; status: string; paidAt: string }[];
 };
 
 type ProfileRow = Record<string, unknown>;
@@ -291,6 +293,30 @@ function authShape(row: ProfileRow): User {
     last_sign_in_at: typeof row.last_sign_in_at === "string" ? row.last_sign_in_at : null,
     created_at: typeof row.created_at === "string" ? row.created_at : "",
   } as User;
+}
+
+async function partnerMoney(id: string) {
+  const supabase = await createSupabaseServer();
+  if (!supabase) return { bank: null, payouts: [] as AccountDossier["payouts"] };
+  const [bankResult, earningResult] = await Promise.all([
+    supabase.rpc("read_partner_bank", { account: id }),
+    supabase.from("driver_earnings").select("booking_id, amount_pence, status, paid_at").eq("partner_id", id).order("completed_at", { ascending: false }),
+  ]);
+  const row = bankResult.data && typeof bankResult.data === "object" ? bankResult.data as Record<string, unknown> : null;
+  return {
+    bank: row ? {
+      bankName: String(row.bankName ?? ""),
+      accountHolder: String(row.accountHolder ?? ""),
+      accountNumber: String(row.accountNumber ?? ""),
+      sortCode: String(row.sortCode ?? ""),
+    } : null,
+    payouts: (earningResult.data ?? []).map((item) => ({
+      bookingId: String(item.booking_id),
+      amountPence: Number(item.amount_pence) || 0,
+      status: item.status === "paid" ? "Paid" : "Pending",
+      paidAt: item.paid_at ? String(item.paid_at) : "",
+    })),
+  };
 }
 
 export async function loadAccountDossier(id: string): Promise<AccountDossier | null> {
@@ -446,6 +472,7 @@ export async function loadAccountDossier(id: string): Promise<AccountDossier | n
     notices: noticesOut,
     audit: auditOut,
     timeline: timeline(summary, requests, payments, noticesOut, auditOut, documentsOut),
+    ...(await partnerMoney(id)),
   };
 }
 
@@ -606,6 +633,7 @@ async function sessionDossier(id: string): Promise<AccountDossier | null> {
     notices: noticesOut,
     audit: auditOut,
     timeline: timeline(summary, requests, payments, noticesOut, auditOut, documentsOut),
+    ...(await partnerMoney(id)),
   };
 }
 

@@ -30,7 +30,6 @@ function fridayLabel(value: string) {
 }
 
 function statusLabel(status: string) {
-  if (status === "available") return "Active";
   if (status === "paid") return "Paid";
   return "Pending";
 }
@@ -54,7 +53,6 @@ export function DriverBalances({ variant }: { variant: "cards" | "earnings" | "p
 
   const tiles = [
     ["Pending", formatPence(balance.pendingPence)],
-    ["Available", formatPence(balance.availablePence)],
     ["Paid", formatPence(balance.paidPence)],
     ["Next Friday payout", fridayLabel(balance.nextFriday)],
   ];
@@ -73,7 +71,7 @@ export function DriverBalances({ variant }: { variant: "cards" | "earnings" | "p
       {variant === "cards" ? null : (
         <div className="rounded-[1.75rem] border border-border bg-surface p-6">
           <h2 className="font-semibold">{variant === "payouts" ? "Payouts" : "Trips"}</h2>
-          <p className="mt-2 text-sm leading-6 text-muted">A delivered trip stays pending until the Support Team confirms it. Confirmed funds become available, and SettlingIN pays available funds every Friday.</p>
+          <p className="mt-2 text-sm leading-6 text-muted">A delivered trip stays pending until SettlingIN pays it. After payment it moves to paid, and you receive an email.</p>
           {balance.items.length === 0 ? <p className="mt-4 text-sm text-muted">No trip payments yet.</p> : (
             <ul className="mt-4 grid gap-2">
               {balance.items.map((item) => (

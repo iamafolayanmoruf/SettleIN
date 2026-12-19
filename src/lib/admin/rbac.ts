@@ -104,6 +104,7 @@ const pathPermission: { prefix: string; permission: Permission }[] = [
   { prefix: "/admin/messages", permission: "broadcasts" },
   { prefix: "/admin/reviews", permission: "reports" },
   { prefix: "/admin/payments", permission: "payments" },
+  { prefix: "/admin/payouts", permission: "payments" },
   { prefix: "/admin/analytics", permission: "analytics" },
   { prefix: "/admin/reports", permission: "reports" },
   { prefix: "/admin/support", permission: "support" },

@@ -98,6 +98,11 @@ function Overview({ account, kind }: { account: AccountDossier; kind: "user" | "
         <Stat label="Completed" value={String(account.summary.completed)} />
         <Stat label={kind === "partner" ? "Recorded earnings" : "AI questions"} value={kind === "partner" ? pounds(account.summary.earningsPence) : String(account.summary.aiUses)} />
       </div>
+      {kind === "partner" ? (
+        <Panel title="Bank details for payout">
+          {account.bank?.accountNumber ? <p className="text-sm">{account.bank.bankName || "Bank"} · {account.bank.accountHolder || "Account"} · {account.bank.sortCode} · {account.bank.accountNumber}</p> : <Empty>This partner has not saved bank details yet.</Empty>}
+        </Panel>
+      ) : null}
       <Panel title="Account">
         <dl className="grid gap-3 sm:grid-cols-2">
           {rows.map(([labelText, value]) => (
@@ -188,8 +193,34 @@ function Payments({ account }: { account: AccountDossier }) {
   const paid = account.payments.filter((item) => item.paidAt);
   const outstanding = account.payments.filter((item) => !item.paidAt);
   const series = monthSeries(paid.map((item) => item.paidAt));
+  const pendingPence = account.payouts.filter((item) => item.status !== "Paid").reduce((sum, item) => sum + item.amountPence, 0);
+  const paidPence = account.payouts.filter((item) => item.status === "Paid").reduce((sum, item) => sum + item.amountPence, 0);
+  const sort = account.bank?.sortCode?.length === 6 ? `${account.bank.sortCode.slice(0, 2)}-${account.bank.sortCode.slice(2, 4)}-${account.bank.sortCode.slice(4)}` : account.bank?.sortCode || "";
   return (
     <div className="grid gap-4">
+      {account.summary.accountType === "partner" ? (
+        <>
+          <Panel title="Bank details for payout">
+            {account.bank?.accountNumber ? (
+              <dl className="grid gap-3 sm:grid-cols-2">
+                <div><dt className="text-xs font-semibold tracking-wide text-muted uppercase">Account name</dt><dd className="mt-1 text-sm">{account.bank.accountHolder || "—"}</dd></div>
+                <div><dt className="text-xs font-semibold tracking-wide text-muted uppercase">Bank</dt><dd className="mt-1 text-sm">{account.bank.bankName || "—"}</dd></div>
+                <div><dt className="text-xs font-semibold tracking-wide text-muted uppercase">Sort code</dt><dd className="mt-1 text-sm">{sort || "—"}</dd></div>
+                <div><dt className="text-xs font-semibold tracking-wide text-muted uppercase">Account number</dt><dd className="mt-1 text-sm">{account.bank.accountNumber}</dd></div>
+              </dl>
+            ) : <Empty>This partner has not saved bank details yet.</Empty>}
+          </Panel>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Stat label="Pending payout" value={pounds(pendingPence)} />
+            <Stat label="Paid" value={pounds(paidPence)} />
+          </div>
+          <Panel title="Partner payouts">
+            {account.payouts.length === 0 ? <Empty>No delivered trips are waiting for this partner.</Empty> : (
+              <DataTable columns={["Trip", "Status", "Amount", "Paid"]} rows={account.payouts.map((item) => [item.bookingId, item.status, pounds(item.amountPence), item.paidAt ? adminWhen(item.paidAt) : "—"])} />
+            )}
+          </Panel>
+        </>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Paid" value={pounds(paid.reduce((sum, item) => sum + item.amountPence, 0))} />
         <Stat label="Outstanding" value={pounds(outstanding.reduce((sum, item) => sum + item.amountPence, 0))} />

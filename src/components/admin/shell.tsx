@@ -78,6 +78,7 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
     title: "Finance",
     items: [
       { href: "/admin/payments", label: "Payments", icon: Wallet },
+      { href: "/admin/payouts", label: "Payouts", icon: Wallet },
       { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
       { href: "/admin/reports", label: "Reports", icon: FileText },
     ],
