@@ -14,21 +14,24 @@ import { DriverBalances } from "./driver-balances";
 import { DriverJobs, isRidePartner } from "./driver-jobs";
 import { AppCard, EmptyMark } from "./individual-home";
 
-function ApprovedCard({ userId, reviewedAt, role }: { userId: string; reviewedAt: string; role: string }) {
+function roleLabel(role: string) {
+  if (role === "airport_driver" || role === "Drivers" || role === "Driver") return "Airport Pickup Driver";
+  if (role === "driving_instructor") return "Driving Instructor";
+  return role || "Partner";
+}
+
+function PartnerStatus({ userId, reviewedAt, role }: { userId: string; reviewedAt: string; role: string }) {
   const when = reviewedAt ? new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", year: "numeric" }).format(new Date(reviewedAt)) : "";
   return (
-    <section className="rounded-[1.75rem] border border-border bg-surface p-6">
-      <p className="text-sm font-semibold text-primary">Approved</p>
-      <h2 className="mt-2 text-3xl font-semibold tracking-tight">Congratulations!</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Your SettlingIN Partner account has been approved. Your Partner Dashboard is available and you can begin accepting requests.</p>
-      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-        <div><dt className="text-muted">Partner ID</dt><dd className="font-semibold">{userId.slice(0, 8).toUpperCase()}</dd></div>
-        <div><dt className="text-muted">Approval date</dt><dd className="font-semibold">{when || "Approved"}</dd></div>
-        <div><dt className="text-muted">Partner status</dt><dd className="font-semibold">Approved</dd></div>
-        <div><dt className="text-muted">Verification</dt><dd className="inline-flex rounded-full bg-emerald-100 px-3 py-1 font-semibold text-emerald-950">Verified partner</dd></div>
-      </dl>
-      <p className="mt-3 text-sm text-muted">{role === "airport_driver" ? "Airport Pickup Driver" : role}</p>
-      <Link href="/dashboard/requests" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">View Available Jobs</Link>
+    <section className="flex flex-wrap items-center justify-between gap-4 rounded-[1.5rem] border border-border bg-surface px-5 py-4">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-950">Verified partner</span>
+          <p className="text-sm font-semibold">{roleLabel(role)}</p>
+        </div>
+        <p className="mt-2 text-sm text-muted">Partner ID {userId.slice(0, 8).toUpperCase()}{when ? ` · Approved ${when}` : ""}</p>
+      </div>
+      <Link href="/dashboard/requests" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">View ride requests</Link>
     </section>
   );
 }
@@ -73,7 +76,7 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
           {status === "approved" ? (online ? "Online" : "Offline") : "Requests locked"}
         </button>
       </header>
-      {status === "approved" ? <ApprovedCard userId={account.id} reviewedAt={approvedOn} role={account.partnerRole} /> : <VerificationBanner initialStatus={account.verificationStatus} />}
+      {status === "approved" ? <PartnerStatus userId={account.id} reviewedAt={approvedOn} role={account.partnerRole} /> : <VerificationBanner initialStatus={account.verificationStatus} />}
 
       <section>
         <h2 className="text-xl font-semibold">Earnings</h2>
