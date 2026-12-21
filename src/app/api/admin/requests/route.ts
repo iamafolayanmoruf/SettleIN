@@ -49,17 +49,16 @@ export async function POST(request: Request) {
       details: { ...details, matches: JSON.stringify(matches) },
       status: current.data.status === "completed" || current.data.status === "closed" ? current.data.status : "matches_found",
       replied_at: new Date().toISOString(),
-    }).eq("id", id);
-    if (updated.error) return Response.json({ message: updated.error.message }, { status: 400 });
+    }).eq("id", id).select("id").maybeSingle();
+    if (updated.error || !updated.data) return Response.json({ message: updated.error?.message || "Those details could not be sent." }, { status: 400 });
     const names = matches.map((item) => item.name).join(", ");
     if (current.data.user_id) {
-      const noticed = await supabase.from("account_notices").insert({
+      await supabase.from("account_notices").insert({
         account_id: current.data.user_id,
         channel: "in_app",
         subject: "Details sent",
         body: `Open My Requests, then Job Support, to see every place sent for you: ${names}.`,
       });
-      if (noticed.error) return Response.json({ message: noticed.error.message }, { status: 400 });
     }
     const email = String(current.data.email || "");
     if (email) await sendPartnerMail(email, "Details sent", `Open My Requests, then Job Support, to see every place sent for you: ${names}.`);

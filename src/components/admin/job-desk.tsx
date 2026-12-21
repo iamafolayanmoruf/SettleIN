@@ -3,13 +3,18 @@
 import { useEffect, useState } from "react";
 import { categoryCatalog, fieldValue } from "@/lib/requests/catalog";
 import { parseJobMatches, type JobMatch } from "@/lib/requests/job-matches";
-import { requestIsOpen, type ServiceRequest } from "@/lib/requests/shared";
+import type { ServiceRequest } from "@/lib/requests/shared";
 
 const emptyMatch: Omit<JobMatch, "id"> = { kind: "agency", name: "", place: "", phone: "", website: "", note: "" };
+
+function attended(item: ServiceRequest) {
+  return parseJobMatches(item.details.matches).length > 0 || /matches_found|completed|closed/i.test(item.status);
+}
 
 export function JobDesk() {
   const category = categoryCatalog.job;
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
+  const [tab, setTab] = useState<"new" | "past">("new");
   const [selectedId, setSelectedId] = useState("");
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState("");
@@ -18,21 +23,35 @@ export function JobDesk() {
   const [pending, setPending] = useState(false);
 
   async function load() {
-    const response = await fetch("/api/admin/requests?kind=job");
-    const body = (await response.json()) as { requests?: ServiceRequest[]; message?: string };
-    if (!response.ok) {
-      setMessage(body.message || "Job requests could not be loaded.");
+    const [openResponse, closedResponse] = await Promise.all([
+      fetch("/api/admin/requests?kind=job"),
+      fetch("/api/admin/requests?kind=closed"),
+    ]);
+    const openBody = (await openResponse.json()) as { requests?: ServiceRequest[]; message?: string };
+    const closedBody = (await closedResponse.json()) as { requests?: ServiceRequest[]; message?: string };
+    if (!openResponse.ok) {
+      setMessage(openBody.message || "Job requests could not be loaded.");
       return;
     }
-    setRequests((body.requests ?? []).filter((item) => item.kind === "job" && requestIsOpen(item.status)));
+    const closedJobs = closedResponse.ok ? (closedBody.requests ?? []).filter((item) => item.kind === "job") : [];
+    const openJobs = (openBody.requests ?? []).filter((item) => item.kind === "job");
+    const seen = new Set<string>();
+    setRequests([...openJobs, ...closedJobs].filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    }));
   }
 
   useEffect(() => {
     void load();
   }, []);
 
-  const visible = requests.filter((item) => `${item.fullName} ${item.email} ${item.summary}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const fresh = requests.filter((item) => !attended(item));
+  const past = requests.filter((item) => attended(item));
+  const listed = (tab === "past" ? past : fresh).filter((item) => `${item.fullName} ${item.email} ${item.summary}`.toLowerCase().includes(query.trim().toLowerCase()));
   const current = requests.find((item) => item.id === selectedId) ?? null;
+  const pastOpen = Boolean(current && attended(current));
 
   function open(item: ServiceRequest) {
     setSelectedId(item.id);
@@ -65,8 +84,16 @@ export function JobDesk() {
     });
     const body = (await response.json().catch(() => null)) as { message?: string } | null;
     setPending(false);
-    setMessage(body?.message || (response.ok ? "Details sent." : "Those details could not be sent."));
-    if (response.ok) await load();
+    if (!response.ok) {
+      setMessage(body?.message || "Those details could not be sent.");
+      return;
+    }
+    setRequests((items) => items.map((item) => item.id === current.id ? { ...item, status: "matches_found", details: { ...item.details, matches: JSON.stringify(matches) }, repliedAt: new Date().toISOString() } : item));
+    setSelectedId("");
+    setTab("past");
+    setQuery("");
+    setMessage("Details sent. This request is now in Past Request.");
+    await load();
   }
 
   return (
@@ -74,23 +101,27 @@ export function JobDesk() {
       <header>
         <p className="text-[10px] font-bold tracking-[0.14em] text-muted">SUPPORT TEAM</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-[-0.04em]">Job Requests</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Click a name to see the job request. Add the places where they can apply, then send the details. They get a notification and can open My Requests, then Job Support.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">New requests appear in New Request. Click a name, add the places where they can apply, and send the details. Once the details are sent, the request moves to Past Request on its own.</p>
       </header>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => { setTab("new"); setSelectedId(""); setQuery(""); }} className={`h-11 rounded-full px-4 text-sm font-semibold ${tab === "new" ? "bg-primary text-primary-foreground" : "border border-border bg-surface"}`}>New Request{fresh.length ? ` · ${fresh.length}` : ""}</button>
+        <button type="button" onClick={() => { setTab("past"); setSelectedId(""); setQuery(""); }} className={`h-11 rounded-full px-4 text-sm font-semibold ${tab === "past" ? "bg-primary text-primary-foreground" : "border border-border bg-surface"}`}>Past Request{past.length ? ` · ${past.length}` : ""}</button>
+      </div>
       <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search a name or Gmail" className="h-12 rounded-2xl border border-border bg-surface px-4 text-sm" />
       {message && !current ? <p className="text-sm font-medium">{message}</p> : null}
       <ul className="grid gap-2">
-        {visible.map((item) => (
+        {listed.map((item) => (
           <li key={item.id}>
             <button type="button" onClick={() => open(item)} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-left">
               <span>
                 <span className="block text-sm font-semibold">{item.fullName || "Member"}</span>
                 <span className="block text-xs text-muted">{item.email || "No email"}</span>
               </span>
-              <span className="text-xs font-semibold text-primary">{parseJobMatches(item.details.matches).length ? "Details sent" : "Job request sent"}</span>
+              <span className="text-xs font-semibold text-primary">{attended(item) ? "Details sent" : "Job request sent"}</span>
             </button>
           </li>
         ))}
-        {visible.length === 0 ? <li className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">No job requests waiting.</li> : null}
+        {listed.length === 0 ? <li className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">{tab === "past" ? (past.length === 0 ? "No past job requests yet." : "No past request matches that name or Gmail.") : (fresh.length === 0 ? "No new job requests waiting." : "No new request matches that name or Gmail.")}</li> : null}
       </ul>
       {current ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-[#102443]/45 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={`${current.fullName || "Member"} job request`}>
@@ -100,6 +131,7 @@ export function JobDesk() {
               <div>
                 <h2 className="text-xl font-semibold">{current.fullName || "Member"}</h2>
                 <p className="text-sm text-muted">{current.email || "No email"}</p>
+                <p className="mt-1 text-xs font-semibold text-primary">{pastOpen ? "Past Request · Details sent" : "New Request · Job request sent"}</p>
               </div>
               <button type="button" className="h-10 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => setSelectedId("")}>Close</button>
             </div>
@@ -125,24 +157,28 @@ export function JobDesk() {
                         {item.website ? <span className="block">{item.website}</span> : null}
                         {item.note ? <span className="block">{item.note}</span> : null}
                       </span>
-                      <button type="button" className="text-xs font-semibold text-[#c2414a]" onClick={() => setMatches((rows) => rows.filter((row) => row.id !== item.id))}>Remove</button>
+                      {pastOpen ? null : <button type="button" className="text-xs font-semibold text-[#c2414a]" onClick={() => setMatches((rows) => rows.filter((row) => row.id !== item.id))}>Remove</button>}
                     </li>
                   ))}
                 </ul>
               )}
-              <div className="grid gap-2 rounded-xl border border-border p-3">
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" className={`h-9 rounded-full px-3 text-xs font-semibold ${draft.kind === "agency" ? "bg-primary text-primary-foreground" : "border border-border"}`} onClick={() => setDraft((value) => ({ ...value, kind: "agency" }))}>Agency</button>
-                  <button type="button" className={`h-9 rounded-full px-3 text-xs font-semibold ${draft.kind === "company" ? "bg-primary text-primary-foreground" : "border border-border"}`} onClick={() => setDraft((value) => ({ ...value, kind: "company" }))}>Company</button>
-                </div>
-                <input value={draft.name} onChange={(event) => setDraft((value) => ({ ...value, name: event.target.value }))} placeholder="Agency or company name" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
-                <input value={draft.place} onChange={(event) => setDraft((value) => ({ ...value, place: event.target.value }))} placeholder="Area or city near them" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
-                <input value={draft.phone} onChange={(event) => setDraft((value) => ({ ...value, phone: event.target.value }))} placeholder="Phone" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
-                <input value={draft.website} onChange={(event) => setDraft((value) => ({ ...value, website: event.target.value }))} placeholder="Website where they can apply" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
-                <input value={draft.note} onChange={(event) => setDraft((value) => ({ ...value, note: event.target.value }))} placeholder="What they should know before they apply" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
-                <button type="button" className="h-10 w-fit rounded-full border border-border px-4 text-sm font-semibold" onClick={addMatch}>Add to the list</button>
-              </div>
-              <button type="button" disabled={pending} className="h-11 w-fit rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60" onClick={() => void send()}>{pending ? "Sending…" : "Send details"}</button>
+              {pastOpen ? null : (
+                <>
+                  <div className="grid gap-2 rounded-xl border border-border p-3">
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" className={`h-9 rounded-full px-3 text-xs font-semibold ${draft.kind === "agency" ? "bg-primary text-primary-foreground" : "border border-border"}`} onClick={() => setDraft((value) => ({ ...value, kind: "agency" }))}>Agency</button>
+                      <button type="button" className={`h-9 rounded-full px-3 text-xs font-semibold ${draft.kind === "company" ? "bg-primary text-primary-foreground" : "border border-border"}`} onClick={() => setDraft((value) => ({ ...value, kind: "company" }))}>Company</button>
+                    </div>
+                    <input value={draft.name} onChange={(event) => setDraft((value) => ({ ...value, name: event.target.value }))} placeholder="Agency or company name" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
+                    <input value={draft.place} onChange={(event) => setDraft((value) => ({ ...value, place: event.target.value }))} placeholder="Area or city near them" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
+                    <input value={draft.phone} onChange={(event) => setDraft((value) => ({ ...value, phone: event.target.value }))} placeholder="Phone" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
+                    <input value={draft.website} onChange={(event) => setDraft((value) => ({ ...value, website: event.target.value }))} placeholder="Website where they can apply" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
+                    <input value={draft.note} onChange={(event) => setDraft((value) => ({ ...value, note: event.target.value }))} placeholder="What they should know before they apply" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
+                    <button type="button" className="h-10 w-fit rounded-full border border-border px-4 text-sm font-semibold" onClick={addMatch}>Add to the list</button>
+                  </div>
+                  <button type="button" disabled={pending} className="h-11 w-fit rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60" onClick={() => void send()}>{pending ? "Sending…" : "Send details"}</button>
+                </>
+              )}
             </section>
           </div>
         </div>
