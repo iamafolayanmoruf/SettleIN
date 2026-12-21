@@ -51,17 +51,19 @@ export async function POST(request: Request) {
       replied_at: new Date().toISOString(),
     }).eq("id", id);
     if (updated.error) return Response.json({ message: updated.error.message }, { status: 400 });
+    const names = matches.map((item) => item.name).join(", ");
     if (current.data.user_id) {
-      await supabase.from("account_notices").insert({
+      const noticed = await supabase.from("account_notices").insert({
         account_id: current.data.user_id,
         channel: "in_app",
-        subject: "Agencies and companies near you",
-        body: "Open your job request to see the agencies and companies the Support Team sent.",
+        subject: "Job Support is ready",
+        body: `Open My Requests, then Job Support, to see the agencies and companies sent for you: ${names}.`,
       });
+      if (noticed.error) return Response.json({ message: noticed.error.message }, { status: 400 });
     }
     const email = String(current.data.email || "");
-    if (email) await sendPartnerMail(email, "Agencies and companies near you", "Open My requests or My Career to see the agencies and companies the Support Team sent for your job request.");
-    return Response.json({ ok: true, message: "Sent. The member can see these agencies and companies on their request." });
+    if (email) await sendPartnerMail(email, "Job Support is ready", `Open My Requests, then Job Support, to see the agencies and companies sent for you: ${names}.`);
+    return Response.json({ ok: true, message: "Sent. The member has a notification and can open My Requests, then Job Support, to see these details." });
   }
   if (body?.action === "confirm_funds") {
     const confirmed = await supabase.rpc("confirm_driver_earning", { booking_id: id });

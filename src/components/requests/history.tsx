@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { categoryCatalog, fieldValue, requestCategories, type RequestCategory } from "@/lib/requests/catalog";
+import { parseJobMatches } from "@/lib/requests/job-matches";
 import { requestIsOpen, type ServiceRequest } from "@/lib/requests/shared";
 
 function when(value: string) {
@@ -12,33 +13,38 @@ function when(value: string) {
   return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" }).format(date);
 }
 
-function statusLabel(status: string) {
+function statusLabel(status: string, detailsReady = false) {
   if (/cancel/i.test(status)) return "Cancelled";
   if (/completed|closed/i.test(status)) return "Completed";
   if (/confirm|picked/i.test(status)) return "Confirmed";
   if (/payment/i.test(status)) return "Payment required";
+  if (detailsReady || /matches_found/i.test(status)) return "Details ready";
   if (/review/i.test(status)) return "Under review";
   if (/progress|search|option|pending|replied/i.test(status)) return "In progress";
   return "Submitted";
 }
 
-function progressFor(status: string) {
-  const label = statusLabel(status);
+function progressFor(status: string, detailsReady = false) {
+  const label = statusLabel(status, detailsReady);
   if (label === "Completed" || label === "Cancelled") return 100;
-  if (label === "Confirmed") return 88;
+  if (label === "Confirmed" || label === "Details ready") return 88;
   if (label === "Payment required") return 72;
   if (label === "Under review") return 58;
   if (label === "In progress") return 40;
   return 16;
 }
 
-function tone(status: string) {
-  const label = statusLabel(status);
-  if (label === "Completed" || label === "Confirmed") return "bg-[#e8f8f1] text-[#14815c]";
+function tone(status: string, detailsReady = false) {
+  const label = statusLabel(status, detailsReady);
+  if (label === "Completed" || label === "Confirmed" || label === "Details ready") return "bg-[#e8f8f1] text-[#14815c]";
   if (label === "Cancelled") return "bg-[#fdeef0] text-[#c2414a]";
   if (label === "Payment required" || label === "Under review") return "bg-[#fff3e5] text-[#b86a12]";
   if (label === "In progress") return "bg-[#eaf2ff] text-[#2463eb]";
   return "bg-[#f4f7fb] text-[#5d7086]";
+}
+
+function jobDetailsReady(request: ServiceRequest) {
+  return request.kind === "job" && parseJobMatches(request.details.matches).length > 0;
 }
 
 export function RequestHistory() {
@@ -46,6 +52,11 @@ export function RequestHistory() {
   const [error, setError] = useState("");
   const [category, setCategory] = useState<RequestCategory>("accommodation");
   const [openId, setOpenId] = useState("");
+
+  useEffect(() => {
+    const next = new URLSearchParams(window.location.search).get("category");
+    if (next && requestCategories.includes(next as RequestCategory)) setCategory(next as RequestCategory);
+  }, []);
 
   useEffect(() => {
     void fetch("/api/requests")
@@ -78,7 +89,7 @@ export function RequestBoard({ requests, error, category, openId, onCategory, on
       <header>
         <p className="text-[10px] font-bold tracking-[0.14em] text-[#899ab0]">YOUR REQUESTS</p>
         <h1 className="mt-2 text-[26px] font-bold tracking-[-0.03em] text-[#102443]">Each request has its own place.</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#6d7f96]">Accommodation, airport pickup, job support, driver lessons, and personal assistance stay separate. Finished requests remain here with the conversation and the support team&apos;s summary.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#6d7f96]">Accommodation, airport pickup, Job Support, driver lessons, and personal assistance stay separate. Open Job Support to see the agencies and companies sent for you.</p>
       </header>
       {error ? <p className="rounded-2xl bg-[#fdeef0] px-4 py-3 text-sm text-[#c2414a]">{error}</p> : null}
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -87,7 +98,7 @@ export function RequestBoard({ requests, error, category, openId, onCategory, on
           const active = item === category;
           return (
             <li key={item}>
-              <button type="button" onClick={() => onCategory(item)} className={`flex h-full w-full flex-col rounded-[16px] border p-4 text-left transition ${active ? "border-[#2463eb] bg-white shadow-[0_10px_30px_rgba(36,99,235,0.08)]" : "border-[#e6ecf3] bg-white hover:border-[#c9d7ea]"}`}>
+              <button type="button" onClick={() => { onCategory(item); window.history.replaceState(null, "", `/dashboard/bookings?category=${item}`); }} className={`flex h-full w-full flex-col rounded-[16px] border p-4 text-left transition ${active ? "border-[#2463eb] bg-white shadow-[0_10px_30px_rgba(36,99,235,0.08)]" : "border-[#e6ecf3] bg-white hover:border-[#c9d7ea]"}`}>
                 <span className={`grid h-10 w-10 place-items-center rounded-[12px] ${lane.tint}`}><img src={lane.icon} alt="" width={20} height={20} /></span>
                 <span className="mt-4 text-[13px] font-semibold text-[#102443]">{lane.label}</span>
                 <span className="mt-1 text-[22px] font-bold tracking-[-0.04em] text-[#102443]">{requests ? counts[item] : "–"}</span>
@@ -112,6 +123,7 @@ export function RequestBoard({ requests, error, category, openId, onCategory, on
             {visible.map((item) => {
               const active = item.id === selected.id;
               const headline = config.fields.map((field) => item.details[field.key]).find((value) => value?.trim()) || item.summary || "Details on the way";
+              const ready = jobDetailsReady(item);
               return (
                 <li key={item.id}>
                   <button type="button" onClick={() => onOpen(item.id)} className={`w-full rounded-[16px] border bg-white p-4 text-left ${active ? "border-[#2463eb]" : "border-[#e6ecf3]"}`}>
@@ -120,11 +132,11 @@ export function RequestBoard({ requests, error, category, openId, onCategory, on
                         <span className="block text-sm font-semibold text-[#102443]">{headline}</span>
                         <span className="mt-1 block text-[11px] text-[#6d7f96]">{item.id} · {when(item.createdAt)}</span>
                       </span>
-                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${tone(item.status)}`}>{statusLabel(item.status)}</span>
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${tone(item.status, ready)}`}>{statusLabel(item.status, ready)}</span>
                     </span>
                     <span className="mt-3 flex items-center gap-2">
-                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ebf0f6]"><span className="block h-full rounded-full bg-[#2463eb]" style={{ width: `${progressFor(item.status)}%` }} /></span>
-                      <span className="text-[11px] text-[#6d7f96]">{progressFor(item.status)}%</span>
+                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ebf0f6]"><span className="block h-full rounded-full bg-[#2463eb]" style={{ width: `${progressFor(item.status, ready)}%` }} /></span>
+                      <span className="text-[11px] text-[#6d7f96]">{progressFor(item.status, ready)}%</span>
                     </span>
                   </button>
                 </li>
@@ -143,12 +155,14 @@ function RequestCase({ request }: { request: ServiceRequest }) {
   const history = request.history;
   const messages = history?.conversation.length ? history.conversation : request.messages;
   const finished = !requestIsOpen(request.status);
+  const matches = request.kind === "job" ? parseJobMatches(request.details.matches) : [];
+  const ready = matches.length > 0;
   return (
     <article className="rounded-[20px] border border-[#e6ecf3] bg-white p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[10px] font-bold tracking-[0.14em] text-[#899ab0]">{config?.label.toUpperCase()}</p>
-          <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#102443]">{statusLabel(request.status)}</h2>
+          <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#102443]">{statusLabel(request.status, ready)}</h2>
           <p className="mt-1 text-xs text-[#6d7f96]">Opened {when(request.createdAt)}{finished ? ` · Completed ${when(request.closedAt || history?.dateCompleted || "")}` : ""}</p>
         </div>
         <Link href={`/dashboard/requests/${request.id}`} className="text-xs font-semibold text-[#2463eb]">Open details →</Link>
@@ -161,6 +175,24 @@ function RequestCase({ request }: { request: ServiceRequest }) {
           </div>
         ))}
       </dl>
+      {request.kind === "job" ? (
+        <div className="mt-5">
+          <p className="text-[10px] font-bold tracking-[0.14em] text-[#899ab0]">JOB SUPPORT PROVIDED</p>
+          {matches.length === 0 ? <p className="mt-3 rounded-xl bg-[#f7f9fc] px-3 py-3 text-sm text-[#6d7f96]">The Support Team will send agencies or companies close to you. They will appear here.</p> : (
+            <ul className="mt-3 grid gap-2">
+              {matches.map((item) => (
+                <li key={item.id} className="rounded-xl bg-[#f7f9fc] px-3 py-3 text-sm text-[#102443]">
+                  <p className="font-semibold">{item.name}</p>
+                  <p className="mt-1 text-[#6d7f96]">{item.kind === "company" ? "Company" : "Agency"}{item.place ? ` · ${item.place}` : ""}</p>
+                  {item.phone ? <p className="mt-1">{item.phone}</p> : null}
+                  {item.note ? <p className="mt-1">{item.note}</p> : null}
+                  {item.website ? <a className="mt-1 inline-flex font-semibold text-[#2463eb]" href={/^https?:\/\//i.test(item.website) ? item.website : `https://${item.website}`} target="_blank" rel="noreferrer">Open website</a> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
       {finished ? (
         <div className="mt-4 rounded-2xl bg-[#e8f8f1] px-4 py-3">
           <p className="text-xs font-bold text-[#14815c]">Completion summary</p>
@@ -168,7 +200,7 @@ function RequestCase({ request }: { request: ServiceRequest }) {
           {request.assignee || history?.assignee ? <p className="mt-2 text-xs text-[#5d7086]">Support team · {request.assignee || history?.assignee}</p> : null}
         </div>
       ) : null}
-      <div className="mt-5">
+      {request.kind === "job" ? null : <div className="mt-5">
         <p className="text-[10px] font-bold tracking-[0.14em] text-[#899ab0]">CONVERSATION</p>
         <ol className="mt-3 grid gap-2">
           <li className="text-sm text-[#102443]"><span className="font-semibold">Submitted</span> <span className="text-[#6d7f96]">{when(request.createdAt)}</span></li>
@@ -181,7 +213,7 @@ function RequestCase({ request }: { request: ServiceRequest }) {
           ))}
           {finished ? <li className="text-sm"><span className="font-semibold text-[#14815c]">Chat closed</span> <span className="text-[#6d7f96]">The record stays in your history.</span></li> : null}
         </ol>
-      </div>
+      </div>}
     </article>
   );
 }

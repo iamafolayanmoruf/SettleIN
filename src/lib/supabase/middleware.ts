@@ -48,11 +48,11 @@ export async function updateSession(request: NextRequest) {
   };
 
   if ((isProtected || path.startsWith("/partner/onboarding")) && !user) {
-    const redirect = redirectTo("/login", `?next=${encodeURIComponent(path)}`);
+    const redirect = redirectTo("/login", `?next=${encodeURIComponent(`${path}${request.nextUrl.search}`)}`);
     return redirect;
   }
   if ((isProtected || path.startsWith("/partner/onboarding")) && user && !verified) {
-    return redirectTo("/verify-email", `?next=${encodeURIComponent(path)}`);
+    return redirectTo("/verify-email", `?next=${encodeURIComponent(`${path}${request.nextUrl.search}`)}`);
   }
   const profile = user && verified ? (await supabase.from("profiles").select("account_status, verification_status").eq("id", user.id).maybeSingle()).data : null;
   if (user && verified && (isProtected || path.startsWith("/admin"))) {

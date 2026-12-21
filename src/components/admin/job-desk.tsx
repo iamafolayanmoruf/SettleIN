@@ -74,7 +74,7 @@ export function JobDesk() {
       <header>
         <p className="text-[10px] font-bold tracking-[0.14em] text-muted">SUPPORT TEAM</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-[-0.04em]">Job Requests</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Click a name to see what they asked for, then send agencies or companies close to them. They will see those details on their request.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Click a name to see what they asked for, then send agencies or companies close to them. They get a notification and can open My Requests, then Job Support, to see those details.</p>
       </header>
       <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search a name or Gmail" className="h-12 rounded-2xl border border-border bg-surface px-4 text-sm" />
       {message && !current ? <p className="text-sm font-medium">{message}</p> : null}

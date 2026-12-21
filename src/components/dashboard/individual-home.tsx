@@ -338,9 +338,15 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
         <ul className="grid gap-3 rounded-2xl border border-[#e6ecf3] bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
           {notices.slice(0, 4).map((notice, index) => (
             <li key={notice.id} className="min-h-[160px]">
-              <span className={`grid h-[34px] w-[34px] place-items-center rounded-[10px] ${["bg-[#e8f8f1]", "bg-[#eaf2ff]", "bg-[#fff3e5]", "bg-[#f1ecff]"][index % 4]}`}><img src={["/dashboard/icons/3f3f97dd4b689062.svg", "/dashboard/icons/0115c6d6948a3a10.svg", "/dashboard/icons/77b8a2ce8d4e9c60.svg", "/dashboard/icons/e6286d5ca544b35c.svg"][index % 4]} alt="" width={18} height={18} /></span>
-              <p className="mt-3 text-xs font-bold">{notice.title}</p>
-              <p className="mt-2 text-xs text-[#6d7f96]">{notice.body}</p>
+              {notice.href ? <Link href={notice.href} className="block">
+                <span className={`grid h-[34px] w-[34px] place-items-center rounded-[10px] ${["bg-[#e8f8f1]", "bg-[#eaf2ff]", "bg-[#fff3e5]", "bg-[#f1ecff]"][index % 4]}`}><img src={["/dashboard/icons/3f3f97dd4b689062.svg", "/dashboard/icons/0115c6d6948a3a10.svg", "/dashboard/icons/77b8a2ce8d4e9c60.svg", "/dashboard/icons/e6286d5ca544b35c.svg"][index % 4]} alt="" width={18} height={18} /></span>
+                <p className="mt-3 text-xs font-bold">{notice.title}</p>
+                <p className="mt-2 text-xs text-[#6d7f96]">{notice.body}</p>
+              </Link> : <>
+                <span className={`grid h-[34px] w-[34px] place-items-center rounded-[10px] ${["bg-[#e8f8f1]", "bg-[#eaf2ff]", "bg-[#fff3e5]", "bg-[#f1ecff]"][index % 4]}`}><img src={["/dashboard/icons/3f3f97dd4b689062.svg", "/dashboard/icons/0115c6d6948a3a10.svg", "/dashboard/icons/77b8a2ce8d4e9c60.svg", "/dashboard/icons/e6286d5ca544b35c.svg"][index % 4]} alt="" width={18} height={18} /></span>
+                <p className="mt-3 text-xs font-bold">{notice.title}</p>
+                <p className="mt-2 text-xs text-[#6d7f96]">{notice.body}</p>
+              </>}
             </li>
           ))}
           {notices.length === 0 ? <li className="text-sm text-[#6d7f96]">You&apos;re up to date.</li> : null}

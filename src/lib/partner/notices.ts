@@ -7,7 +7,13 @@ export type AccountNotice = {
   title: string;
   body: string;
   read: boolean;
+  href: string;
 };
+
+export function noticeHref(title: string, body: string) {
+  if (/job support|agencies and companies/i.test(`${title} ${body}`)) return "/dashboard/bookings?category=job";
+  return "";
+}
 
 function seenIds() {
   if (typeof window === "undefined") return new Set<string>();
@@ -24,12 +30,17 @@ export async function loadAccountNotices() {
   if (!supabase) return [] as AccountNotice[];
   const { data } = await supabase.from("account_notices").select("id, subject, body").order("created_at", { ascending: false }).limit(20);
   const seen = seenIds();
-  return (data ?? []).map((row) => ({
-    id: String(row.id),
-    title: String(row.subject || "SettlingIN"),
-    body: String(row.body || ""),
-    read: seen.has(String(row.id)),
-  }));
+  return (data ?? []).map((row) => {
+    const title = String(row.subject || "SettlingIN");
+    const body = String(row.body || "");
+    return {
+      id: String(row.id),
+      title,
+      body,
+      read: seen.has(String(row.id)),
+      href: noticeHref(title, body),
+    };
+  });
 }
 
 export function markAccountNoticesRead(ids: string[]) {

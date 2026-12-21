@@ -161,8 +161,7 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
                   <ul className="mt-3 grid gap-3">
                     {accountNotices.slice(0, 3).map((notice) => (
                       <li key={notice.id} className="text-sm leading-6">
-                        <span className="font-semibold">{notice.title}</span>
-                        <span className="mt-1 block text-muted">{notice.body}</span>
+                        {notice.href ? <Link href={notice.href} className="block" onClick={() => setNoticeOpen(false)}><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-muted">{notice.body}</span></Link> : <><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-muted">{notice.body}</span></>}
                       </li>
                     ))}
                     {notices.slice(0, 3).map((notice) => (
@@ -280,7 +279,7 @@ function MemberShell({
             <div className="absolute top-[76px] right-4 z-30 w-80 rounded-2xl border border-[#e6ecf3] bg-white p-4 shadow-xl">
               <p className="font-semibold">Notifications</p>
               <ul className="mt-3 grid gap-3">
-                {accountNotices.slice(0, 4).map((notice) => <li key={notice.id} className="text-sm"><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-[#6d7f96]">{notice.body}</span></li>)}
+                {accountNotices.slice(0, 4).map((notice) => <li key={notice.id} className="text-sm">{notice.href ? <Link href={notice.href} className="block" onClick={() => setNoticeOpen(false)}><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-[#6d7f96]">{notice.body}</span></Link> : <><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-[#6d7f96]">{notice.body}</span></>}</li>)}
                 {notices.slice(0, 4).map((notice) => <li key={notice.id} className="text-sm"><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-[#6d7f96]">{notice.body}</span></li>)}
                 {accountNotices.length + notices.length === 0 ? <li className="text-sm text-[#6d7f96]">You are up to date.</li> : null}
               </ul>

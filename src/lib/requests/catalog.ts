@@ -69,8 +69,8 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
   },
   job: {
     kind: "job",
-    label: "Job support",
-    historyLabel: "Job support history",
+    label: "Job Support",
+    historyLabel: "Job Support history",
     desk: "/admin/jobs",
     deskTitle: "Job Requests",
     startHref: "/recruitment",

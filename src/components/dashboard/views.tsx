@@ -176,6 +176,7 @@ export function NotificationsView({ account }: { account: AccountProfile }) {
               <p className="text-xs font-semibold tracking-wide text-primary uppercase">Account{item.read ? "" : " · Unread"}</p>
               <p className="mt-1 font-semibold">{item.title}</p>
               <p className="mt-1 text-sm leading-6 text-muted">{item.body}</p>
+              {item.href ? <Link href={item.href} className="mt-3 inline-flex text-sm font-semibold text-primary">Open Job Support</Link> : null}
             </li>
           )) : null}
           {visible.map((item) => (

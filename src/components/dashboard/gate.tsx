@@ -14,7 +14,7 @@ export function DashboardGate({ children }: { children: (account: AccountProfile
   useEffect(() => {
     void currentAccount().then(async (profile) => {
       if (!profile) {
-        router.replace("/login?next=/dashboard");
+        router.replace(`/login?next=${encodeURIComponent(`${pathname}${window.location.search}`)}`);
         return;
       }
       if (profile.accountType === "partner" && profile.verificationStatus !== "approved" && profile.verificationStatus !== "expired" && profile.verificationStatus !== "more_info") {
