@@ -269,8 +269,8 @@ export function RequestDetailView({
           <section className="rounded-[20px] border border-[#e6ecf3] bg-white p-5">
             <h2 className="text-sm font-bold">{detail.relatedTitle}</h2>
             <ul className="mt-3 grid gap-3">
-              {detail.related.map((item) => (
-                <li key={item.title}>
+              {detail.related.map((item, index) => (
+                <li key={`${item.title}-${index}`}>
                   <p className="text-xs font-semibold text-[#8aa0b8]">{item.title}</p>
                   {item.href ? <a href={item.href} className="mt-1 inline-flex items-start gap-1 text-sm font-medium text-[#2463eb]"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />{item.body}</a> : <p className="mt-1 text-sm text-[#334e68]">{item.body}</p>}
                 </li>

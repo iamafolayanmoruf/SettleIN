@@ -129,7 +129,7 @@ export function buildRequestDetail(input: {
     attachments: [],
     notesOpen: kind !== "job" && kind !== "cv" && requestIsOpen(request.status) && status !== "rejected",
     contact,
-    relatedTitle: relatedTitle(kind),
+    relatedTitle: (kind === "job" || kind === "cv") && parseJobMatches(request.details.matches).length ? "Agencies and companies" : relatedTitle(kind),
     related: relatedFor(kind, request, input.accommodation ?? null, input.pickup ?? null),
     activity: activityFor(request),
     actions: actionsFor(kind, status, request),
@@ -449,13 +449,13 @@ function relatedFor(kind: DetailKind, request: ServiceRequest, stay: Accommodati
     ];
   }
   if (kind === "pickup") return [{ title: "Flight", body: request.summary || "Flight details are not on this request yet." }];
-  if (kind === "job") {
+  if (kind === "job" || (kind === "cv" && parseJobMatches(request.details.matches).length)) {
     const matches = parseJobMatches(request.details.matches);
     if (matches.length === 0) return [{ title: "Agencies and companies", body: "The Support Team will send agencies or companies close to you. They will appear here." }];
     return matches.map((item) => ({
-      title: item.kind === "company" ? "Company" : "Agency",
-      body: [item.name, item.place, item.phone, item.note].filter(Boolean).join(" · "),
-      href: item.website || undefined,
+      title: item.name,
+      body: [item.kind === "company" ? "Company" : "Agency", item.place, item.phone, item.note].filter(Boolean).join(" · "),
+      href: websiteHref(item.website),
     }));
   }
   if (kind === "cv") return [{ title: "Current CV", body: "Upload a CV from My Documents when you have one ready.", href: "/dashboard/profile" }];
@@ -582,6 +582,13 @@ function money(pence: number) {
 
 function mapHref(query: string) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+function websiteHref(value: string) {
+  const website = value.trim();
+  if (!website) return undefined;
+  if (/^https?:\/\//i.test(website)) return website;
+  return `https://${website}`;
 }
 
 export function formatDetailDate(value: string, withTime = false) {
