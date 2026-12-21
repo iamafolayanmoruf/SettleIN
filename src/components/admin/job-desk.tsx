@@ -5,7 +5,7 @@ import { categoryCatalog, fieldValue } from "@/lib/requests/catalog";
 import { parseJobMatches, type JobMatch } from "@/lib/requests/job-matches";
 import type { ServiceRequest } from "@/lib/requests/shared";
 
-const emptyMatch: Omit<JobMatch, "id"> = { kind: "agency", name: "", place: "", phone: "", website: "", note: "" };
+const emptyMatch: Omit<JobMatch, "id"> = { kind: "agency", name: "", place: "", address: "", phone: "", website: "", note: "" };
 
 function attended(item: ServiceRequest) {
   return parseJobMatches(item.details.matches).length > 0 || /matches_found|completed|closed/i.test(item.status);
@@ -56,7 +56,7 @@ export function JobDesk() {
   function open(item: ServiceRequest) {
     setSelectedId(item.id);
     setMatches(parseJobMatches(item.details.matches));
-    setDraft({ ...emptyMatch, place: item.details.city || "" });
+    setDraft({ ...emptyMatch, place: item.details.city || "", address: item.details.city || "" });
     setMessage("");
   }
 
@@ -65,8 +65,17 @@ export function JobDesk() {
       setMessage("Write the agency or company name.");
       return;
     }
-    setMatches((items) => [...items, { ...draft, id: `match-${Date.now()}`, name: draft.name.trim(), place: draft.place.trim(), phone: draft.phone.trim(), website: draft.website.trim(), note: draft.note.trim() }]);
-    setDraft({ ...emptyMatch, kind: draft.kind, place: current?.details.city || "" });
+    if (draft.phone.trim().length < 5) {
+      setMessage("Write the phone number.");
+      return;
+    }
+    if (draft.address.trim().length < 5) {
+      setMessage("Write the address, so they can visit if they want.");
+      return;
+    }
+    const address = draft.address.trim();
+    setMatches((items) => [...items, { ...draft, id: `match-${Date.now()}`, name: draft.name.trim(), place: address, address, phone: draft.phone.trim(), website: draft.website.trim(), note: draft.note.trim() }]);
+    setDraft({ ...emptyMatch, kind: draft.kind, place: current?.details.city || "", address: current?.details.city || "" });
     setMessage("");
   }
 
@@ -152,9 +161,10 @@ export function JobDesk() {
                     <li key={item.id} className="flex items-start justify-between gap-3 rounded-xl border border-border px-3 py-2 text-sm">
                       <span>
                         <span className="block font-semibold">{item.name}</span>
-                        <span className="block text-muted">{item.kind === "company" ? "Company" : "Agency"}{item.place ? ` · ${item.place}` : ""}</span>
-                        {item.phone ? <span className="block">{item.phone}</span> : null}
-                        {item.website ? <span className="block">{item.website}</span> : null}
+                        <span className="block text-muted">{item.kind === "company" ? "Company" : "Agency"}</span>
+                        {item.phone ? <span className="block">Phone: {item.phone}</span> : null}
+                        {item.website ? <span className="block">Website: {item.website}</span> : null}
+                        {item.address || item.place ? <span className="block">Address: {item.address || item.place}</span> : null}
                         {item.note ? <span className="block">{item.note}</span> : null}
                       </span>
                       {pastOpen ? null : <button type="button" className="text-xs font-semibold text-[#c2414a]" onClick={() => setMatches((rows) => rows.filter((row) => row.id !== item.id))}>Remove</button>}
@@ -170,9 +180,9 @@ export function JobDesk() {
                       <button type="button" className={`h-9 rounded-full px-3 text-xs font-semibold ${draft.kind === "company" ? "bg-primary text-primary-foreground" : "border border-border"}`} onClick={() => setDraft((value) => ({ ...value, kind: "company" }))}>Company</button>
                     </div>
                     <input value={draft.name} onChange={(event) => setDraft((value) => ({ ...value, name: event.target.value }))} placeholder="Agency or company name" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
-                    <input value={draft.place} onChange={(event) => setDraft((value) => ({ ...value, place: event.target.value }))} placeholder="Area or city near them" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
-                    <input value={draft.phone} onChange={(event) => setDraft((value) => ({ ...value, phone: event.target.value }))} placeholder="Phone" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
-                    <input value={draft.website} onChange={(event) => setDraft((value) => ({ ...value, website: event.target.value }))} placeholder="Website where they can apply" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
+                    <input value={draft.phone} onChange={(event) => setDraft((value) => ({ ...value, phone: event.target.value }))} placeholder="Phone number" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
+                    <input value={draft.website} onChange={(event) => setDraft((value) => ({ ...value, website: event.target.value }))} placeholder="Website, if they have one" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
+                    <input value={draft.address} onChange={(event) => setDraft((value) => ({ ...value, address: event.target.value }))} placeholder="Address, if they want to visit" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
                     <input value={draft.note} onChange={(event) => setDraft((value) => ({ ...value, note: event.target.value }))} placeholder="What they should know before they apply" className="h-11 rounded-xl border border-border bg-background px-3 text-sm" />
                     <button type="button" className="h-10 w-fit rounded-full border border-border px-4 text-sm font-semibold" onClick={addMatch}>Add to the list</button>
                   </div>

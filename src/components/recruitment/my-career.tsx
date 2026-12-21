@@ -61,9 +61,9 @@ export function MyCareer({ email }: { email: string }) {
                       <li key={item.id} className="rounded-xl bg-card px-3 py-3">
                         <p className="font-semibold">{item.name}</p>
                         <p className="text-muted">{item.kind === "company" ? "Company" : "Agency"}</p>
-                        {item.place ? <p>Area: {item.place}</p> : null}
                         {item.phone ? <p>Phone: {item.phone}</p> : null}
                         {item.website ? <p className="break-all">Website: {item.website}</p> : null}
+                        {item.address || item.place ? <p>Address: {item.address || item.place}</p> : null}
                         {item.note ? <p>{item.note}</p> : null}
                         {item.website ? <a className="mt-2 inline-flex font-semibold text-primary" href={/^https?:\/\//i.test(item.website) ? item.website : `https://${item.website}`} target="_blank" rel="noreferrer">Apply here</a> : null}
                       </li>

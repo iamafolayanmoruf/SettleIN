@@ -212,9 +212,9 @@ function RequestPopup({ request, onClose }: { request: ServiceRequest; onClose: 
                   <li key={item.id} className="rounded-2xl border border-[#e6ecf3] bg-[#f7f9fc] px-4 py-4 text-sm text-[#102443]">
                     <p className="text-base font-bold">{item.name}</p>
                     <p className="mt-1 text-[#6d7f96]">{item.kind === "company" ? "Company" : "Agency"}</p>
-                    {item.place ? <p className="mt-2">Area: {item.place}</p> : null}
-                    {item.phone ? <p className="mt-1">Phone: {item.phone}</p> : null}
+                    {item.phone ? <p className="mt-2">Phone: {item.phone}</p> : null}
                     {item.website ? <p className="mt-1 break-all">Website: {item.website}</p> : null}
+                    {item.address || item.place ? <p className="mt-1">Address: {item.address || item.place}</p> : null}
                     {item.note ? <p className="mt-1">{item.note}</p> : null}
                     {item.website ? <a className="mt-3 inline-flex h-10 items-center rounded-xl bg-[#2463eb] px-4 text-xs font-semibold text-white" href={/^https?:\/\//i.test(item.website) ? item.website : `https://${item.website}`} target="_blank" rel="noreferrer">Apply here</a> : null}
                   </li>

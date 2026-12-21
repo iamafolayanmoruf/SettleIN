@@ -484,9 +484,9 @@ function relatedFor(kind: DetailKind, request: ServiceRequest, stay: Accommodati
       title: item.name,
       body: [
         item.kind === "company" ? "Company" : "Agency",
-        item.place ? `Area: ${item.place}` : "",
         item.phone ? `Phone: ${item.phone}` : "",
         item.website ? `Website: ${item.website}` : "",
+        item.address || item.place ? `Address: ${item.address || item.place}` : "",
         item.note,
       ].filter(Boolean).join("\n"),
       href: websiteHref(item.website),

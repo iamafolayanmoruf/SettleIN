@@ -42,6 +42,9 @@ export async function POST(request: Request) {
     const { cleanJobMatches } = await import("@/lib/requests/job-matches");
     const matches = cleanJobMatches(body.matches);
     if (matches.length === 0) return Response.json({ message: "Add at least one agency or company." }, { status: 400 });
+    if (matches.some((item) => item.phone.trim().length < 5 || item.address.trim().length < 5)) {
+      return Response.json({ message: "Add the phone number and address for each agency or company." }, { status: 400 });
+    }
     const current = await supabase.from("service_requests").select("id, kind, user_id, email, details, status").eq("id", id).maybeSingle();
     if (current.error || !current.data || current.data.kind !== "job") return Response.json({ message: "That job request could not be found." }, { status: 404 });
     const details = current.data.details && typeof current.data.details === "object" && !Array.isArray(current.data.details) ? current.data.details as Record<string, unknown> : {};

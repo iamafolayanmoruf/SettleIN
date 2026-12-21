@@ -3,6 +3,7 @@ export type JobMatch = {
   kind: "agency" | "company";
   name: string;
   place: string;
+  address: string;
   phone: string;
   website: string;
   note: string;
@@ -23,6 +24,7 @@ export function parseJobMatches(value: string | undefined) {
         kind: row.kind === "company" ? "company" as const : "agency" as const,
         name: name.slice(0, 120),
         place: String(row.place ?? "").trim().slice(0, 160),
+        address: String(row.address ?? row.place ?? "").trim().slice(0, 240),
         phone: String(row.phone ?? "").trim().slice(0, 40),
         website: String(row.website ?? "").trim().slice(0, 300),
         note: String(row.note ?? "").trim().slice(0, 400),
