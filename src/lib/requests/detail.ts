@@ -136,7 +136,7 @@ export function buildRequestDetail(input: {
     editHref: continueHref(serviceKind(kind)),
   };
   const accepted = Boolean(contact?.name || input.pickup?.driver?.name);
-  return presentRide(detail, accepted);
+  return presentJob(presentRide(detail, accepted), request);
 }
 
 function fromPickup(booking: PickupBooking): RequestDetail {
@@ -160,6 +160,34 @@ function fromPickup(booking: PickupBooking): RequestDetail {
     messages: [],
   };
   return buildRequestDetail({ request, pickup: booking }) as RequestDetail;
+}
+
+function presentJob(detail: RequestDetail, request: ServiceRequest): RequestDetail {
+  if (detail.kind !== "job" && detail.kind !== "cv") return detail;
+  const matches = parseJobMatches(request.details.matches);
+  const sent = matches.length > 0;
+  return {
+    ...detail,
+    title: "Job request",
+    statusLabel: sent ? "Details sent" : "Job request sent",
+    bannerTitle: sent ? "Details sent" : "Job request sent",
+    bannerBody: sent
+      ? "These are the places the Support Team sent. You can apply with them."
+      : "Your job request has been sent. Our team will get back to you within 7 days, and it may be sooner.",
+    nextStep: sent ? "Open a place and apply." : "The places where you can apply will appear here.",
+    progress: sent ? 100 : 0,
+    timeline: [
+      { title: "Job request sent", at: request.createdAt, actor: "You", body: "Our team has your request.", state: "done" },
+      { title: "Details sent", at: sent ? request.repliedAt : "", actor: "Support Team", body: sent ? "The places where you can apply are ready." : "Our team will send these within 7 days, and it may be sooner.", state: sent ? "done" : "upcoming" },
+    ],
+    activity: [
+      { title: "Job request sent", at: request.createdAt, body: request.summary || request.title },
+      ...(sent ? [{ title: "Details sent", at: request.repliedAt || request.createdAt, body: matches.map((item) => item.name).join(", ") }] : []),
+    ],
+    actions: sent ? [{ id: "print", label: "Print these details", intent: "print" }] : [],
+    relatedTitle: "Where you can apply",
+    fields: detail.fields.filter((item) => item.value),
+  };
 }
 
 function presentRide(detail: RequestDetail, accepted: boolean): RequestDetail {
@@ -451,10 +479,16 @@ function relatedFor(kind: DetailKind, request: ServiceRequest, stay: Accommodati
   if (kind === "pickup") return [{ title: "Flight", body: request.summary || "Flight details are not on this request yet." }];
   if (kind === "job" || (kind === "cv" && parseJobMatches(request.details.matches).length)) {
     const matches = parseJobMatches(request.details.matches);
-    if (matches.length === 0) return [{ title: "Agencies and companies", body: "The Support Team will send agencies or companies close to you. They will appear here." }];
+    if (matches.length === 0) return [{ title: "Where you can apply", body: "Our team will get back to you within 7 days, and it may be sooner. The places where you can apply will appear here." }];
     return matches.map((item) => ({
       title: item.name,
-      body: [item.kind === "company" ? "Company" : "Agency", item.place, item.phone, item.note].filter(Boolean).join(" · "),
+      body: [
+        item.kind === "company" ? "Company" : "Agency",
+        item.place ? `Area: ${item.place}` : "",
+        item.phone ? `Phone: ${item.phone}` : "",
+        item.website ? `Website: ${item.website}` : "",
+        item.note,
+      ].filter(Boolean).join("\n"),
       href: websiteHref(item.website),
     }));
   }
@@ -517,6 +551,7 @@ function activityFor(request: ServiceRequest) {
 }
 
 function actionsFor(kind: DetailKind, status: DetailStatus, request: ServiceRequest): DetailAction[] {
+  if (kind === "job" || kind === "cv") return [];
   const edit = continueHref(serviceKind(kind));
   const support = "/dashboard/support";
   if (status === "cancelled") {
@@ -549,7 +584,7 @@ function actionsFor(kind: DetailKind, status: DetailStatus, request: ServiceRequ
   const pending: DetailAction[] = [
     { id: "edit", label: "Edit request", href: edit, intent: "primary" },
     { id: "upload", label: "Upload documents", href: "/dashboard/profile", intent: "secondary" },
-    ...(kind === "job" || kind === "cv" ? [] : [{ id: "comment", label: "Add comment", intent: "comment" as const }]),
+    { id: "comment", label: "Add comment", intent: "comment" },
   ];
   if (requestIsOpen(request.status)) pending.splice(1, 0, { id: "cancel", label: "Cancel request", intent: "danger" });
   return pending;

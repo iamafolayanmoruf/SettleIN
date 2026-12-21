@@ -47,6 +47,10 @@ function jobDetailsReady(request: ServiceRequest) {
   return request.kind === "job" && parseJobMatches(request.details.matches).length > 0;
 }
 
+function jobStatus(request: ServiceRequest) {
+  return jobDetailsReady(request) ? "Details sent" : "Job request sent";
+}
+
 export function RequestHistory() {
   const [requests, setRequests] = useState<ServiceRequest[] | null>(null);
   const [error, setError] = useState("");
@@ -124,6 +128,7 @@ export function RequestBoard({ requests, error, category, openId, onCategory, on
               const active = item.id === selected.id;
               const headline = config.fields.map((field) => item.details[field.key]).find((value) => value?.trim()) || item.summary || "Details on the way";
               const ready = jobDetailsReady(item);
+              const label = item.kind === "job" ? jobStatus(item) : statusLabel(item.status, ready);
               return (
                 <li key={item.id}>
                   <button type="button" onClick={() => onOpen(item.id)} className={`w-full rounded-[16px] border bg-white p-4 text-left ${active ? "border-[#2463eb]" : "border-[#e6ecf3]"}`}>
@@ -132,12 +137,14 @@ export function RequestBoard({ requests, error, category, openId, onCategory, on
                         <span className="block text-sm font-semibold text-[#102443]">{headline}</span>
                         <span className="mt-1 block text-[11px] text-[#6d7f96]">{item.id} · {when(item.createdAt)}</span>
                       </span>
-                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${tone(item.status, ready)}`}>{statusLabel(item.status, ready)}</span>
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${item.kind === "job" ? (ready ? "bg-[#e8f8f1] text-[#14815c]" : "bg-[#eaf2ff] text-[#2463eb]") : tone(item.status, ready)}`}>{label}</span>
                     </span>
+                    {item.kind === "job" ? <span className="mt-3 block text-[11px] text-[#6d7f96]">{ready ? "Places to apply are ready." : "Our team will get back within 7 days, and it may be sooner."}</span> : (
                     <span className="mt-3 flex items-center gap-2">
                       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ebf0f6]"><span className="block h-full rounded-full bg-[#2463eb]" style={{ width: `${progressFor(item.status, ready)}%` }} /></span>
                       <span className="text-[11px] text-[#6d7f96]">{progressFor(item.status, ready)}%</span>
                     </span>
+                    )}
                   </button>
                 </li>
               );
@@ -162,8 +169,8 @@ function RequestCase({ request }: { request: ServiceRequest }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[10px] font-bold tracking-[0.14em] text-[#899ab0]">{config?.label.toUpperCase()}</p>
-          <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#102443]">{statusLabel(request.status, ready)}</h2>
-          <p className="mt-1 text-xs text-[#6d7f96]">Opened {when(request.createdAt)}{finished ? ` · Completed ${when(request.closedAt || history?.dateCompleted || "")}` : ""}</p>
+          <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#102443]">{request.kind === "job" ? jobStatus(request) : statusLabel(request.status, ready)}</h2>
+          <p className="mt-1 text-xs text-[#6d7f96]">{request.kind === "job" ? (ready ? "These are the places you can apply." : "Our team will get back to you within 7 days, and it may be sooner.") : `Opened ${when(request.createdAt)}${finished ? ` · Completed ${when(request.closedAt || history?.dateCompleted || "")}` : ""}`}</p>
         </div>
         <Link href={`/dashboard/requests/${request.id}`} className="text-xs font-semibold text-[#2463eb]">Open details →</Link>
       </div>
@@ -177,23 +184,25 @@ function RequestCase({ request }: { request: ServiceRequest }) {
       </dl>
       {request.kind === "job" ? (
         <div className="mt-5">
-          <p className="text-[10px] font-bold tracking-[0.14em] text-[#899ab0]">JOB SUPPORT PROVIDED</p>
-          {matches.length === 0 ? <p className="mt-3 rounded-xl bg-[#f7f9fc] px-3 py-3 text-sm text-[#6d7f96]">The Support Team will send agencies or companies close to you. They will appear here.</p> : (
-            <ul className="mt-3 grid gap-2">
+          <p className="text-[10px] font-bold tracking-[0.14em] text-[#899ab0]">WHERE YOU CAN APPLY</p>
+          {matches.length === 0 ? <p className="mt-3 rounded-xl bg-[#f7f9fc] px-3 py-3 text-sm text-[#6d7f96]">The Support Team will send the places where you can apply. They will appear here.</p> : (
+            <ul className="mt-3 grid gap-3">
               {matches.map((item) => (
-                <li key={item.id} className="rounded-xl bg-[#f7f9fc] px-3 py-3 text-sm text-[#102443]">
-                  <p className="font-semibold">{item.name}</p>
-                  <p className="mt-1 text-[#6d7f96]">{item.kind === "company" ? "Company" : "Agency"}{item.place ? ` · ${item.place}` : ""}</p>
-                  {item.phone ? <p className="mt-1">{item.phone}</p> : null}
+                <li key={item.id} className="rounded-2xl border border-[#e6ecf3] bg-[#f7f9fc] px-4 py-4 text-sm text-[#102443]">
+                  <p className="text-base font-bold">{item.name}</p>
+                  <p className="mt-1 text-[#6d7f96]">{item.kind === "company" ? "Company" : "Agency"}</p>
+                  {item.place ? <p className="mt-2">Area: {item.place}</p> : null}
+                  {item.phone ? <p className="mt-1">Phone: {item.phone}</p> : null}
+                  {item.website ? <p className="mt-1 break-all">Website: {item.website}</p> : null}
                   {item.note ? <p className="mt-1">{item.note}</p> : null}
-                  {item.website ? <a className="mt-1 inline-flex font-semibold text-[#2463eb]" href={/^https?:\/\//i.test(item.website) ? item.website : `https://${item.website}`} target="_blank" rel="noreferrer">Open website</a> : null}
+                  {item.website ? <a className="mt-3 inline-flex h-10 items-center rounded-xl bg-[#2463eb] px-4 text-xs font-semibold text-white" href={/^https?:\/\//i.test(item.website) ? item.website : `https://${item.website}`} target="_blank" rel="noreferrer">Apply here</a> : null}
                 </li>
               ))}
             </ul>
           )}
         </div>
       ) : null}
-      {finished ? (
+      {finished && request.kind !== "job" ? (
         <div className="mt-4 rounded-2xl bg-[#e8f8f1] px-4 py-3">
           <p className="text-xs font-bold text-[#14815c]">Completion summary</p>
           <p className="mt-1 text-sm text-[#102443]">{request.completionSummary || history?.completionSummary || "Completed by the support team."}</p>

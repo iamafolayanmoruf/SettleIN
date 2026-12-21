@@ -117,7 +117,7 @@ export function ServicesView() {
   const items = [
     ["/airport-pickup", "Airport Pickup", "A named driver when you land."],
     ["/accommodation", "Find accommodation", "Tell us the city, budget, and move-in date."],
-    ["/recruitment", "Request for Agency", "Tell us the work you want. We reply within 24 hours."],
+    ["/recruitment", "Request for Agency", "Tell us the work you want. Our team replies within 7 days, and it may be sooner."],
     ["/blog/open-a-uk-bank-account", "Banking guide", "What a new account usually asks for."],
     ["/services#healthcare", "Healthcare guide", "How to register with a GP."],
   ];

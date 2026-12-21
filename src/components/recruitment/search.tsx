@@ -103,14 +103,14 @@ export function RecruitmentSearch() {
         <span className="grid h-16 w-16 place-items-center rounded-full bg-accent text-accent-foreground">
           <Check className="h-8 w-8" aria-hidden="true" />
         </span>
-        <h2 className="mt-6 text-4xl font-semibold tracking-[-0.04em]">Request submitted</h2>
-        <p className="mt-4 text-lg leading-8 text-muted">Your request has been submitted. We will get back to you within the next 24 hours.</p>
+        <h2 className="mt-6 text-4xl font-semibold tracking-[-0.04em]">Job request sent</h2>
+        <p className="mt-4 text-lg leading-8 text-muted">Our team will get back to you within 7 days, and it may be sooner. We will send places where you can apply.</p>
         <p className="mt-4 text-sm font-semibold">Request {submitted.id}</p>
         <p className="mt-3 text-sm leading-6 text-muted">{submitted.area}, {submitted.city} · {submitted.jobTypes.join(", ")}</p>
         {submitted.rightToWork !== "Yes" ? <RightToWorkNotice status={submitted.rightToWork} /> : null}
         <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
-          <ButtonLink href="/dashboard/career">View My Career</ButtonLink>
-          <Button type="button" variant="secondary" onClick={() => { setSubmitted(null); setDraft(empty); setOtherJob(""); }}>Submit another request</Button>
+          <ButtonLink href="/dashboard/bookings?category=job">Open Job Support</ButtonLink>
+          <Button type="button" variant="secondary" onClick={() => { setSubmitted(null); setDraft(empty); setOtherJob(""); }}>Send another request</Button>
         </div>
       </div>
     );

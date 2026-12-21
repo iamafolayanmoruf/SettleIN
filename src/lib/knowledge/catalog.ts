@@ -154,7 +154,7 @@ export const guides: Guide[] = [
       {
         id: "how-settlingin-helps",
         title: "How SettlingIN helps",
-        paragraphs: ["Tell us the city and the kind of work. We take the request and reply within 24 hours with a path to legitimate agencies. We do not interview you and we do not offer the job."],
+        paragraphs: ["Tell us the city and the kind of work. We take the request and reply within 7 days, and it may be sooner, with places where you can apply. We do not interview you and we do not offer the job."],
         tip: "From April 2026 the National Living Wage is £12.71 an hour for workers aged 21 and over. Check the current rate before you accept an offer. Younger workers and apprentices have lower legal minimums.",
       },
       {
@@ -169,7 +169,7 @@ export const guides: Guide[] = [
       { question: "What is a share code?", answer: "A time-limited code from the official right-to-work service. You generate it. Do not email passport photos to someone who will not say why they need them." },
     ],
     services: [
-      { href: "/recruitment", title: "Find Recruitment Agencies", body: "A request, and a reply within 24 hours." },
+      { href: "/recruitment", title: "Find Recruitment Agencies", body: "A request, and a reply within 7 days." },
       { href: "/knowledge/career-growth", title: "CV and interviews", body: "How a first UK interview usually runs." },
       { href: "/knowledge/career-growth", title: "Career Growth", body: "The step after the first payslip." },
     ],

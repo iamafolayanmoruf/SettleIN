@@ -56,14 +56,14 @@ export async function POST(request: Request) {
       const noticed = await supabase.from("account_notices").insert({
         account_id: current.data.user_id,
         channel: "in_app",
-        subject: "Job Support is ready",
-        body: `Open My Requests, then Job Support, to see the agencies and companies sent for you: ${names}.`,
+        subject: "Details sent",
+        body: `Open My Requests, then Job Support, to see every place sent for you: ${names}.`,
       });
       if (noticed.error) return Response.json({ message: noticed.error.message }, { status: 400 });
     }
     const email = String(current.data.email || "");
-    if (email) await sendPartnerMail(email, "Job Support is ready", `Open My Requests, then Job Support, to see the agencies and companies sent for you: ${names}.`);
-    return Response.json({ ok: true, message: "Sent. The member has a notification and can open My Requests, then Job Support, to see these details." });
+    if (email) await sendPartnerMail(email, "Details sent", `Open My Requests, then Job Support, to see every place sent for you: ${names}.`);
+    return Response.json({ ok: true, message: "Details sent." });
   }
   if (body?.action === "confirm_funds") {
     const confirmed = await supabase.rpc("confirm_driver_earning", { booking_id: id });

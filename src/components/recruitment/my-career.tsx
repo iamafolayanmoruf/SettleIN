@@ -43,28 +43,36 @@ export function MyCareer({ email }: { email: string }) {
       </section>
       <section className="grid gap-3">
         <h2 className="text-xl font-semibold">Submitted requests</h2>
-        {activity.searches.length === 0 ? <p className="text-sm text-muted">Requests you send while signed in are kept here. We reply within 24 hours.</p> : (
+        {activity.searches.length === 0 ? <p className="text-sm text-muted">Requests you send while signed in are kept here. Our team gets back within 7 days, and it may be sooner.</p> : (
           <ul className="grid gap-3">
-            {activity.searches.map((search) => (
+            {activity.searches.map((search) => {
+              const matches = parseJobMatches(activity.matches?.[search.id]);
+              return (
               <li key={search.id} className="rounded-[1.35rem] border border-border bg-surface p-4 text-sm leading-6">
-                <p className="font-semibold">{search.area}, {search.city}{search.postcode ? ` · ${search.postcode}` : ""}</p>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-semibold">{search.area}, {search.city}{search.postcode ? ` · ${search.postcode}` : ""}</p>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${matches.length ? "bg-[#e8f8f1] text-[#14815c]" : "bg-lavender text-primary"}`}>{matches.length ? "Details sent" : "Job request sent"}</span>
+                </div>
                 <p className="text-muted">{search.jobTypes.join(", ")}</p>
                 <p className="text-muted">{search.employmentTypes.join(", ")} · {search.experience} · Right to work: {search.rightToWork}</p>
-                {parseJobMatches(activity.matches?.[search.id]).length ? (
+                {matches.length ? (
                   <ul className="mt-3 grid gap-2">
-                    {parseJobMatches(activity.matches?.[search.id]).map((item) => (
-                      <li key={item.id} className="rounded-xl bg-card px-3 py-2">
+                    {matches.map((item) => (
+                      <li key={item.id} className="rounded-xl bg-card px-3 py-3">
                         <p className="font-semibold">{item.name}</p>
-                        <p className="text-muted">{item.kind === "company" ? "Company" : "Agency"}{item.place ? ` · ${item.place}` : ""}</p>
-                        {item.phone ? <p>{item.phone}</p> : null}
+                        <p className="text-muted">{item.kind === "company" ? "Company" : "Agency"}</p>
+                        {item.place ? <p>Area: {item.place}</p> : null}
+                        {item.phone ? <p>Phone: {item.phone}</p> : null}
+                        {item.website ? <p className="break-all">Website: {item.website}</p> : null}
                         {item.note ? <p>{item.note}</p> : null}
-                        {item.website ? <a className="font-semibold text-primary" href={item.website} target="_blank" rel="noreferrer">Open website</a> : null}
+                        {item.website ? <a className="mt-2 inline-flex font-semibold text-primary" href={/^https?:\/\//i.test(item.website) ? item.website : `https://${item.website}`} target="_blank" rel="noreferrer">Apply here</a> : null}
                       </li>
                     ))}
                   </ul>
-                ) : <p className="mt-2 text-muted">Agencies or companies close to you will appear here when the Support Team sends them.</p>}
+                ) : <p className="mt-2 text-muted">Our team will get back to you within 7 days, and it may be sooner. The places where you can apply will appear here.</p>}
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </section>

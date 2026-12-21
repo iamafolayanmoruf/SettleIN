@@ -11,7 +11,7 @@ export type AccountNotice = {
 };
 
 export function noticeHref(title: string, body: string) {
-  if (/job support|agencies and companies/i.test(`${title} ${body}`)) return "/dashboard/bookings?category=job";
+  if (/job support|agencies and companies|details sent/i.test(`${title} ${body}`)) return "/dashboard/bookings?category=job";
   return "";
 }
 

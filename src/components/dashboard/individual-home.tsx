@@ -99,11 +99,11 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
   const requestRows = requests.map((item) => ({
     id: item.id,
     service: item.kind === "support" ? item.title || "Support" : requestKindLabel(item.kind),
-    status: requestStatus(item.status),
+    status: item.kind === "job" ? (item.status === "matches_found" ? "Details sent" : "Job request sent") : requestStatus(item.status),
     partner: "Support team",
     date: requestDate(item.createdAt),
     href: `/dashboard/requests/${item.id}`,
-    progress: requestProgress(item.status),
+    progress: item.kind === "job" ? (item.status === "matches_found" ? 100 : 0) : requestProgress(item.status),
   }));
   const bookingRows = bookings.map((booking) => ({
     id: booking.id,

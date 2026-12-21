@@ -143,19 +143,23 @@ export function RequestDetailView({
             <p className="mt-3 text-xs font-semibold text-[#2463eb]">Next: {detail.nextStep}</p>
           </div>
         </div>
-        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/80">
-          <div className="h-full rounded-full bg-[#2463eb]" style={{ width: `${detail.progress}%` }} />
-        </div>
-        <p className="mt-2 text-[11px] font-semibold text-[#6d7f96]">{detail.progress}% through this request</p>
+        {detail.kind === "job" || detail.kind === "cv" ? null : (
+          <>
+            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/80">
+              <div className="h-full rounded-full bg-[#2463eb]" style={{ width: `${detail.progress}%` }} />
+            </div>
+            <p className="mt-2 text-[11px] font-semibold text-[#6d7f96]">{detail.progress}% through this request</p>
+          </>
+        )}
       </section>
 
       <nav className="sticky top-[76px] z-10 -mx-1 flex gap-2 overflow-x-auto bg-[#f8fafd]/95 px-1 py-2 print:hidden" aria-label="Request sections">
-        {[
+        {(detail.kind === "job" || detail.kind === "cv" ? [["overview", "Overview"], ["places", "Where you can apply"]] : [
           ["overview", "Overview"],
           ["timeline", "Timeline"],
           ["attachments", "Attachments"],
           ["activity", "Activity"],
-        ].map(([id, label]) => (
+        ]).map(([id, label]) => (
           <button key={id} type="button" onClick={() => show(id)} className={`h-9 shrink-0 rounded-full px-4 text-xs font-semibold ${section === id ? "bg-[#102443] text-white" : "bg-white text-[#53657c]"}`}>{label}</button>
         ))}
       </nav>
@@ -174,16 +178,33 @@ export function RequestDetailView({
             </dl>
           </section>
 
-          <section id="timeline" className="scroll-mt-28 rounded-[20px] border border-[#e6ecf3] bg-white p-5 shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
+          {detail.kind === "job" || detail.kind === "cv" ? (
+            <section id="places" className="scroll-mt-28 rounded-[20px] border border-[#e6ecf3] bg-white p-5 shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
+              <h2 className="text-lg font-bold">Where you can apply</h2>
+              {detail.related.length === 1 && !detail.related[0]?.href && detail.statusLabel !== "Details sent" ? <p className="mt-4 text-sm leading-6 text-[#6d7f96]">{detail.related[0]?.body}</p> : (
+                <ul className="mt-4 grid gap-3">
+                  {detail.related.map((item, index) => (
+                    <li key={`${item.title}-${index}`} className="rounded-2xl border border-[#e6ecf3] p-4">
+                      <p className="text-base font-bold text-[#102443]">{item.title}</p>
+                      <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#334e68]">{item.body}</p>
+                      {item.href ? <a href={item.href} target="_blank" rel="noreferrer" className="mt-3 inline-flex h-10 items-center rounded-xl bg-[#2463eb] px-4 text-xs font-semibold text-white">Apply here</a> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ) : null}
+
+          {detail.kind === "job" || detail.kind === "cv" ? null : <section id="timeline" className="scroll-mt-28 rounded-[20px] border border-[#e6ecf3] bg-white p-5 shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
             <h2 className="text-lg font-bold">Progress</h2>
             <ol className="mt-5 grid gap-0">
               {detail.timeline.map((event, index) => (
                 <TimelineRow key={event.title} event={event} last={index === detail.timeline.length - 1} />
               ))}
             </ol>
-          </section>
+          </section>}
 
-          <section id="attachments" className="scroll-mt-28 rounded-[20px] border border-[#e6ecf3] bg-white p-5 shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
+          {detail.kind === "job" || detail.kind === "cv" ? null : <section id="attachments" className="scroll-mt-28 rounded-[20px] border border-[#e6ecf3] bg-white p-5 shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
             <h2 className="text-lg font-bold">Attachments</h2>
             {detail.attachments.length === 0 ? <p className="mt-4 text-sm text-[#6d7f96]">No attachments uploaded.</p> : (
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -196,7 +217,7 @@ export function RequestDetailView({
                 ))}
               </ul>
             )}
-          </section>
+          </section>}
 
           {detail.kind === "job" || detail.kind === "cv" ? null : <section id="notes" className="scroll-mt-28 rounded-[20px] border border-[#e6ecf3] bg-white p-5 shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
             <h2 className="text-lg font-bold">Notes</h2>
@@ -223,7 +244,7 @@ export function RequestDetailView({
             ) : <p className="mt-4 text-sm text-[#6d7f96]">Comments are closed on this request.</p>}
           </section>}
 
-          <details id="activity" className="scroll-mt-28 rounded-[20px] border border-[#e6ecf3] bg-white p-5 shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
+          {detail.kind === "job" || detail.kind === "cv" ? null : <details id="activity" className="scroll-mt-28 rounded-[20px] border border-[#e6ecf3] bg-white p-5 shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
             <summary className="cursor-pointer text-lg font-bold">Activity</summary>
             {detail.activity.length === 0 ? <p className="mt-4 text-sm text-[#6d7f96]">No activity yet.</p> : (
               <ol className="mt-4 grid gap-3">
@@ -236,7 +257,7 @@ export function RequestDetailView({
                 ))}
               </ol>
             )}
-          </details>
+          </details>}
         </div>
 
         <aside className="grid gap-4 xl:sticky xl:top-28 print:hidden">
@@ -247,7 +268,7 @@ export function RequestDetailView({
               <p className="mt-1 text-xs text-[#6d7f96]">{formatDetailDate(detail.milestoneAt)}</p>
             </section>
           ) : null}
-          <section className="rounded-[20px] border border-[#e6ecf3] bg-white p-5">
+          {detail.kind === "job" || detail.kind === "cv" ? null : <section className="rounded-[20px] border border-[#e6ecf3] bg-white p-5">
             <h2 className="text-sm font-bold">Assigned</h2>
             {detail.contact ? (
               <div className="mt-4">
@@ -265,14 +286,19 @@ export function RequestDetailView({
                 </div>
               </div>
             ) : <p className="mt-3 text-sm text-[#6d7f96]">No staff assigned.</p>}
-          </section>
+          </section>}
           <section className="rounded-[20px] border border-[#e6ecf3] bg-white p-5">
             <h2 className="text-sm font-bold">{detail.relatedTitle}</h2>
             <ul className="mt-3 grid gap-3">
               {detail.related.map((item, index) => (
                 <li key={`${item.title}-${index}`}>
                   <p className="text-xs font-semibold text-[#8aa0b8]">{item.title}</p>
-                  {item.href ? <a href={item.href} className="mt-1 inline-flex items-start gap-1 text-sm font-medium text-[#2463eb]"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />{item.body}</a> : <p className="mt-1 text-sm text-[#334e68]">{item.body}</p>}
+                  {detail.kind === "job" || detail.kind === "cv" ? (
+                    <>
+                      <p className="mt-1 whitespace-pre-line text-sm text-[#334e68]">{item.body}</p>
+                      {item.href ? <a href={item.href} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-sm font-semibold text-[#2463eb]">Apply here</a> : null}
+                    </>
+                  ) : item.href ? <a href={item.href} className="mt-1 inline-flex items-start gap-1 text-sm font-medium text-[#2463eb]"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />{item.body}</a> : <p className="mt-1 text-sm text-[#334e68]">{item.body}</p>}
                 </li>
               ))}
             </ul>
