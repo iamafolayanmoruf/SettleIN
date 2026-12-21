@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { loadCareerActivity, type CareerActivity } from "@/lib/recruitment/activity";
+import { parseJobMatches } from "@/lib/requests/job-matches";
 
 export function MyCareer({ email }: { email: string }) {
   const [activity, setActivity] = useState<CareerActivity>({ searches: [], saved: [] });
@@ -49,6 +50,19 @@ export function MyCareer({ email }: { email: string }) {
                 <p className="font-semibold">{search.area}, {search.city}{search.postcode ? ` · ${search.postcode}` : ""}</p>
                 <p className="text-muted">{search.jobTypes.join(", ")}</p>
                 <p className="text-muted">{search.employmentTypes.join(", ")} · {search.experience} · Right to work: {search.rightToWork}</p>
+                {parseJobMatches(activity.matches?.[search.id]).length ? (
+                  <ul className="mt-3 grid gap-2">
+                    {parseJobMatches(activity.matches?.[search.id]).map((item) => (
+                      <li key={item.id} className="rounded-xl bg-card px-3 py-2">
+                        <p className="font-semibold">{item.name}</p>
+                        <p className="text-muted">{item.kind === "company" ? "Company" : "Agency"}{item.place ? ` · ${item.place}` : ""}</p>
+                        {item.phone ? <p>{item.phone}</p> : null}
+                        {item.note ? <p>{item.note}</p> : null}
+                        {item.website ? <a className="font-semibold text-primary" href={item.website} target="_blank" rel="noreferrer">Open website</a> : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="mt-2 text-muted">Agencies or companies close to you will appear here when the Support Team sends them.</p>}
               </li>
             ))}
           </ul>

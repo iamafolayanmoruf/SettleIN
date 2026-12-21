@@ -1,5 +1,6 @@
 import type { AccommodationRequest } from "@/lib/accommodation/types";
 import type { PickupBooking } from "@/lib/pickup/types";
+import { parseJobMatches } from "./job-matches";
 import { continueHref, requestIsOpen, type ServiceKind, type ServiceRequest } from "./shared";
 
 export type DetailKind = "accommodation" | "pickup" | "job" | "cv" | "assistance" | "driving" | "support";
@@ -126,7 +127,7 @@ export function buildRequestDetail(input: {
     fields,
     timeline: timelineFor(status, request),
     attachments: [],
-    notesOpen: requestIsOpen(request.status) && status !== "rejected",
+    notesOpen: kind !== "job" && kind !== "cv" && requestIsOpen(request.status) && status !== "rejected",
     contact,
     relatedTitle: relatedTitle(kind),
     related: relatedFor(kind, request, input.accommodation ?? null, input.pickup ?? null),
@@ -351,16 +352,13 @@ function pickupFields(request: ServiceRequest, pickup: PickupBooking | null): De
 function jobFields(request: ServiceRequest): DetailField[] {
   const parts = request.summary.split(" · ").map((part) => part.trim()).filter(Boolean);
   return [
-    field("Job role", parts.slice(3).join(", ") || request.title),
-    field("Industry", ""),
-    field("Employment type", ""),
+    field("Job role", request.details.position || request.details.jobType || parts.slice(3).join(", ") || request.title),
+    field("Industry", request.details.industry || ""),
+    field("Employment type", request.details.industry || ""),
     field("Country", "United Kingdom"),
-    field("Location", parts.slice(0, 3).join(", ")),
-    field("Experience level", ""),
-    field("Current resume", ""),
-    field("Target salary", ""),
-    field("Preferred companies", ""),
-    field("Application status", ""),
+    field("Location", request.details.city || parts.slice(0, 3).join(", ")),
+    field("Experience level", request.details.experience || ""),
+    field("Right to work", request.details.requirements || ""),
     field("Support requested", request.summary),
   ];
 }
@@ -427,7 +425,7 @@ function contactFor(kind: DetailKind, request: ServiceRequest, stay: Accommodati
 function relatedTitle(kind: DetailKind) {
   if (kind === "accommodation") return "Stay";
   if (kind === "pickup") return "Journey";
-  if (kind === "job") return "Applications";
+  if (kind === "job") return "Agencies and companies";
   if (kind === "cv") return "CV versions";
   if (kind === "driving") return "Training";
   return "Related";
@@ -451,7 +449,15 @@ function relatedFor(kind: DetailKind, request: ServiceRequest, stay: Accommodati
     ];
   }
   if (kind === "pickup") return [{ title: "Flight", body: request.summary || "Flight details are not on this request yet." }];
-  if (kind === "job") return [{ title: "Saved searches", body: "Open My Career to see the roles you have been looking at.", href: "/dashboard/career" }];
+  if (kind === "job") {
+    const matches = parseJobMatches(request.details.matches);
+    if (matches.length === 0) return [{ title: "Agencies and companies", body: "The Support Team will send agencies or companies close to you. They will appear here." }];
+    return matches.map((item) => ({
+      title: item.kind === "company" ? "Company" : "Agency",
+      body: [item.name, item.place, item.phone, item.note].filter(Boolean).join(" · "),
+      href: item.website || undefined,
+    }));
+  }
   if (kind === "cv") return [{ title: "Current CV", body: "Upload a CV from My Documents when you have one ready.", href: "/dashboard/profile" }];
   if (kind === "driving") return [{ title: "Lessons", body: "Request another lesson block if you need more practice.", href: "/driving-lessons" }];
   if (kind === "assistance") return [{ title: "Task", body: request.summary || "No extra detail yet." }];
@@ -543,7 +549,7 @@ function actionsFor(kind: DetailKind, status: DetailStatus, request: ServiceRequ
   const pending: DetailAction[] = [
     { id: "edit", label: "Edit request", href: edit, intent: "primary" },
     { id: "upload", label: "Upload documents", href: "/dashboard/profile", intent: "secondary" },
-    { id: "comment", label: "Add comment", intent: "comment" },
+    ...(kind === "job" || kind === "cv" ? [] : [{ id: "comment", label: "Add comment", intent: "comment" as const }]),
   ];
   if (requestIsOpen(request.status)) pending.splice(1, 0, { id: "cancel", label: "Cancel request", intent: "danger" });
   return pending;

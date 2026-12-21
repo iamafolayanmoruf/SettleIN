@@ -17,7 +17,12 @@ export async function GET() {
   const session = await userClient();
   if (!session) return Response.json({ searches: [], saved: [] });
   const { data } = await session.supabase.from("career_activity").select("searches, saved").eq("user_id", session.userId).maybeSingle();
-  return Response.json({ searches: data?.searches ?? [], saved: data?.saved ?? [] });
+  const jobs = await session.supabase.from("service_requests").select("id, details").eq("user_id", session.userId).eq("kind", "job");
+  const matches = Object.fromEntries((jobs.data ?? []).map((row) => {
+    const details = row.details && typeof row.details === "object" && !Array.isArray(row.details) ? row.details as Record<string, unknown> : {};
+    return [String(row.id), typeof details.matches === "string" ? details.matches : ""];
+  }));
+  return Response.json({ searches: data?.searches ?? [], saved: data?.saved ?? [], matches });
 }
 
 export async function PUT(request: Request) {
@@ -30,6 +35,8 @@ export async function PUT(request: Request) {
   if (error) return Response.json({ message: "The search could not be saved." }, { status: 500 });
   const account = (await session.supabase.auth.getUser()).data.user;
   const email = account?.email?.toLowerCase() ?? "";
+  const profile = await session.supabase.from("profiles").select("first_name, last_name").eq("id", session.userId).maybeSingle();
+  const fullName = [profile.data?.first_name, profile.data?.last_name].filter(Boolean).join(" ");
   for (const search of searches) {
     if (!search || typeof search !== "object") continue;
     const item = search as { id?: string; city?: string; area?: string; postcode?: string; jobTypes?: string[]; employmentTypes?: string[]; experience?: string; rightToWork?: string };
@@ -39,6 +46,7 @@ export async function PUT(request: Request) {
       id: String(item.id).slice(0, 80),
       userId: session.userId,
       email,
+      fullName,
       kind: "job",
       title: "Job request",
       summary,

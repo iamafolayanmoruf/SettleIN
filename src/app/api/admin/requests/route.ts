@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const supabase = await createSupabaseServer();
   if (!supabase) return Response.json({ message: "The admin session has expired." }, { status: 401 });
   await supabase.auth.getUser();
-  const body = (await request.json().catch(() => null)) as { id?: string; reply?: string; action?: string; summary?: string; assignee?: string; status?: string } | null;
+  const body = (await request.json().catch(() => null)) as { id?: string; reply?: string; action?: string; summary?: string; assignee?: string; status?: string; matches?: unknown } | null;
   if (body?.action === "pay_friday") {
     const paid = await supabase.rpc("pay_friday_driver_earnings");
     if (paid.error) return Response.json({ message: paid.error.message }, { status: 400 });
@@ -38,6 +38,31 @@ export async function POST(request: Request) {
   const { data: auth } = await supabase.auth.getUser();
   const profile = auth.user ? await supabase.from("profiles").select("first_name, last_name").eq("id", auth.user.id).maybeSingle() : { data: null };
   const adminName = [profile.data?.first_name, profile.data?.last_name].filter(Boolean).join(" ") || gate.access.email || "SettlingIN";
+  if (body?.action === "job_matches") {
+    const { cleanJobMatches } = await import("@/lib/requests/job-matches");
+    const matches = cleanJobMatches(body.matches);
+    if (matches.length === 0) return Response.json({ message: "Add at least one agency or company." }, { status: 400 });
+    const current = await supabase.from("service_requests").select("id, kind, user_id, email, details, status").eq("id", id).maybeSingle();
+    if (current.error || !current.data || current.data.kind !== "job") return Response.json({ message: "That job request could not be found." }, { status: 404 });
+    const details = current.data.details && typeof current.data.details === "object" && !Array.isArray(current.data.details) ? current.data.details as Record<string, unknown> : {};
+    const updated = await supabase.from("service_requests").update({
+      details: { ...details, matches: JSON.stringify(matches) },
+      status: current.data.status === "completed" || current.data.status === "closed" ? current.data.status : "matches_found",
+      replied_at: new Date().toISOString(),
+    }).eq("id", id);
+    if (updated.error) return Response.json({ message: updated.error.message }, { status: 400 });
+    if (current.data.user_id) {
+      await supabase.from("account_notices").insert({
+        account_id: current.data.user_id,
+        channel: "in_app",
+        subject: "Agencies and companies near you",
+        body: "Open your job request to see the agencies and companies the Support Team sent.",
+      });
+    }
+    const email = String(current.data.email || "");
+    if (email) await sendPartnerMail(email, "Agencies and companies near you", "Open My requests or My Career to see the agencies and companies the Support Team sent for your job request.");
+    return Response.json({ ok: true, message: "Sent. The member can see these agencies and companies on their request." });
+  }
   if (body?.action === "confirm_funds") {
     const confirmed = await supabase.rpc("confirm_driver_earning", { booking_id: id });
     if (confirmed.error) return Response.json({ message: confirmed.error.message }, { status: 400 });

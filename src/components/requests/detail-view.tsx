@@ -198,7 +198,7 @@ export function RequestDetailView({
             )}
           </section>
 
-          <section id="notes" className="scroll-mt-28 rounded-[20px] border border-[#e6ecf3] bg-white p-5 shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
+          {detail.kind === "job" || detail.kind === "cv" ? null : <section id="notes" className="scroll-mt-28 rounded-[20px] border border-[#e6ecf3] bg-white p-5 shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
             <h2 className="text-lg font-bold">Notes</h2>
             {notes.length === 0 ? <p className="mt-4 text-sm text-[#6d7f96]">No comments yet.</p> : (
               <ol className="mt-4 grid gap-4">
@@ -221,7 +221,7 @@ export function RequestDetailView({
                 <button type="submit" disabled={pending || draft.trim().length === 0} className="h-10 w-fit rounded-xl bg-[#2463eb] px-4 text-xs font-semibold text-white disabled:opacity-50">{pending ? "Sending…" : "Send comment"}</button>
               </form>
             ) : <p className="mt-4 text-sm text-[#6d7f96]">Comments are closed on this request.</p>}
-          </section>
+          </section>}
 
           <details id="activity" className="scroll-mt-28 rounded-[20px] border border-[#e6ecf3] bg-white p-5 shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
             <summary className="cursor-pointer text-lg font-bold">Activity</summary>

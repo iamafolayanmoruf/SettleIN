@@ -17,6 +17,7 @@ export type SavedAgency = {
 export type CareerActivity = {
   searches: CareerSearch[];
   saved: SavedAgency[];
+  matches?: Record<string, string>;
 };
 
 const empty: CareerActivity = { searches: [], saved: [] };
@@ -61,6 +62,7 @@ export async function loadCareerActivity(email: string) {
   const merged = {
     searches: body.searches?.length ? body.searches : local.searches,
     saved: body.saved?.length ? body.saved : local.saved,
+    matches: body.matches ?? local.matches ?? {},
   };
   localStorage.setItem(key(email), JSON.stringify(merged));
   return merged;
