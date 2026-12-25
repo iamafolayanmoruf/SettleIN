@@ -58,6 +58,11 @@ function headlineFor(request: ServiceRequest) {
 function labelFor(request: ServiceRequest) {
   if (request.kind === "job") return jobStatus(request);
   if (request.kind === "driving") return drivingStatusLabel(request.status);
+  if (request.kind === "removals") {
+    if (request.status === "submitted") return "Request Pending";
+    if (request.status === "awaiting_payment") return "Confirmed — pay now";
+    if (request.status === "paid") return "Paid";
+  }
   return statusLabel(request.status, jobDetailsReady(request));
 }
 

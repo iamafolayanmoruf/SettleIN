@@ -136,11 +136,15 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
     icon: "/dashboard/icons/removals-van.svg",
     fields: [
       { key: "city", label: "City" },
-      { key: "from", label: "Collection address" },
-      { key: "to", label: "Delivery address" },
+      { key: "from", label: "Moving from (Collection Address)" },
+      { key: "to", label: "Moving to (Delivery Address)" },
+      { key: "luggage", label: "Number of luggage" },
       { key: "date", label: "Preferred date" },
       { key: "van", label: "Van size" },
       { key: "notes", label: "What needs moving" },
+      { key: "price", label: "Price" },
+      { key: "driverName", label: "Driver" },
+      { key: "driverPhone", label: "Driver phone" },
     ],
   },
   translation: {

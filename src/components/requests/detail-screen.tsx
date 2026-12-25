@@ -32,7 +32,17 @@ function RequestDetailLoader({ id }: { id: string }) {
 
   useEffect(() => {
     setLoading(true);
-    void load()
+    const sessionId = new URLSearchParams(window.location.search).get("session_id");
+    void (async () => {
+      if (sessionId) {
+        await fetch("/api/payments/reconcile-session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId }),
+        }).catch(() => undefined);
+      }
+      await load();
+    })()
       .catch((reason: Error) => setError(reason.message))
       .finally(() => setLoading(false));
   }, [load]);
