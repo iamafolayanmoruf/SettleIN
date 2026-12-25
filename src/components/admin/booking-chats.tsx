@@ -69,6 +69,7 @@ export function BookingChats() {
           <option value="cleaning">Cleaning Services</option>
           <option value="remote_software">Remote Software Engineer</option>
           <option value="career_transition">Career Transition Support</option>
+          <option value="skills">Skills Development & Learn a New Skill</option>
         </select>
         <input value={name} onChange={(event) => setName(event.target.value)} aria-label="Filter by full name" placeholder="Full name" className="min-h-12 rounded-2xl border border-border bg-surface px-4" />
         <input value={email} onChange={(event) => setEmail(event.target.value)} aria-label="Filter by email" placeholder="Email" className="min-h-12 rounded-2xl border border-border bg-surface px-4" />

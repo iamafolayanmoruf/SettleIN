@@ -27,6 +27,7 @@ const quickActions = [
   { href: "/cleaning", title: "Cleaning Services", body: "Book a cleaner", icon: "/dashboard/icons/cleaning-services.svg", tint: "bg-[#e8f8f1]" },
   { href: "/remote-software-engineer", title: "Remote Software Engineer", body: "Premium sponsorship updates", icon: "/dashboard/icons/remote-software.svg", tint: "bg-[#eaf2ff]" },
   { href: "/career-transition", title: "Career Transition Support", body: "Change role or return to work", icon: "/dashboard/icons/career-transition.svg", tint: "bg-[#e8f8f1]" },
+  { href: "/skills-development", title: "Skills Development & Learn a New Skill", body: "Plan a new skill or career", icon: "/dashboard/icons/skills-development.svg", tint: "bg-[#f1ecff]" },
 ];
 
 const guides = [
@@ -160,7 +161,10 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
       <section>
         <div className="mb-4 flex items-end justify-between gap-3">
           <div><h2 className="text-[19px] font-bold">My requests</h2><p className="mt-1 text-[13px] text-[#6d7f96]">Keep track of support you&apos;ve requested.</p></div>
-          <Link href="/dashboard/bookings" className="text-xs font-semibold text-[#2463eb]">View all requests →</Link>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/skills-development/requests" className="text-xs font-semibold text-[#2463eb]">My Skills Development Requests</Link>
+            <Link href="/dashboard/bookings" className="text-xs font-semibold text-[#2463eb]">View all requests →</Link>
+          </div>
         </div>
         <div className="overflow-x-auto rounded-2xl border border-[#e6ecf3] bg-white">
           <table className="w-full min-w-[44rem] text-left">
@@ -336,6 +340,8 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
 
 function requestStatus(status: string) {
   if (/cancel/i.test(status)) return "Cancelled";
+  if (status === "recommendation_ready") return "Recommendation Ready";
+  if (status === "in_review") return "In Review";
   if (/completed|closed/i.test(status)) return "Completed";
   if (/confirm|picked/i.test(status)) return "Confirmed";
   if (/payment/i.test(status)) return "Payment required";

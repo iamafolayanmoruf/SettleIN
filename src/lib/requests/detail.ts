@@ -4,7 +4,7 @@ import { drivingStatusLabel, parseDrivingInstructors, type DrivingInstructor } f
 import { parseJobMatches } from "./job-matches";
 import { continueHref, requestIsOpen, type ServiceKind, type ServiceRequest } from "./shared";
 
-export type DetailKind = "accommodation" | "pickup" | "job" | "cv" | "assistance" | "driving" | "support" | "removals" | "translation" | "citizenship" | "cleaning" | "remote_software" | "career_transition";
+export type DetailKind = "accommodation" | "pickup" | "job" | "cv" | "assistance" | "driving" | "support" | "removals" | "translation" | "citizenship" | "cleaning" | "remote_software" | "career_transition" | "skills";
 
 export type DetailStatus =
   | "draft"
@@ -79,6 +79,7 @@ const typeLabels: Record<DetailKind, string> = {
   cleaning: "Cleaning Services",
   remote_software: "Remote Software Engineer",
   career_transition: "Career Transition Support",
+  skills: "Skills Development & Learn a New Skill",
 };
 
 const statusLabels: Record<DetailStatus, string> = {
@@ -284,7 +285,7 @@ function resolveKind(request: ServiceRequest): DetailKind {
   if (request.kind === "job" && /\bcv\b/i.test(`${request.title} ${request.summary}`)) return "cv";
   if (request.kind === "assistance") return "assistance";
   if (request.kind === "driving") return "driving";
-  if (request.kind === "removals" || request.kind === "translation" || request.kind === "citizenship" || request.kind === "cleaning" || request.kind === "remote_software" || request.kind === "career_transition") return request.kind;
+  if (request.kind === "removals" || request.kind === "translation" || request.kind === "citizenship" || request.kind === "cleaning" || request.kind === "remote_software" || request.kind === "career_transition" || request.kind === "skills") return request.kind;
   if (request.kind === "pickup") return "pickup";
   if (request.kind === "accommodation") return "accommodation";
   if (request.kind === "job") return "job";
@@ -362,6 +363,18 @@ function fieldsFor(kind: DetailKind, request: ServiceRequest, stay: Accommodatio
   if (kind === "driving") return drivingFields(request);
   if (kind === "removals" || kind === "translation" || kind === "citizenship" || kind === "cleaning" || kind === "career_transition") return localServiceFields(kind, request);
   if (kind === "remote_software") return [field("City", request.details.city || ""), field("What you need", request.details.notes || request.summary)];
+  if (kind === "skills") return [
+    field("Reference", request.details.reference || ""),
+    field("Profession", request.details.profession || ""),
+    field("Experience country", request.details.experienceCountry || ""),
+    field("Experience", request.details.experienceYears || ""),
+    field("Looking to", request.details.goal || ""),
+    field("Skill", request.details.skill || ""),
+    field("Learning method", request.details.method || ""),
+    field("Study schedule", request.details.schedule || ""),
+    field("Course duration", request.details.duration || ""),
+    field("Qualification", request.details.qualification || ""),
+  ];
   return [
     field("Subject", request.title),
     field("Message", request.summary),
@@ -598,7 +611,7 @@ function relatedFor(kind: DetailKind, request: ServiceRequest, stay: Accommodati
     return instructors.map((item) => ({ title: item.name, body: instructorBody(item) }));
   }
   if (kind === "assistance") return [{ title: "Task", body: request.summary || "No extra detail yet." }];
-  if (kind === "removals" || kind === "translation" || kind === "citizenship" || kind === "cleaning" || kind === "remote_software" || kind === "career_transition") return [{ title: "Request", body: request.summary || "No extra detail yet." }];
+  if (kind === "removals" || kind === "translation" || kind === "citizenship" || kind === "cleaning" || kind === "remote_software" || kind === "career_transition" || kind === "skills") return [{ title: "Request", body: request.summary || "No extra detail yet." }];
   return [{ title: "Conversation", body: "Replies from SettlingIN appear in the notes below." }];
 }
 

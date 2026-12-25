@@ -8,6 +8,7 @@ import { SettingsForm } from "./settings-form";
 import { UserActions } from "./user-actions";
 import { requestIsOpen } from "@/lib/requests/shared";
 import { CategoryDesk } from "./category-desk";
+import { SkillsDesk } from "./skills-desk";
 import { SponsorshipDesk } from "./sponsorship-desk";
 import { JobDesk } from "./job-desk";
 import { DrivingDesk } from "./driving-desk";
@@ -40,6 +41,7 @@ export function AdminSection({
   if (section === "assistance") return <CategoryDesk kind="assistance" initial={snapshot.serviceRequests.filter((item) => item.kind === "assistance")} hint={snapshot.serviceRequestMessage} />;
   if (section === "removals" || section === "translation" || section === "citizenship" || section === "cleaning" || section === "career-transition") return <CategoryDesk kind={section === "career-transition" ? "career_transition" : section} initial={snapshot.serviceRequests.filter((item) => item.kind === (section === "career-transition" ? "career_transition" : section))} hint={snapshot.serviceRequestMessage} />;
   if (section === "remote-software") return <SponsorshipDesk />;
+  if (section === "skills") return <SkillsDesk />;
   if (section === "support-team") return <RequestDesk kind="support" title="Support team" initial={snapshot.serviceRequests.filter((item) => item.kind === "support" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage} />;
   if (section === "guides") return <Guides snapshot={snapshot} />;
   if (section === "assistant") return <Assistant snapshot={snapshot} settings={settings} />;

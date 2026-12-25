@@ -48,6 +48,7 @@ const deskKind: Record<string, string> = {
   "/admin/cleaning": "cleaning",
   "/admin/remote-software": "remote_software",
   "/admin/career-transition": "career_transition",
+  "/admin/skills": "skills",
   "/admin/messages": "support",
 };
 
@@ -75,6 +76,7 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
       { href: "/admin/cleaning", label: "Cleaning Requests", icon: Sparkles },
       { href: "/admin/remote-software", label: "Remote Software Engineer", icon: Briefcase },
       { href: "/admin/career-transition", label: "Career Transition Support", icon: Briefcase },
+      { href: "/admin/skills", label: "Skills Development Requests", icon: BookOpen },
     ],
   },
   {

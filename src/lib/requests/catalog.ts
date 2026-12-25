@@ -1,6 +1,6 @@
 import type { ServiceKind } from "./shared";
 
-export const requestCategories = ["accommodation", "pickup", "job", "driving", "assistance", "removals", "translation", "citizenship", "cleaning", "remote_software", "career_transition"] as const;
+export const requestCategories = ["accommodation", "pickup", "job", "driving", "assistance", "removals", "translation", "citizenship", "cleaning", "remote_software", "career_transition", "skills"] as const;
 
 export type RequestCategory = (typeof requestCategories)[number];
 
@@ -221,6 +221,21 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
       { key: "targetRole", label: "Role you want" },
       { key: "help", label: "Help needed" },
       { key: "notes", label: "Notes" },
+    ],
+  },
+  skills: {
+    kind: "skills",
+    label: "Skills Development & Learn a New Skill",
+    historyLabel: "Skills Development history",
+    desk: "/admin/skills",
+    deskTitle: "Skills Development Requests",
+    startHref: "/skills-development",
+    tint: "bg-[#f1ecff]",
+    icon: "/dashboard/icons/skills-development.svg",
+    fields: [
+      { key: "reference", label: "Reference" },
+      { key: "profession", label: "Profession" },
+      { key: "skill", label: "Skill" },
     ],
   },
 };

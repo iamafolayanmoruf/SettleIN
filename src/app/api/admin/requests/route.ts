@@ -7,7 +7,7 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-const kinds = new Set(["accommodation", "pickup", "job", "assistance", "driving", "support", "removals", "translation", "citizenship", "cleaning", "remote_software", "career_transition", "closed"]);
+const kinds = new Set(["accommodation", "pickup", "job", "assistance", "driving", "support", "removals", "translation", "citizenship", "cleaning", "remote_software", "career_transition", "skills", "closed"]);
 
 export async function GET(request: Request) {
   const gate = await requirePermission("bookings");
