@@ -26,6 +26,7 @@ export function AdminOverview({ overview }: { overview: AdminOverviewData }) {
             { href: "/admin/cleaning", label: "Cleaning Services", value: overview.services.find((item) => item.label === "Cleaning")?.value ?? 0 },
             { href: "/admin/remote-software", label: "Remote Software Engineer", value: overview.services.find((item) => item.label === "Remote software")?.value ?? 0 },
             { href: "/admin/career-transition", label: "Career Transition Support", value: overview.services.find((item) => item.label === "Career transition")?.value ?? 0 },
+            { href: "/admin/skills", label: "Skills Development", value: overview.services.find((item) => item.label === "Skills")?.value ?? 0 },
           ].map((lane) => (
             <li key={lane.href}>
               <Link href={lane.href} className="block rounded-2xl border border-border bg-surface p-4 hover:border-primary">

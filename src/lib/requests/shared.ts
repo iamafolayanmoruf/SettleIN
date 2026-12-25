@@ -1,4 +1,4 @@
-export type ServiceKind = "accommodation" | "pickup" | "job" | "assistance" | "driving" | "support" | "removals" | "translation" | "citizenship" | "cleaning" | "remote_software" | "career_transition";
+export type ServiceKind = "accommodation" | "pickup" | "job" | "assistance" | "driving" | "support" | "removals" | "translation" | "citizenship" | "cleaning" | "remote_software" | "career_transition" | "skills";
 
 export type RequestMessage = {
   id: string;
@@ -60,6 +60,7 @@ export function continueHref(kind: ServiceKind) {
   if (kind === "cleaning") return "/cleaning";
   if (kind === "remote_software") return "/remote-software-engineer";
   if (kind === "career_transition") return "/career-transition";
+  if (kind === "skills") return "/skills-development";
   return "/assistance";
 }
 
@@ -75,5 +76,6 @@ export function requestKindLabel(kind: ServiceKind) {
   if (kind === "cleaning") return "Cleaning Services";
   if (kind === "remote_software") return "Remote Software Engineer";
   if (kind === "career_transition") return "Career Transition Support";
+  if (kind === "skills") return "Skills Development & Learn a New Skill";
   return "Personal assistance";
 }
