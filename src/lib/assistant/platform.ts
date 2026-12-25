@@ -10,9 +10,9 @@ export type PlatformFeature = {
 
 export const platformFeatures: PlatformFeature[] = [
   { id: "dashboard", names: ["dashboard", "home", "quick actions"], title: "Dashboard", where: "After you sign in, open Dashboard. Quick Actions are on that home screen.", href: "/dashboard" },
-  { id: "airport", names: ["airport pickup", "airport", "pickup"], title: "Airport Pickup", where: "Open Dashboard and choose Airport Pickup under Quick Actions. You can also open the Airport Pickup page from the website.", href: "/airport-pickup" },
-  { id: "accommodation", names: ["accommodation assistant", "accommodation", "housing"], title: "Accommodation Assistant", where: "Open Dashboard and choose Accommodation Assistant under Quick Actions.", href: "/accommodation" },
-  { id: "jobs", names: ["job support", "jobs", "recruitment"], title: "Job Support", where: "Open Dashboard and choose Job Support under Quick Actions.", href: "/recruitment" },
+  { id: "airport", names: ["airport pickup", "airport", "pickup"], title: "Airport Pickup", where: "Open Airport Pickup in the dashboard sidebar, or choose it under Quick Actions on the Dashboard.", href: "/airport-pickup" },
+  { id: "accommodation", names: ["accommodation assistant", "accommodation", "housing"], title: "Accommodation Assistant", where: "Open Accommodation Assistant in the dashboard sidebar, or choose it under Quick Actions on the Dashboard.", href: "/accommodation" },
+  { id: "jobs", names: ["job support", "jobs", "recruitment"], title: "Job Support", where: "Open Job Support in the dashboard sidebar, or choose it under Quick Actions on the Dashboard.", href: "/recruitment" },
   { id: "cv", names: ["uk cv assistant", "cv assistant", "cv", "curriculum vitae"], title: "UK CV Assistant", where: "Open Dashboard and choose UK CV Assistant under Quick Actions. It opens the job support page, where you can ask for CV help.", href: "/recruitment" },
   { id: "driving", names: ["driving lesson assistant", "driving lessons", "driving instructor"], title: "Driving Lesson Assistant", where: "You can find the Driving Lesson Assistant from your Dashboard under Quick Actions. Select Driving Lesson Assistant to begin preparing for your Theory Test or request a practical driving instructor.", href: "/driving-lessons" },
   { id: "help", names: ["help centre", "help center", "help"], title: "Help Centre", where: "Open Help Centre in the website menu. You can search the questions there or ask a new one.", href: "/help" },

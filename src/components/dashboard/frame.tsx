@@ -32,8 +32,12 @@ type Item = { href: string; label: string; icon: LucideIcon };
 const memberNav: { href: string; label: string; icon: string }[] = [
   { href: "/dashboard", label: "Dashboard", icon: "/dashboard/icons/d4c00df4275a6676.svg" },
   { href: "/dashboard/bookings", label: "My Requests", icon: "/dashboard/icons/aea24a6928eef684.svg" },
+  { href: "/airport-pickup", label: "Airport Pickup", icon: "/dashboard/icons/1b04697303b23287.svg" },
+  { href: "/accommodation", label: "Accommodation Assistant", icon: "/dashboard/icons/95ae1c335291eefb.svg" },
+  { href: "/recruitment", label: "Job Support", icon: "/dashboard/icons/5334b0af52859d2d.svg" },
   { href: "/knowledge", label: "Knowledge Centre", icon: "/dashboard/icons/5fc0ebfd62db854d.svg" },
   { href: "/dashboard/assistant", label: "SettlingAI", icon: "/dashboard/icons/02860081195e5cff.svg" },
+  { href: "/dashboard#become-partner", label: "Become a Partner", icon: "/dashboard/icons/3b5d943aa521724f.svg" },
   { href: "/dashboard/settings", label: "Settings", icon: "/dashboard/icons/da6f8357d75fc1ec.svg" },
 ];
 
