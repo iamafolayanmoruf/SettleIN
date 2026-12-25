@@ -38,6 +38,7 @@ type ProfileRow = {
   areas_covered?: string;
   national_insurance?: string;
   verification_status?: string;
+  created_at?: string;
 };
 
 const missing = "Supabase is not connected yet. Add the project URL and anon key, then restart the site.";
@@ -59,7 +60,7 @@ function text(metadata: Record<string, unknown>, key: string) {
   return typeof metadata[key] === "string" ? metadata[key] : "";
 }
 
-function profileFrom(user: { id: string; email?: string; email_confirmed_at?: string | null; user_metadata: Record<string, unknown> }, row: ProfileRow | null): AccountProfile {
+function profileFrom(user: { id: string; email?: string; email_confirmed_at?: string | null; created_at?: string; user_metadata: Record<string, unknown> }, row: ProfileRow | null): AccountProfile {
   const metadata = user.user_metadata ?? {};
   const accountType: AccountType = row?.account_type === "partner" || metadata.account_type === "partner" ? "partner" : "individual";
   return {
@@ -82,7 +83,16 @@ function profileFrom(user: { id: string; email?: string; email_confirmed_at?: st
     areasCovered: row?.areas_covered || "",
     nationalInsurance: row?.national_insurance || "",
     verificationStatus: row?.verification_status || "not_submitted",
+    createdAt: row?.created_at || user.created_at || "",
   };
+}
+
+export function membershipLabel(createdAt: string) {
+  const started = Date.parse(createdAt);
+  if (!Number.isFinite(started)) return "Newcomer";
+  const veteranAt = new Date(started);
+  veteranAt.setMonth(veteranAt.getMonth() + 1);
+  return Date.now() >= veteranAt.getTime() ? "Veteran" : "Newcomer";
 }
 
 export function pathAfterConfirmation(account: AccountProfile) {
