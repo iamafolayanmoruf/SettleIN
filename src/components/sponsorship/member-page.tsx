@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 type Payment = { id: string; amountPence: number; status: string };
 type Update = { id: string; title: string; body: string; createdAt: string };
 
-export function RemoteSoftwareEngineer() {
+export function RemoteSoftwareEngineer({ serviceName = "Remote Software Engineer", returnPath = "/remote-software-engineer" }: { serviceName?: string; returnPath?: string }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [priceLabel, setPriceLabel] = useState("");
   const [payment, setPayment] = useState<Payment | null>(null);
@@ -64,7 +64,11 @@ export function RemoteSoftwareEngineer() {
       setError(startedBody?.message ?? "The payment could not be started.");
       return;
     }
-    const checkout = await fetch("/api/sponsorship/checkout", { method: "POST" });
+    const checkout = await fetch("/api/sponsorship/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ returnPath }),
+    });
     const checkoutBody = (await checkout.json().catch(() => null)) as { mode?: string; url?: string; message?: string } | null;
     setPending(false);
     if (checkoutBody?.mode === "stripe" && checkoutBody.url) {
@@ -120,8 +124,8 @@ export function RemoteSoftwareEngineer() {
   if (!signedIn) {
     return (
       <div className="mx-auto max-w-xl px-5 py-12">
-        <p className="text-sm leading-6">Sign in to open Remote Software Engineer.</p>
-        <Link href="/login?next=/remote-software-engineer" className="mt-4 inline-flex text-sm font-semibold text-primary">Sign in</Link>
+        <p className="text-sm leading-6">Sign in to open {serviceName}.</p>
+        <Link href={`/login?next=${returnPath}`} className="mt-4 inline-flex text-sm font-semibold text-primary">Sign in</Link>
       </div>
     );
   }
@@ -156,7 +160,7 @@ export function RemoteSoftwareEngineer() {
 
   return (
     <div className="mx-auto grid max-w-xl gap-5 px-5 py-12 md:px-8">
-      <p className="text-sm leading-6 text-muted">Remote Software Engineer is for premium users. Job sponsorship updates open after payment and a one-time code.</p>
+      <p className="text-sm leading-6 text-muted">{serviceName} is for premium users. Job sponsorship updates open after payment and a one-time code.</p>
       <Button type="button" onClick={() => setAsked(true)}>Get Job sponsorship Update</Button>
       {asked ? (
         <section className="grid gap-4 rounded-[1.75rem] border border-border bg-surface p-6">

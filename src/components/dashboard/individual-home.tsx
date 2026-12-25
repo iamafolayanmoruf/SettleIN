@@ -22,12 +22,12 @@ const quickActions = [
   { href: "/dashboard/assistant", title: "SettlingAI", body: "Ask a question", icon: "/dashboard/icons/0a814c521e69ad13.svg", tint: "bg-[#f1ecff]" },
   { href: "/removals", title: "Removals and Relocation Van Services", body: "Book a van for your move", icon: "/dashboard/icons/removals-van.svg", tint: "bg-[#eaf2ff]" },
   { href: "/document-translation", title: "Document Translation", body: "Translate official papers", icon: "/dashboard/icons/document-translation.svg", tint: "bg-[#f1ecff]" },
-  { href: "/citizenship-test", title: "UK Citizenship & Life in the UK Test Preparation", body: "Prepare for the test", icon: "/dashboard/icons/citizenship-test.svg", tint: "bg-[#eaf2ff]" },
   { href: "/assistance", title: "Personal Assistant", body: "Get tailored support", icon: "/dashboard/icons/765cdce5b3de1988.svg", tint: "bg-[#fdeef0]" },
   { href: "/cleaning", title: "Cleaning Services", body: "Book a cleaner", icon: "/dashboard/icons/cleaning-services.svg", tint: "bg-[#e8f8f1]" },
   { href: "/remote-software-engineer", title: "Remote Software Engineer", body: "Premium sponsorship updates", icon: "/dashboard/icons/remote-software.svg", tint: "bg-[#eaf2ff]" },
   { href: "/career-transition", title: "Career Transition Support", body: "Change role or return to work", icon: "/dashboard/icons/career-transition.svg", tint: "bg-[#e8f8f1]" },
   { href: "/skills-development", title: "Skills Development & Learn a New Skill", body: "Plan a new skill or career", icon: "/dashboard/icons/skills-development.svg", tint: "bg-[#f1ecff]" },
+  { href: "/sponsorship-update", title: "Sponsorship Update", body: "Premium job sponsorship updates", icon: "/dashboard/icons/remote-software.svg", tint: "bg-[#eaf2ff]" },
 ];
 
 const guides = [
