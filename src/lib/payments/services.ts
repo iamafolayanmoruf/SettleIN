@@ -4,6 +4,7 @@ import { markCleaningPaid } from "@/lib/cleaning/store";
 import { markCvPaid, markCvPaymentFailed } from "@/lib/cv/payments";
 import { markDocumentPaid } from "@/lib/documents/store";
 import { markPaid as markPickupPaid } from "@/lib/pickup/payments";
+import { markItSupportPaid, markItSupportQuotePaid } from "@/lib/it-support/store";
 import { markRemovalsPaid } from "@/lib/removals/workflow";
 import { markSponsorshipPaid } from "@/lib/sponsorship/store";
 import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
@@ -54,6 +55,12 @@ export async function fulfillPaidService(payment: PlatformPayment, transactionId
   }
   if (payment.service === "cleaning") {
     const paid = await markCleaningPaid(payment.requestId, payment.providerSessionId || transactionId);
+    return paid.ok ? { ok: true as const } : { ok: false as const, message: paid.message };
+  }
+  if (payment.service === "remote_it_support") {
+    const paid = payment.requestId.startsWith("quote_")
+      ? await markItSupportQuotePaid(payment.requestId.slice("quote_".length), payment.providerSessionId || transactionId)
+      : await markItSupportPaid(payment.requestId, payment.providerSessionId || transactionId);
     return paid.ok ? { ok: true as const } : { ok: false as const, message: paid.message };
   }
   if (payment.service === "sponsorship" || payment.service === "remote_software") {

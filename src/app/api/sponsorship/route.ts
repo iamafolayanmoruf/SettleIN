@@ -18,7 +18,7 @@ async function signedInUser() {
 
 export async function GET() {
   const user = await signedInUser();
-  if (!user?.email) return Response.json({ message: "Sign in to open Remote Software Engineer." }, { status: 401 });
+  if (!user?.email) return Response.json({ message: "Sign in to open Sponsorship Update." }, { status: 401 });
   const [pricePence, payment, unlocked] = await Promise.all([
     readSponsorshipPrice(),
     latestPaymentFor(user.id),
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       amountPence: pricePence,
     });
     if (!payment) return Response.json({ message: "The payment could not be started." }, { status: 500 });
-    await notifyAdmins({ kind: "sponsorship", title: `Remote Software Engineer payment from ${user.email}`, body: formatPrice(pricePence), href: "/admin/remote-software", requestId: payment.id });
+    await notifyAdmins({ kind: "sponsorship", title: `Sponsorship Update payment from ${user.email}`, body: formatPrice(pricePence), href: "/admin/sponsorship-update", requestId: payment.id });
     return Response.json({ payment, priceLabel: formatPrice(pricePence) });
   }
   if (body?.action === "redeem") {
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
       userId: user.id,
       email: user.email,
       kind: "remote_software",
-      title: "Remote Software Engineer",
+      title: "Sponsorship Update",
       summary: [city, notes].filter(Boolean).join(" · "),
       details: detailRecord({ city, notes }),
     });

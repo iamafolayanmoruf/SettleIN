@@ -12,16 +12,15 @@ export async function POST(request: Request) {
   const pricePence = await readSponsorshipPrice();
   if (!payment || payment.status !== "awaiting_payment") return Response.json({ message: "Start the payment first." }, { status: 400 });
   if (payment.amountPence !== pricePence) return Response.json({ message: "The price has changed. Start the payment again." }, { status: 400 });
-  const body = (await request.json().catch(() => null)) as { returnPath?: string } | null;
-  const returnPath = body?.returnPath === "/sponsorship-update" ? "/sponsorship-update" : "/remote-software-engineer";
+  const returnPath = "/sponsorship-update";
   const origin = new URL(request.url).origin;
   const checkout = await startPlatformCheckout({
     userId: user.id,
     email: user.email,
-    service: returnPath === "/sponsorship-update" ? "sponsorship" : "remote_software",
+    service: "sponsorship",
     requestId: payment.id,
     amountPence: payment.amountPence,
-    productName: returnPath === "/sponsorship-update" ? "Sponsorship Update" : "Remote Software Engineer",
+    productName: "Sponsorship Update",
     successUrl: `${origin}${returnPath}?session_id={CHECKOUT_SESSION_ID}`,
     cancelUrl: `${origin}${returnPath}?cancelled=1`,
   });
