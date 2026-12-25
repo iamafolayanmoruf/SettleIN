@@ -102,6 +102,14 @@ const extras: KnowledgeChunk[] = [
     action: { label: "Transport guide", href: "/services#transport" },
   },
   {
+    id: "driving-licence",
+    title: "UK provisional licence, theory test, and driving lessons",
+    topics: ["driving", "licence", "theory", "provisional", "instructor", "dvsa", "lessons"],
+    text: "Before you can book your UK Theory Test, you must first apply for a UK Provisional Driving Licence. Once your application is approved, you can prepare and book the official DVSA Theory Test on GOV.UK. Study with the Official DVSA Theory Test Kit or the Driving Theory Test 4 in 1 Kit, which cover official theory questions, hazard perception, mock exams, and the Highway Code. Book only on GOV.UK. I will not quote a Theory Test fee, because the current price is on the official booking page. If you do not pass, check GOV.UK for when you can book again. After the theory test, or when you are ready for practical lessons, SettlingIN can take a lesson request and match you with nearby instructors. Read the GOV.UK page before you book lessons, especially if you already hold a foreign licence.",
+    source: { label: "Book your theory test", href: "https://www.gov.uk/book-theory-test" },
+    action: { label: "Driving Lesson Assistant", href: "/driving-lessons" },
+  },
+  {
     id: "everyday",
     title: "SIM cards, groceries, internet, and driving",
     topics: ["sim", "internet", "broadband", "driving", "licence", "utilities"],

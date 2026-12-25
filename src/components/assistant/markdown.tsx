@@ -22,11 +22,21 @@ export function AssistantMarkdown({ content }: { content: string }) {
     <div className="grid gap-3 text-sm leading-6">
       {blocks.map((block, index) => {
         const lines = block.split("\n");
+        if (lines.length === 1 && lines[0].startsWith("## ")) {
+          return <h2 key={index} className="text-base font-semibold tracking-tight">{formatInline(lines[0].slice(3))}</h2>;
+        }
         if (lines.every((line) => line.startsWith("- "))) {
           return (
             <ul key={index} className="grid list-disc gap-1 pl-5">
               {lines.map((line) => <li key={line}>{formatInline(line.slice(2))}</li>)}
             </ul>
+          );
+        }
+        if (lines.every((line) => /^\d+\.\s/.test(line))) {
+          return (
+            <ol key={index} className="grid list-decimal gap-1 pl-5">
+              {lines.map((line) => <li key={line}>{formatInline(line.replace(/^\d+\.\s/, ""))}</li>)}
+            </ol>
           );
         }
         if (block.startsWith("```")) {
