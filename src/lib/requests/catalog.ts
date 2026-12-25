@@ -1,6 +1,6 @@
 import type { ServiceKind } from "./shared";
 
-export const requestCategories = ["accommodation", "pickup", "job", "driving", "assistance"] as const;
+export const requestCategories = ["accommodation", "pickup", "job", "driving", "assistance", "removals", "translation", "citizenship", "cleaning"] as const;
 
 export type RequestCategory = (typeof requestCategories)[number];
 
@@ -123,6 +123,73 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
       { key: "deadline", label: "Deadline" },
       { key: "contact", label: "Preferred contact" },
       { key: "city", label: "City" },
+    ],
+  },
+  removals: {
+    kind: "removals",
+    label: "Removals and Relocation Van Services",
+    historyLabel: "Removals history",
+    desk: "/admin/removals",
+    deskTitle: "Removals Requests",
+    startHref: "/removals",
+    tint: "bg-[#eaf2ff]",
+    icon: "/dashboard/icons/removals-van.svg",
+    fields: [
+      { key: "city", label: "City" },
+      { key: "from", label: "Collection address" },
+      { key: "to", label: "Delivery address" },
+      { key: "date", label: "Preferred date" },
+      { key: "van", label: "Van size" },
+      { key: "notes", label: "What needs moving" },
+    ],
+  },
+  translation: {
+    kind: "translation",
+    label: "Document Translation",
+    historyLabel: "Translation history",
+    desk: "/admin/translation",
+    deskTitle: "Translation Requests",
+    startHref: "/document-translation",
+    tint: "bg-[#f1ecff]",
+    icon: "/dashboard/icons/document-translation.svg",
+    fields: [
+      { key: "city", label: "City" },
+      { key: "document", label: "Document type" },
+      { key: "fromLanguage", label: "Translate from" },
+      { key: "toLanguage", label: "Translate into" },
+      { key: "notes", label: "Notes" },
+    ],
+  },
+  citizenship: {
+    kind: "citizenship",
+    label: "UK Citizenship & Life in the UK Test Preparation",
+    historyLabel: "Citizenship preparation history",
+    desk: "/admin/citizenship",
+    deskTitle: "Citizenship Preparation Requests",
+    startHref: "/citizenship-test",
+    tint: "bg-[#eaf2ff]",
+    icon: "/dashboard/icons/citizenship-test.svg",
+    fields: [
+      { key: "city", label: "City" },
+      { key: "help", label: "Help needed" },
+      { key: "date", label: "Preferred date" },
+      { key: "notes", label: "Notes" },
+    ],
+  },
+  cleaning: {
+    kind: "cleaning",
+    label: "Cleaning Services",
+    historyLabel: "Cleaning history",
+    desk: "/admin/cleaning",
+    deskTitle: "Cleaning Requests",
+    startHref: "/cleaning",
+    tint: "bg-[#e8f8f1]",
+    icon: "/dashboard/icons/cleaning-services.svg",
+    fields: [
+      { key: "city", label: "City" },
+      { key: "property", label: "Property" },
+      { key: "date", label: "Preferred date" },
+      { key: "notes", label: "What needs cleaning" },
     ],
   },
 };

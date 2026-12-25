@@ -1,4 +1,4 @@
-export type ServiceKind = "accommodation" | "pickup" | "job" | "assistance" | "driving" | "support";
+export type ServiceKind = "accommodation" | "pickup" | "job" | "assistance" | "driving" | "support" | "removals" | "translation" | "citizenship" | "cleaning";
 
 export type RequestMessage = {
   id: string;
@@ -54,6 +54,10 @@ export function continueHref(kind: ServiceKind) {
   if (kind === "job") return "/recruitment";
   if (kind === "driving") return "/driving-lessons";
   if (kind === "support") return "/dashboard/support";
+  if (kind === "removals") return "/removals";
+  if (kind === "translation") return "/document-translation";
+  if (kind === "citizenship") return "/citizenship-test";
+  if (kind === "cleaning") return "/cleaning";
   return "/assistance";
 }
 
@@ -63,5 +67,9 @@ export function requestKindLabel(kind: ServiceKind) {
   if (kind === "job") return "Job request";
   if (kind === "driving") return "Driving Lesson Assistant";
   if (kind === "support") return "Support";
+  if (kind === "removals") return "Removals and Relocation Van Services";
+  if (kind === "translation") return "Document Translation";
+  if (kind === "citizenship") return "UK Citizenship & Life in the UK Test Preparation";
+  if (kind === "cleaning") return "Cleaning Services";
   return "Personal assistance";
 }

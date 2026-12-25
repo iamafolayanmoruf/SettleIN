@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="van icon">
+<path d="M2.5 12.5V6.66667C2.5 5.74619 3.24619 5 4.16667 5H11.6667V12.5H2.5Z" stroke="#2463EB" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M11.6667 8.33333H15.1L17.5 10.8333V12.5H11.6667V8.33333Z" stroke="#2463EB" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M5.83333 15C6.75381 15 7.5 14.2538 7.5 13.3333C7.5 12.4129 6.75381 11.6667 5.83333 11.6667C4.91286 11.6667 4.16667 12.4129 4.16667 13.3333C4.16667 14.2538 4.91286 15 5.83333 15Z" stroke="#2463EB" stroke-width="1.7"/>
+<path d="M14.1667 15C15.0871 15 15.8333 14.2538 15.8333 13.3333C15.8333 12.4129 15.0871 11.6667 14.1667 11.6667C13.2462 11.6667 12.5 12.4129 12.5 13.3333C12.5 14.2538 13.2462 15 14.1667 15Z" stroke="#2463EB" stroke-width="1.7"/>
+</g>
+</svg>

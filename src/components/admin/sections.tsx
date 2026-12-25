@@ -37,6 +37,7 @@ export function AdminSection({
   if (section === "jobs") return <JobDesk />;
   if (section === "driving") return <DrivingDesk />;
   if (section === "assistance") return <CategoryDesk kind="assistance" initial={snapshot.serviceRequests.filter((item) => item.kind === "assistance")} hint={snapshot.serviceRequestMessage} />;
+  if (section === "removals" || section === "translation" || section === "citizenship" || section === "cleaning") return <CategoryDesk kind={section} initial={snapshot.serviceRequests.filter((item) => item.kind === section)} hint={snapshot.serviceRequestMessage} />;
   if (section === "support-team") return <RequestDesk kind="support" title="Support team" initial={snapshot.serviceRequests.filter((item) => item.kind === "support" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage} />;
   if (section === "guides") return <Guides snapshot={snapshot} />;
   if (section === "assistant") return <Assistant snapshot={snapshot} settings={settings} />;

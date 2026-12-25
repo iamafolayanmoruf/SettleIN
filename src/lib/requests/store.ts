@@ -13,6 +13,10 @@ const titles: Record<ServiceKind, string> = {
   assistance: "Personal assistance",
   driving: "Driving lessons",
   support: "Support",
+  removals: "Removals and Relocation Van Services",
+  translation: "Document Translation",
+  citizenship: "UK Citizenship & Life in the UK Test Preparation",
+  cleaning: "Cleaning Services",
 };
 
 type MessageRow = {
