@@ -106,6 +106,7 @@ export function PaymentsDesk() {
           <option value="stripe">Stripe</option>
           <option value="paystack">Paystack</option>
           <option value="flutterwave">Flutterwave</option>
+          <option value="demo">Demo</option>
         </select>
         <select value={refundStatus} onChange={(event) => setRefundStatus(event.target.value)} className="h-11 rounded-xl border border-border bg-surface px-3 text-sm">
           <option value="">All refund statuses</option>

@@ -31,7 +31,7 @@ export async function fulfillPaidService(payment: PlatformPayment, transactionId
     });
   }
   if (payment.service === "airport_pickup") {
-    const booking = await markPickupPaid(payment.requestId, payment.providerSessionId || transactionId, payment.provider);
+    const booking = await markPickupPaid(payment.requestId, payment.providerSessionId || transactionId, payment.provider === "demo" ? "Demo payment" : payment.provider);
     return booking ? { ok: true as const } : { ok: false as const, message: "The pickup booking could not be confirmed." };
   }
   if (payment.service === "airport_pickup_tip") {
