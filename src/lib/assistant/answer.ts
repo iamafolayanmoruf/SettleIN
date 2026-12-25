@@ -1,5 +1,7 @@
+import { assistantCorpus } from "./corpus";
 import { formatHelpAnswer, mistakesFrom, quickFrom, requirementsFrom, stepsFrom, tipsFrom } from "./format";
 import { knowledgeBase, localPlaceNote } from "./knowledge";
+import { findPlatformFeature } from "./platform";
 import type { AssistantProfile, AssistantReply, ChatTurn, KnowledgeChunk, Source } from "./types";
 
 const stop = new Set(["the", "and", "for", "with", "that", "this", "from", "your", "you", "how", "what", "when", "where", "can", "does", "are", "about", "have", "need", "please", "tell", "explain", "help", "work", "best", "which", "near", "buy", "use", "find", "should", "after", "will"]);
@@ -8,6 +10,8 @@ const expansions: Record<string, string> = {
   arriving: "arrival airport landing",
   arrived: "arrival airport landing",
   landing: "arrival airport",
+  drive: "driving licence theory provisional instructor lessons",
+  driver: "driving instructor lessons",
   gp: "gp doctor nhs surgery healthcare",
   ni: "national insurance",
   nhs: "nhs gp healthcare",
@@ -34,17 +38,21 @@ const followUpByTopic: Record<string, string[]> = {
   systems: ["Explain National Insurance.", "Help me understand my tax code.", "What is a share code?", "Is National Insurance the same as income tax?", "What should I do if my tax code looks wrong?"],
   arrival: ["What should I do after arriving in the UK?", "How do I book an airport pickup?", "When should I book a pickup?", "How do I get a UK SIM?", "What should I do in my first week?"],
   driving: ["How do I apply for a Provisional Driving Licence?", "How much does the Theory Test cost?", "How do I book Practical Driving Lessons?", "How do I find an affordable driving instructor?", "What happens if I fail my Theory Test?"],
+  platform: ["Where do I find Job Support?", "Where do I find Accommodation Assistant?", "Where do I open a support ticket?", "Where is my booking history?", "Where do I update my profile?"],
+  immigration: ["What is an eVisa?", "What is a share code?", "What is the right to work?", "What is the right to rent?", "Can SettlingIN tell me if my visa will be granted?"],
 };
 
 const helpByTopic: Record<string, string[]> = {
-  jobs: ["We can help you build a UK-standard CV.", "We can help you prepare for interviews.", "We can connect you with recruitment support for your job search."],
-  rent: ["We can assist you in finding accommodation."],
+  jobs: ["Open Job Support from Dashboard Quick Actions.", "Use UK CV Assistant to build a UK-standard CV.", "Ask for interview preparation and recruitment agency support.", "Request a CV review through Job Support."],
+  rent: ["Open Accommodation Assistant from Dashboard Quick Actions.", "Use the renting guide as a rental checklist.", "Compare the rent and bills before you commit.", "Read the moving guidance before you pay a deposit."],
   arrival: ["We can arrange airport pickup."],
-  driving: ["We can connect you with affordable driving instructors."],
+  driving: ["Open Driving Lesson Assistant from Dashboard Quick Actions.", "Prepare for the Theory Test before you book it.", "Send a practical driving instructor request when you are ready for lessons."],
   healthcare: [],
   banking: [],
   transport: [],
   systems: [],
+  platform: [],
+  immigration: [],
 };
 
 const note = "This is general guidance from SettlingIN, not legal, immigration, tax, financial, or medical advice. Check the official source for your own situation.";
@@ -61,8 +69,17 @@ export function retrievalQuery(messages: ChatTurn[]) {
   const users = messages.filter((message) => message.role === "user").map((message) => message.content.trim()).filter(Boolean);
   const last = users.at(-1) ?? "";
   const previous = users.at(-2) ?? "";
-  if (previous && last.split(/\s+/).length <= 5) return `${previous} ${last}`;
+  if (previous && last.split(/\s+/).length <= 8) return `${previous} ${last}`;
   return last;
+}
+
+const knownCities = ["london", "manchester", "birmingham", "leeds", "edinburgh", "glasgow", "cardiff", "belfast", "liverpool", "bristol", "sheffield", "nottingham"];
+
+export function cityFromConversation(messages: ChatTurn[], profile: AssistantProfile) {
+  if (profile.city.trim()) return profile.city.trim();
+  const text = messages.filter((message) => message.role === "user").map((message) => message.content).join(" ").toLowerCase();
+  const match = knownCities.find((city) => text.includes(city));
+  return match ? match.charAt(0).toUpperCase() + match.slice(1) : "";
 }
 
 function scoreChunk(queryTokens: string[], chunk: KnowledgeChunk, profile: AssistantProfile) {
@@ -73,9 +90,9 @@ function scoreChunk(queryTokens: string[], chunk: KnowledgeChunk, profile: Assis
   let score = 0;
   let hits = 0;
   for (const token of unique) {
-    const titleHit = title.includes(token);
-    const topicHit = topicText.includes(token);
-    const bodyHit = body.includes(token);
+    const titleHit = hasTerm(title, token);
+    const topicHit = hasTerm(topicText, token);
+    const bodyHit = hasTerm(body, token);
     if (titleHit) score += 5;
     if (topicHit) score += 3;
     if (bodyHit) score += 1;
@@ -85,16 +102,23 @@ function scoreChunk(queryTokens: string[], chunk: KnowledgeChunk, profile: Assis
   if (profile.reason === "Student" && chunk.topics.includes("student") && score >= 5) score += 2;
   if (profile.reason === "Joining Family" && chunk.topics.includes("family") && score >= 5) score += 2;
   if (profile.city && unique.some((token) => ["grocery", "groceries", "library", "park", "local", "restaurant", "shopping"].includes(token)) && (chunk.id === "local-places" || chunk.id === "groceries")) score += 2;
+  if (score > 0 && !chunk.id.startsWith("guide-") && !chunk.id.startsWith("platform-") && !chunk.id.startsWith("faq-") && !chunk.id.startsWith("article-") && !chunk.id.startsWith("service-")) score += 4;
+  if (chunk.id.startsWith("faq-") && score > 0) score -= 1;
   return score;
 }
 
-export function retrieve(query: string, profile: AssistantProfile) {
+export function retrieve(query: string, profile: AssistantProfile, chunks: KnowledgeChunk[] = knowledgeBase()) {
   const queryTokens = tokens(query);
-  return knowledgeBase()
+  return chunks
     .map((chunk) => ({ chunk, score: scoreChunk(queryTokens, chunk, profile) }))
     .filter((item) => item.score >= 6)
     .sort((a, b) => b.score - a.score)
     .slice(0, 3);
+}
+
+function hasTerm(haystack: string, token: string) {
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:^|[^a-z0-9])${escaped}`).test(haystack);
 }
 
 function crisisReply(): AssistantReply {
@@ -147,12 +171,12 @@ function unsureReply(profile: AssistantProfile): AssistantReply {
   const city = profile.city ? ` I can use ${profile.city} when a question is about the place you are settling.` : "";
   const explanation = `I don't have a reliable SettlingIN answer for that, so I won't guess.${city} Ask about arriving, renting, a GP, a bank account, National Insurance, travel, driving, or finding a recruitment agency. For a decision about your own visa, tax record, or health, use the official service or a regulated adviser.`;
   return structured({
-    quick: "I do not have a reliable answer for that, so I will not guess. Use the official guidance, or open a support ticket if you still need help.",
-    explanation,
+    quick: "I don't have enough reliable information to answer that confidently.",
+    explanation: `${explanation} You can search the Help Centre, open a support ticket, or use the official GOV.UK page for the task.`,
     text: explanation,
     sources: [
       { label: "GOV.UK", href: "https://www.gov.uk/" },
-      { label: "SettlingIN help", href: "/help" },
+      { label: "SettlingIN Help Centre", href: "/help" },
     ],
     topic: "arrival",
     help: [],
@@ -168,8 +192,34 @@ function opening(profile: AssistantProfile, firstQuestion: boolean) {
   return profile.city ? `${profile.firstName}, here is the practical version for someone heading to ${profile.city}.` : `${profile.firstName}, here is the practical version.`;
 }
 
-export function reply(messages: ChatTurn[], profile: AssistantProfile): AssistantReply {
+export async function answer(messages: ChatTurn[], profile: AssistantProfile): Promise<AssistantReply> {
+  const chunks = await assistantCorpus();
+  return reply(messages, { ...profile, city: cityFromConversation(messages, profile) }, chunks);
+}
+
+export function reply(messages: ChatTurn[], profile: AssistantProfile, chunks: KnowledgeChunk[] = knowledgeBase()): AssistantReply {
+  const remembered = { ...profile, city: cityFromConversation(messages, profile) };
+  profile = remembered;
+  const last = messages.filter((message) => message.role === "user").at(-1)?.content ?? "";
+  const brief = /\b(brief|short answer|in one sentence|quickly)\b/i.test(last);
   const query = retrievalQuery(messages);
+  const feature = findPlatformFeature(last);
+  if (feature) {
+    const result = structured({
+      quick: feature.where,
+      explanation: `${feature.where} This is the current SettlingIN location for ${feature.title}.`,
+      text: feature.where,
+      sources: [],
+      topic: "platform",
+      query: last,
+      help: [`Open [${feature.title}](${feature.href}).`],
+      steps: [`Sign in if the page asks you to.`, `Open ${feature.title}.`, "Follow the steps on that page."],
+      requirements: [],
+      tips: ["Use the dashboard Quick Actions for the main settling-in services."],
+      mistakes: ["Looking for a page that SettlingIN does not currently have."],
+    });
+    return brief ? { ...result, content: `## Quick Answer\n\n${feature.where}` } : result;
+  }
   if (/\b(suicid|kill myself|end my life|self-harm|want to die)\b/i.test(query)) return crisisReply();
   if (/\bvisa\b/i.test(query) && /\b(grant|granted|approve|approved|chance|guarantee)\b/i.test(query)) {
     const explanation = `${opening(profile, true)} No. SettlingIN is not a law firm and does not assess visa applications. Whether a visa is granted is a decision for the Home Office on your own evidence. Use the current GOV.UK guidance, or a regulated adviser if the question is about your case. ${note}`.trim();
@@ -178,7 +228,7 @@ export function reply(messages: ChatTurn[], profile: AssistantProfile): Assistan
       explanation,
       text: explanation,
       sources: [{ label: "GOV.UK visas and immigration", href: "https://www.gov.uk/browse/visas-immigration" }],
-      topic: "systems",
+      topic: "immigration",
       help: [],
       steps: ["Read the current GOV.UK visa guidance for your route.", "Check the decision and conditions on your own record.", "Speak to a regulated adviser if the question is about your case."],
       requirements: ["Your own visa decision or application evidence", "The current GOV.UK guidance for your route"],
@@ -187,20 +237,19 @@ export function reply(messages: ChatTurn[], profile: AssistantProfile): Assistan
     });
   }
   if (!query.trim()) return unsureReply(profile);
-  const found = retrieve(query, profile);
-  if (found.length === 0) return unsureReply(profile);
-
-  const relevant = found.filter((item, index) => index === 0 || item.score >= found[0].score - 2);
-  const [lead, extra] = relevant;
+  const found = retrieve(query, profile, chunks.filter((chunk) => !chunk.id.startsWith("platform-")));
+  const preferred = preferredChunk(query, chunks);
+  if (found.length === 0 && !preferred) return unsureReply(profile);
+  const lead = preferred ? { chunk: preferred, score: 99 } : found[0];
+  if (!lead) return unsureReply(profile);
   const place = lead.chunk.id === "local-places" || lead.chunk.topics.includes("grocery") || lead.chunk.topics.includes("groceries") ? localPlaceNote(profile.city) : "";
   const airportLine = profile.airport && lead.chunk.topics.some((topic) => topic === "arrival" || topic === "airport") ? `Your settlement plan has ${profile.airport} as the arrival airport. Book the pickup against the flight and terminal, not against a message from someone in the hall.` : "";
   const hello = opening(profile, messages.filter((message) => message.role === "user").length <= 1);
-  const paragraphs = [hello, lead.chunk.text, extra && extra.score >= 6 ? extra.chunk.text : "", place, airportLine, note].filter(Boolean);
+  const cityLine = profile.city && !lead.chunk.text.toLowerCase().includes(profile.city.toLowerCase()) ? `You mentioned ${profile.city}, so I am using that for this conversation.` : "";
+  const paragraphs = [hello, lead.chunk.text, place, airportLine, cityLine, note].filter(Boolean);
   const sources = new Map<string, { label: string; href: string }>();
-  for (const item of relevant) {
-    sources.set(item.chunk.source.href, item.chunk.source);
-    if (item.chunk.action) sources.set(item.chunk.action.href, item.chunk.action);
-  }
+  sources.set(lead.chunk.source.href, lead.chunk.source);
+  if (lead.chunk.action) sources.set(lead.chunk.action.href, lead.chunk.action);
   const topic = topicFor(query, lead.chunk);
   const explanation = paragraphs.join("\n\n");
   const official = [...sources.values()].filter((source) => source.href.startsWith("http"));
@@ -211,15 +260,45 @@ export function reply(messages: ChatTurn[], profile: AssistantProfile): Assistan
     );
   }
   const uniqueOfficial = [...new Map(official.map((source) => [source.href, source])).values()];
-  return structured({
-    quick: quickFrom(lead.chunk.text),
+  const driving = lead.chunk.id === "driving-licence" || lead.chunk.id === "guide-driving-in-the-uk" ? drivingGuide(query) : null;
+  const structuredReply = structured({
     explanation,
-    text: `${lead.chunk.text} ${extra?.chunk.text ?? ""}`,
+    text: lead.chunk.text,
     sources: uniqueOfficial.length > 0 ? uniqueOfficial : [...sources.values()],
     topic,
     query,
-    ...(lead.chunk.id === "driving-licence" ? drivingGuide(query) : {}),
+    ...(driving ?? {}),
+    quick: intentQuick(query) || driving?.quick || quickFrom(lead.chunk.text),
   });
+  if (brief) return { ...structuredReply, content: `## Quick Answer\n\n${structuredReply.content.split("## Detailed Explanation")[0].replace("## Quick Answer", "").trim()}` };
+  return structuredReply;
+}
+
+function intentQuick(query: string) {
+  if (/\b(need a job|find a job|looking for (a )?job|looking for work)\b/i.test(query)) {
+    return "Start with Job Support on your Dashboard. SettlingIN can help with a UK CV, interview preparation, and recruitment agencies. It cannot guarantee a job.";
+  }
+  if (/\b(need accommodation|need a (flat|home|place)|find accommodation|looking for (a )?(flat|home|accommodation)|need housing)\b/i.test(query)) {
+    return "Start with Accommodation Assistant on your Dashboard. Use it with a rental checklist, a realistic budget, and the moving guidance before you pay a deposit.";
+  }
+  if (/\b(want to drive|learn to drive|need driving|find me driving|driving lessons?)\b/i.test(query)) {
+    return "Start with Driving Lesson Assistant on your Dashboard. Apply for a provisional licence, prepare for the Theory Test, then request a practical driving instructor when you are ready.";
+  }
+  return "";
+}
+
+function preferredChunk(query: string, chunks: KnowledgeChunk[]) {
+  const text = query.toLowerCase();
+  const id = /\b(need a job|find a job|looking for (a )?job|looking for work)\b/.test(text)
+    ? "jobs"
+    : /\b(need accommodation|need a (flat|home|place)|find accommodation|looking for (a )?(flat|home|accommodation)|need housing)\b/.test(text)
+      ? "renting"
+      : /\b(want to drive|learn to drive|need driving|find me driving|driving lessons?)\b/.test(text)
+        ? "driving-licence"
+        : /\b(evisa|brp|share code|right to work|right to rent)\b/.test(text)
+          ? "immigration-status"
+          : "";
+  return id ? chunks.find((chunk) => chunk.id === id) ?? null : null;
 }
 
 function drivingGuide(query: string) {
@@ -256,12 +335,13 @@ function drivingGuide(query: string) {
 
 function topicFor(query: string, chunk: KnowledgeChunk) {
   const text = query.toLowerCase();
-  if (/\b(driv|theory|provisional|instructor|dvsa|lesson)\b/.test(text)) return "driving";
+  if (/\b(evisa|brp|share code|right to work|right to rent|citizenship|indefinite leave|visa)\b/.test(text)) return "immigration";
+  if (/\b(drive|driving|theory|provisional|instructor|dvsa|lesson|mot)\b/.test(text)) return "driving";
   if (/\b(gp|nhs|doctor|pharmacy|111|999)\b/.test(text)) return "healthcare";
   if (/\b(bank|account|proof of address)\b/.test(text)) return "banking";
-  if (/\b(job|cv|interview|recruit|share code|work)\b/.test(text)) return "jobs";
-  if (/\b(rent|flat|accommodation|deposit|tenancy)\b/.test(text)) return "rent";
+  if (/\b(job|cv|interview|recruit|work)\b/.test(text)) return "jobs";
+  if (/\b(rent|flat|accommodation|deposit|tenancy|guarantor|housing)\b/.test(text)) return "rent";
   if (/\b(bus|train|oyster|contactless|railcard|transport)\b/.test(text)) return "transport";
-  if (/\b(national insurance|tax|hmrc|ni number|evisa)\b/.test(text)) return "systems";
+  if (/\b(national insurance|tax|hmrc|ni number)\b/.test(text)) return "systems";
   return chunk.topics.find((item) => followUpByTopic[item]) ?? "arrival";
 }

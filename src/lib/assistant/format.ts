@@ -13,7 +13,7 @@ export type HelpAnswerParts = {
 };
 
 const supportClose = [
-  "## Still Need Help?",
+  "## Need More Help?",
   "",
   "Didn't find the answer you were looking for?",
   "",
@@ -33,16 +33,16 @@ export function formatHelpAnswer(parts: HelpAnswerParts) {
   ];
 
   if (parts.steps.length > 0) {
-    blocks.push("## Step-by-Step Guide", list(parts.steps, true));
+    blocks.push("## Step-by-Step Instructions", list(parts.steps, true));
   }
   if (parts.requirements.length > 0) {
-    blocks.push("## Requirements", "You may need:", list(parts.requirements));
+    blocks.push("## Documents or Requirements", "You may need:", list(parts.requirements));
   }
   if (parts.tips.length > 0) {
     blocks.push("## Helpful Tips", list(parts.tips));
   }
   if (parts.mistakes.length > 0) {
-    blocks.push("## Common Mistakes to Avoid", "Avoid these common mistakes:", list(parts.mistakes));
+    blocks.push("## Common Mistakes", "Avoid these common mistakes:", list(parts.mistakes));
   }
   if (parts.resources.length > 0) {
     blocks.push(
@@ -51,7 +51,7 @@ export function formatHelpAnswer(parts: HelpAnswerParts) {
     );
   }
   if (parts.help.length > 0) {
-    blocks.push("## SettlingIn Can Help", list(parts.help));
+    blocks.push("## SettlingIn Recommendation", list(parts.help));
   }
   if (parts.related.length > 0) {
     blocks.push("## Related Questions", "You may also want to know:", list(parts.related));
@@ -94,10 +94,7 @@ export function tipsFrom(text: string) {
 export function mistakesFrom(text: string) {
   const mistakes = sentences(text)
     .filter((sentence) => /^(do not|don't|never|ignore|avoid)\b/i.test(sentence))
-    .map((sentence) => {
-      const cleaned = sentence.replace(/^(do not|don't|never|ignore|avoid)\s+/i, "").replace(/\.$/, "");
-      return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-    });
+    .map((sentence) => sentence.replace(/\.$/, ""));
   return [...new Set(mistakes)].slice(0, 4);
 }
 

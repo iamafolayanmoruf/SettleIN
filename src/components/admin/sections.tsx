@@ -129,6 +129,7 @@ function Assistant({ snapshot, settings }: { snapshot: AdminSnapshot; settings: 
   return (
     <div className="grid gap-4">
       <h1 className="text-3xl font-semibold tracking-[-0.04em]">SettlingAI</h1>
+      <p className="text-sm leading-6 text-muted">Published Knowledge Centre guides are searched by SettlingAI. Add or update a guide in the <Link href="/admin/knowledge" className="font-semibold text-primary">knowledge editor</Link> and the assistant can use it without a code change.</p>
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Status" value={settings.aiEnabled ? "On" : "Off"} hint="Change this in Settings" />
         <Stat label="Threads" value={String(snapshot.threads.length)} />
