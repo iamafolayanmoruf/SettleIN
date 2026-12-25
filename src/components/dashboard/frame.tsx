@@ -34,8 +34,6 @@ const memberNav: { href: string; label: string; icon: string }[] = [
   { href: "/dashboard/bookings", label: "My Requests", icon: "/dashboard/icons/aea24a6928eef684.svg" },
   { href: "/knowledge", label: "Knowledge Centre", icon: "/dashboard/icons/5fc0ebfd62db854d.svg" },
   { href: "/dashboard/assistant", label: "SettlingAI", icon: "/dashboard/icons/02860081195e5cff.svg" },
-  { href: "/dashboard/notifications", label: "Notifications", icon: "/dashboard/icons/e1a93200c41ff10d.svg" },
-  { href: "/help", label: "Help Centre", icon: "/dashboard/icons/afb9dc7dfd2d76d9.svg" },
   { href: "/dashboard/settings", label: "Settings", icon: "/dashboard/icons/da6f8357d75fc1ec.svg" },
 ];
 
@@ -90,7 +88,7 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
 
   if (!partner) {
     return (
-      <MemberShell account={account} open={open} setOpen={setOpen} pathname={pathname} unread={accountNotices.filter((notice) => !notice.read).length} noticeOpen={noticeOpen} setNoticeOpen={setNoticeOpen} notices={notices} accountNotices={accountNotices} avatarUrl={avatarUrl} onRead={() => { markAccountNoticesRead(accountNotices.map((notice) => notice.id)); setAccountNotices((current) => current.map((notice) => ({ ...notice, read: true }))); }} logout={() => void logout()}>
+      <MemberShell account={account} open={open} setOpen={setOpen} pathname={pathname} avatarUrl={avatarUrl} logout={() => void logout()}>
         {children}
       </MemberShell>
     );
@@ -194,13 +192,7 @@ function MemberShell({
   open,
   setOpen,
   pathname,
-  unread,
-  noticeOpen,
-  setNoticeOpen,
-  notices,
-  accountNotices,
   avatarUrl,
-  onRead,
   logout,
 }: {
   account: AccountProfile;
@@ -208,13 +200,7 @@ function MemberShell({
   open: boolean;
   setOpen: (value: boolean) => void;
   pathname: string;
-  unread: number;
-  noticeOpen: boolean;
-  setNoticeOpen: (value: boolean | ((value: boolean) => boolean)) => void;
-  notices: { id: string; title: string; body: string }[];
-  accountNotices: AccountNotice[];
   avatarUrl: string;
-  onRead: () => void;
   logout: () => void;
 }) {
   const name = [account.firstName, account.lastName].filter(Boolean).join(" ") || "Member";
@@ -244,7 +230,7 @@ function MemberShell({
         <div className="mt-auto rounded-[14px] bg-[#f1f6ff] p-4">
           <p className="text-[13px] font-bold">Here when you need us</p>
           <p className="mt-2 text-xs leading-5 text-[#6d7f96]">Questions about your move? We&apos;re happy to help.</p>
-          <Link href="/help" className="mt-4 inline-flex text-[11px] font-semibold text-[#2463eb]">Visit Help Centre →</Link>
+          <Link href="/dashboard/assistant" className="mt-4 inline-flex text-[11px] font-semibold text-[#2463eb]">Ask SettlingAI →</Link>
         </div>
         <button type="button" onClick={logout} className="mt-3 flex h-10 items-center gap-3 rounded-[10px] px-3 text-[13px] font-medium text-[#53657c] hover:bg-[#f7f9fc]">
           <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -266,21 +252,6 @@ function MemberShell({
             <img src="/dashboard/icons/4cf9d83b3fdac3c0.svg" alt="" width={18} height={18} />
             Ask SettlingAI
           </Link>
-          <button type="button" aria-label={unread ? `${unread} unread notifications` : "Notifications"} aria-expanded={noticeOpen} onClick={() => { setNoticeOpen((value) => !value); onRead(); }} className="relative grid h-10 w-10 place-items-center">
-            <img src="/dashboard/icons/486366d6e0fb65cb.svg" alt="" width={20} height={20} />
-            {unread ? <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-[#2463eb]" /> : null}
-          </button>
-          {noticeOpen ? (
-            <div className="absolute top-[76px] right-4 z-30 w-80 rounded-2xl border border-[#e6ecf3] bg-white p-4 shadow-xl">
-              <p className="font-semibold">Notifications</p>
-              <ul className="mt-3 grid gap-3">
-                {accountNotices.slice(0, 4).map((notice) => <li key={notice.id} className="text-sm">{notice.href ? <Link href={notice.href} className="block" onClick={() => setNoticeOpen(false)}><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-[#6d7f96]">{notice.body}</span></Link> : <><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-[#6d7f96]">{notice.body}</span></>}</li>)}
-                {notices.slice(0, 4).map((notice) => <li key={notice.id} className="text-sm"><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-[#6d7f96]">{notice.body}</span></li>)}
-                {accountNotices.length + notices.length === 0 ? <li className="text-sm text-[#6d7f96]">You are up to date.</li> : null}
-              </ul>
-              <Link href="/dashboard/notifications" className="mt-3 inline-flex text-sm font-semibold text-[#2463eb]">View notifications →</Link>
-            </div>
-          ) : null}
           <Link href="/dashboard/profile" className="flex items-center gap-2">
             <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-[#e7f0ff]">{avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : <img src="/dashboard/icons/30f1799d290a05db.svg" alt="" width={20} height={20} />}</span>
             <span className="hidden text-left sm:block"><span className="block text-xs font-semibold">{name}</span><span className="block text-[11px] text-[#6d7f96]">Newcomer</span></span>
