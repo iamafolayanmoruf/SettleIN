@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { notifyAdmins } from "@/lib/admin/notify";
 import { sendPartnerMail } from "@/lib/partner/mail";
 import { paymentServiceHref, paymentServiceLabel, type PaymentProviderId, type PaymentServiceId } from "./catalog";
-import { activeProvider, createProviderCheckout, refundProviderPayment, retrieveProviderPayment, type VerifiedPaymentEvent } from "./providers";
+import { refundProviderPayment, retrieveProviderPayment, type VerifiedPaymentEvent } from "./providers";
 import {
   findPayment,
   finishWebhook,
@@ -56,8 +56,7 @@ export async function startPlatformCheckout(input: {
   cancelUrl: string;
   provider?: PaymentProviderId;
 }) {
-  const provider = input.provider ?? activeProvider();
-  if (!provider) return { ok: false as const, message: "Card payment is not available right now. Your request is saved as Payment Pending." };
+  const provider: PaymentProviderId = "demo";
   const existing = await findPayment({ requestId: input.requestId, service: input.service });
   if (existing?.status === "paid") return { ok: false as const, message: "This request is already paid." };
   const id = existing && existing.status !== "paid" ? existing.id : paymentId();
@@ -77,20 +76,14 @@ export async function startPlatformCheckout(input: {
     });
     if (!saved.ok) return saved;
   }
-  const checkout = await createProviderCheckout({
-    provider,
-    paymentId: id,
-    reference,
-    email: input.email,
-    amountPence: input.amountPence,
-    currency: input.currency ?? "gbp",
-    service: input.service,
-    requestId: input.requestId,
-    productName: input.productName,
-    successUrl: input.successUrl,
-    cancelUrl: input.cancelUrl,
-  });
-  if (!checkout.ok) return checkout;
+  const sessionId = `DEMO-${id}`;
+  const origin = new URL(input.successUrl).origin;
+  const successUrl = input.successUrl.replace("{CHECKOUT_SESSION_ID}", sessionId);
+  const checkout = {
+    ok: true as const,
+    sessionId,
+    url: `${origin}/pay/demo?payment=${encodeURIComponent(id)}&success=${encodeURIComponent(successUrl)}&cancel=${encodeURIComponent(input.cancelUrl)}`,
+  };
   await updatePayment(id, { status: "payment_processing", provider_session_id: checkout.sessionId, provider });
   const payment = await loadPayment(id);
   if (payment) {
@@ -242,6 +235,10 @@ export async function updatePlatformChargeback(id: string, status: "chargeback_w
 }
 
 export async function reconcilePayment(payment: PlatformPayment, source: string) {
+  if (payment.provider === "demo" || payment.transactionId.startsWith("DEMO-")) {
+    if (payment.status === "paid") return { ok: true as const };
+    return { ok: false as const, message: "Complete the demo payment first." };
+  }
   if (!payment.providerSessionId) return { ok: false as const, message: "No provider session to reconcile." };
   const remote = await retrieveProviderPayment(payment.provider, payment.providerSessionId);
   if (!remote) {
@@ -278,7 +275,9 @@ export async function refundPlatformPayment(id: string, adminName: string) {
   const payment = await loadPayment(id);
   if (!payment) return { ok: false as const, message: "That payment could not be found." };
   if (payment.status !== "paid" && !payment.duplicate) return { ok: false as const, message: "Only a paid payment can be refunded." };
-  const refunded = await refundProviderPayment(payment.provider, payment.transactionId);
+  const refunded = payment.provider === "demo" || payment.transactionId.startsWith("DEMO-")
+    ? { ok: true as const }
+    : await refundProviderPayment(payment.provider, payment.transactionId);
   if (!refunded.ok) return refunded;
   await updatePayment(id, { refund_status: "refund_approved" });
   await writePaymentAudit({ userId: payment.userId, requestId: payment.requestId, service: payment.service, provider: payment.provider, transactionId: payment.transactionId, paymentReference: payment.paymentReference, eventType: "refund_started", previousStatus: payment.status, newStatus: payment.status, result: "provider_refund", adminAction: adminName });

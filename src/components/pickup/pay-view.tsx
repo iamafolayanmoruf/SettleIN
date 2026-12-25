@@ -122,7 +122,7 @@ export function PayView({ bookingId }: { bookingId?: string }) {
       <section className="rounded-[1.5rem] border border-border bg-surface p-6">
         <p className="text-sm text-muted">Total amount payable</p>
         <p className="mt-1 text-3xl font-semibold">{formatPence(total)}</p>
-        <p className="mt-4 text-sm leading-6 text-muted">You will be redirected to the payment provider. The booking stays Payment Pending until the payment is verified.</p>
+        <p className="mt-4 text-sm leading-6 text-muted">This is a demo payment. Choose any payment method on the next screen. No money is taken.</p>
         <Button type="button" className="mt-5 w-full" disabled={pending} onClick={() => void pay()}>
           {pending ? "Working…" : `Pay ${formatPence(total)}`}
         </Button>
