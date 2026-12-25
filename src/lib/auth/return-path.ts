@@ -1,4 +1,4 @@
-const prefixes = ["/airport-pickup", "/assistance", "/accommodation", "/recruitment", "/dashboard", "/get-started", "/admin"];
+const prefixes = ["/airport-pickup", "/assistance", "/accommodation", "/recruitment", "/dashboard", "/get-started", "/admin", "/uk-cv-assistant"];
 
 export function safeReturnPath(value: string | null | undefined) {
   if (!value) return null;

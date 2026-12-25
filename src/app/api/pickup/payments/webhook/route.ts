@@ -1,3 +1,4 @@
+import { handleCvStripeEvent } from "@/lib/cv/payments";
 import { markPaid, stripeClient } from "@/lib/pickup/payments";
 import { markSponsorshipPaid } from "@/lib/sponsorship/store";
 
@@ -18,6 +19,9 @@ export async function POST(request: Request) {
       if (bookingId && session.payment_status === "paid") await markPaid(bookingId, session.id);
       const sponsorshipPaymentId = session.metadata?.sponsorshipPaymentId;
       if (sponsorshipPaymentId && session.payment_status === "paid") await markSponsorshipPaid(sponsorshipPaymentId, session.id);
+    }
+    if (event.type.startsWith("checkout.session.") || event.type.startsWith("payment_intent.") || event.type.startsWith("charge.")) {
+      await handleCvStripeEvent(event as unknown as { id: string; type: string; data: { object: Record<string, unknown> } });
     }
     return Response.json({ received: true });
   } catch {
