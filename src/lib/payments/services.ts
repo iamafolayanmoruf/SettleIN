@@ -1,0 +1,55 @@
+import { loadAnyStay, saveStay, tellSupport } from "@/lib/accommodation/workflow-store";
+import { formatPounds, markPaid as markStayPaid, optionTotal, selectedOption } from "@/lib/accommodation/workflow";
+import { markCvPaid, markCvPaymentFailed } from "@/lib/cv/payments";
+import { markPaid as markPickupPaid } from "@/lib/pickup/payments";
+import { markSponsorshipPaid } from "@/lib/sponsorship/store";
+import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
+import type { PlatformPayment } from "./store";
+
+async function cvPaymentId(payment: PlatformPayment) {
+  if (payment.requestId.startsWith("CVP-")) return payment.requestId;
+  const supabase = createServiceClient() ?? (await createSupabaseServer());
+  if (!supabase) return payment.requestId;
+  const { data } = await supabase.from("cv_payments").select("id").eq("request_id", payment.requestId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  return data?.id ? String(data.id) : payment.requestId;
+}
+
+export async function fulfillPaidService(payment: PlatformPayment, transactionId: string) {
+  if (payment.service === "uk_cv_assistant") {
+    return markCvPaid({
+      paymentId: await cvPaymentId(payment),
+      sessionId: payment.providerSessionId,
+      paymentIntent: transactionId,
+      amountPence: payment.amountPence,
+      currency: payment.currency,
+      source: "webhook",
+    });
+  }
+  if (payment.service === "airport_pickup") {
+    const booking = await markPickupPaid(payment.requestId, payment.providerSessionId || transactionId, payment.provider);
+    return booking ? { ok: true as const } : { ok: false as const, message: "The pickup booking could not be confirmed." };
+  }
+  if (payment.service === "accommodation") {
+    const stay = await loadAnyStay(payment.requestId);
+    if (!stay) return { ok: false as const, message: "The accommodation request could not be found." };
+    if (stay.workflow.payment.status === "paid") return { ok: true as const };
+    const result = markStayPaid(stay.workflow, stay.fullName || "You", transactionId, payment.provider);
+    if ("error" in result && result.error) return { ok: false as const, message: result.error };
+    const option = selectedOption(stay.workflow);
+    await saveStay(stay, result.workflow!, { subject: "Payment received", body: "The support team will confirm your payment. You will get a receipt by email once it is confirmed." });
+    await tellSupport("Payment received — confirm to complete", `${stay.fullName} paid for accommodation in ${stay.city}. Confirm the payment to complete the request.`, stay.id);
+    if (option) await tellSupport("Accommodation payment completed", `${stay.fullName} · ${option.name} · ${formatPounds(optionTotal(option))}`, stay.id);
+    return { ok: true as const };
+  }
+  if (payment.service === "sponsorship" || payment.service === "remote_software") {
+    const paid = await markSponsorshipPaid(payment.requestId, payment.providerSessionId || transactionId);
+    return paid ? { ok: true as const } : { ok: false as const, message: "The sponsorship payment could not be confirmed." };
+  }
+  return { ok: true as const };
+}
+
+export async function failPaidService(payment: PlatformPayment, reason: string) {
+  if (payment.service === "uk_cv_assistant") {
+    await markCvPaymentFailed(await cvPaymentId(payment), reason, "webhook");
+  }
+}

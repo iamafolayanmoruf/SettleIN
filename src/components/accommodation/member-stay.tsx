@@ -39,58 +39,20 @@ function eventStage(stage: StayStage) {
   return stage;
 }
 
-function DemoCheckout({ amount, place, pending, onPay }: { amount: string; place: string; pending: boolean; onPay: (last4: string) => void }) {
-  const [name, setName] = useState("");
-  const [card, setCard] = useState("");
-  const [expiry, setExpiry] = useState("");
-  const [cvc, setCvc] = useState("");
-  const [problem, setProblem] = useState("");
-  const digits = card.replace(/\D/g, "");
-
-  function submit(event: React.FormEvent) {
-    event.preventDefault();
-    if (name.trim().length < 2) return setProblem("Enter the name on the card.");
-    if (digits.length < 16) return setProblem("Enter the 16-digit card number.");
-    if (!/^\d{2}\/\d{2}$/.test(expiry)) return setProblem("Enter the expiry as MM/YY.");
-    if (cvc.replace(/\D/g, "").length < 3) return setProblem("Enter the 3-digit security code.");
-    setProblem("");
-    onPay(digits.slice(-4));
-  }
-
+function SecureCheckout({ amount, place, pending, onPay }: { amount: string; place: string; pending: boolean; onPay: () => void }) {
   return (
-    <form onSubmit={submit} className="mt-4 overflow-hidden rounded-2xl border border-[#d7e3f2] bg-[#f7fafc]">
+    <div className="mt-4 overflow-hidden rounded-2xl border border-[#d7e3f2] bg-[#f7fafc]">
       <div className="bg-[#102443] px-5 py-4 text-white">
         <p className="text-xs tracking-wide text-white/70">PAY ACCOMMODATION</p>
         <p className="mt-1 text-2xl font-bold">{amount}</p>
         <p className="mt-1 text-sm text-white/80">{place}</p>
       </div>
       <div className="grid gap-3 p-5">
-        <label className="text-sm font-semibold">Name on card
-          <input value={name} onChange={(event) => setName(event.target.value)} autoComplete="cc-name" className="mt-1 h-11 w-full rounded-xl border border-[#d7e3f2] bg-white px-3 font-normal" />
-        </label>
-        <label className="text-sm font-semibold">Card number
-          <input value={card} inputMode="numeric" autoComplete="cc-number" placeholder="4242 4242 4242 4242" onChange={(event) => setCard(event.target.value.replace(/[^\d ]/g, "").slice(0, 19))} className="mt-1 h-11 w-full rounded-xl border border-[#d7e3f2] bg-white px-3 font-normal tracking-wider" />
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="text-sm font-semibold">Expiry
-            <input value={expiry} inputMode="numeric" autoComplete="cc-exp" placeholder="MM/YY" onChange={(event) => setExpiry(formatExpiry(event.target.value))} className="mt-1 h-11 w-full rounded-xl border border-[#d7e3f2] bg-white px-3 font-normal" />
-          </label>
-          <label className="text-sm font-semibold">CVC
-            <input value={cvc} inputMode="numeric" autoComplete="cc-csc" placeholder="123" onChange={(event) => setCvc(event.target.value.replace(/\D/g, "").slice(0, 3))} className="mt-1 h-11 w-full rounded-xl border border-[#d7e3f2] bg-white px-3 font-normal" />
-          </label>
-        </div>
-        {problem ? <p className="text-sm text-[#b42318]">{problem}</p> : null}
-        <button type="submit" disabled={pending} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#2463eb] text-sm font-semibold text-white">{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Pay {amount}</button>
-        <p className="text-xs text-[#6d7f96]">Demo checkout. No card is charged. Use any 16-digit number.</p>
+        <p className="text-sm text-[#6d7f96]">You will be redirected to the payment provider. This request stays Payment Pending until the payment is verified.</p>
+        <button type="button" disabled={pending} onClick={onPay} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#2463eb] text-sm font-semibold text-white">{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Pay {amount}</button>
       </div>
-    </form>
+    </div>
   );
-}
-
-function formatExpiry(value: string) {
-  const digits = value.replace(/\D/g, "").slice(0, 4);
-  if (digits.length < 3) return digits;
-  return `${digits.slice(0, 2)}/${digits.slice(2)}`;
 }
 
 function when(value: string) {
@@ -100,7 +62,9 @@ function when(value: string) {
 }
 
 export function MemberStay({ id }: { id: string }) {
-  const paid = useSearchParams().get("paid") === "1";
+  const search = useSearchParams();
+  const paid = search.get("paid") === "1";
+  const sessionId = search.get("session_id");
   const [stay, setStay] = useState<MemberStayData | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -134,10 +98,10 @@ export function MemberStay({ id }: { id: string }) {
 
   useEffect(() => {
     if (!paid) return;
-    void fetch("/api/accommodation/workflow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action: "confirm_payment" }) })
+    void fetch("/api/accommodation/workflow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action: "confirm_payment", sessionId }) })
       .then(() => load())
       .catch(() => undefined);
-  }, [paid, id, load]);
+  }, [paid, id, load, sessionId]);
 
   async function act(action: string, extra: Record<string, unknown> = {}) {
     setPending(action);
@@ -153,7 +117,7 @@ export function MemberStay({ id }: { id: string }) {
       setError(body?.message || "That update could not be saved.");
       return false;
     }
-    setNotice(action === "accept" ? "Sent to the support team for approval." : action === "demo_pay" ? "Demo payment received. Waiting for the support team to confirm it." : "The support team will look again.");
+    setNotice(action === "accept" ? "Sent to the support team for approval." : "The support team will look again.");
     await load().catch((reason: Error) => setError(reason.message));
     return true;
   }
@@ -256,7 +220,23 @@ export function MemberStay({ id }: { id: string }) {
         <section className="rounded-2xl border border-[#e6ecf3] bg-white p-5">
           <h2 className="font-semibold">Payment</h2>
           <p className="mt-2 text-sm">Amount {formatPounds(stay.selected.totalPence)}</p>
-          {stay.payment.status === "paid" ? <p className="mt-2 text-sm">Paid. Waiting for the support team to confirm.</p> : <DemoCheckout amount={formatPounds(stay.selected.totalPence)} place={stay.selected.name} pending={pending === "demo_pay"} onPay={(last4) => void act("demo_pay", { last4 })} />}
+          {stay.payment.status === "paid" ? <p className="mt-2 text-sm">Paid. Waiting for the support team to confirm.</p> : <SecureCheckout amount={formatPounds(stay.selected.totalPence)} place={stay.selected.name} pending={pending === "checkout"} onPay={() => {
+            setPending("checkout");
+            void fetch("/api/accommodation/workflow/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) })
+              .then(async (response) => {
+                const body = (await response.json().catch(() => null)) as { url?: string; message?: string } | null;
+                if (body?.url) {
+                  window.location.assign(body.url);
+                  return;
+                }
+                setError(body?.message || "Payment could not start. Your request is saved as Payment Pending.");
+                setPending("");
+              })
+              .catch(() => {
+                setError("Payment could not start. Your request is saved as Payment Pending.");
+                setPending("");
+              });
+          }} />}
         </section>
       ) : null}
       {stay.stage === "completed" && stay.selected ? (

@@ -11,6 +11,7 @@ import { CategoryDesk } from "./category-desk";
 import { SkillsDesk } from "./skills-desk";
 import { CvDesk } from "./cv-desk";
 import { CvPaymentsDesk } from "./cv-payments-desk";
+import { PaymentsDesk } from "./payments-desk";
 import { SponsorshipDesk } from "./sponsorship-desk";
 import { JobDesk } from "./job-desk";
 import { DrivingDesk } from "./driving-desk";
@@ -57,7 +58,7 @@ export function AdminSection({
   );
   if (section === "notifications") return <AdminDesk view="notifications" superAdmin={superAdmin} />;
   if (section === "reviews") return <Page title="Reviews" body="No reviews have been submitted. Approve, hide, delete, and reply will appear on each review when members leave one. Nothing is invented here." />;
-  if (section === "payments") return <Payments snapshot={snapshot} settings={settings} />;
+  if (section === "payments") return <PaymentsDesk />;
   if (section === "analytics") return <Analytics snapshot={snapshot} />;
   if (section === "reports") return <AdminDesk view="reports" superAdmin={superAdmin} />;
   if (section === "support") return <AdminDesk view="support" superAdmin={superAdmin} />;
@@ -163,24 +164,6 @@ function Notifications({ snapshot }: { snapshot: AdminSnapshot }) {
       <h1 className="text-3xl font-semibold tracking-[-0.04em]">Notifications</h1>
       <Panel title="Latest records">
         {items.length === 0 ? <Empty>Nothing new to review.</Empty> : <ul className="grid gap-2 text-sm">{items.map((item) => <li key={item}>{item}</li>)}</ul>}
-      </Panel>
-    </div>
-  );
-}
-
-function Payments({ snapshot, settings }: { snapshot: AdminSnapshot; settings: AdminSettings }) {
-  const paid = snapshot.pickups.filter((pickup) => pickup.paidAt);
-  const total = paid.reduce((sum, pickup) => sum + pickup.totalPence, 0);
-  return (
-    <div className="grid gap-4">
-      <h1 className="text-3xl font-semibold tracking-[-0.04em]">Payments</h1>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Platform revenue" value={money(total)} hint="Paid pickups" />
-        <Stat label="Pending" value={money(snapshot.pickups.filter((item) => item.status === "awaiting_payment").reduce((sum, item) => sum + item.totalPence, 0))} />
-        <Stat label="Commission rate" value={`${settings.commissionPercent}%`} hint="Recorded in settings. Not deducted automatically." />
-      </div>
-      <Panel title="Paid pickups">
-        {paid.length === 0 ? <Empty>No completed payments.</Empty> : <DataTable columns={["Reference", "Passenger", "Paid", "Amount"]} rows={paid.map((item) => [item.reference, item.passenger, short(item.paidAt || ""), money(item.totalPence)])} />}
       </Panel>
     </div>
   );

@@ -36,6 +36,18 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
     }).finally(() => setReady(true));
   }, [bookingId, sessionId]);
 
+  useEffect(() => {
+    if (!sessionId) return;
+    const timer = window.setInterval(() => {
+      void fetch("/api/pickup/payments/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId, sessionId }),
+      }).then(() => bookingQuery.refetch());
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [bookingId, bookingQuery, sessionId]);
+
   const booking = bookingQuery.data;
   const [confirming, setConfirming] = useState(false);
   const [confirmMessage, setConfirmMessage] = useState("");
@@ -46,7 +58,7 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
   }, [booking]);
 
   if (!ready || bookingQuery.isLoading) return <p className="px-5 py-16 text-center text-muted">Confirming your payment…</p>;
-  if (!booking || booking.status === "awaiting_payment") return <p className="px-5 py-16 text-center text-danger">{bookingQuery.error?.message || "Payment is not complete yet."}</p>;
+  if (!booking || booking.status === "awaiting_payment") return <p className="px-5 py-16 text-center text-muted">{bookingQuery.error?.message || "Waiting for the payment provider to confirm this payment."}</p>;
 
   const paidAt = booking.paidAt ? new Date(booking.paidAt).toLocaleString("en-GB", { timeZone: "Europe/London" }) : "";
 
@@ -55,7 +67,7 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
       <header>
         <motion.p className="text-sm font-semibold text-primary" initial={reduce ? false : { scale: 0.8 }} animate={{ scale: 1 }}>Payment successful</motion.p>
         <h1 className="mt-2 text-4xl font-extrabold tracking-[-0.04em]">Your pickup is booked.</h1>
-        <p className="mt-3 text-muted">This was a demo payment, so no card was charged. The booking details are below.</p>
+        <p className="mt-3 text-muted">Your payment has been verified. The booking details are below.</p>
       </header>
       <MapPreview
         path={booking.quote.path}
