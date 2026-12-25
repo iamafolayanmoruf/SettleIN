@@ -165,6 +165,7 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
             <Link href="/skills-development/requests" className="text-xs font-semibold text-[#2463eb]">My Skills Development Requests</Link>
             <Link href="/uk-cv-assistant/requests" className="text-xs font-semibold text-[#2463eb]">My CV Requests</Link>
             <Link href="/document-translation/requests" className="text-xs font-semibold text-[#2463eb]">My Document Requests</Link>
+            <Link href="/cleaning/bookings" className="text-xs font-semibold text-[#2463eb]">My Cleaning Bookings</Link>
             <Link href="/dashboard/bookings" className="text-xs font-semibold text-[#2463eb]">View all requests →</Link>
           </div>
         </div>
