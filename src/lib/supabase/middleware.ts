@@ -60,7 +60,7 @@ export async function updateSession(request: NextRequest) {
     if (status === "suspended" || status === "banned") return redirectTo("/login", "?suspended=1");
   }
   let partnerStatus = profile?.verification_status ?? "";
-  if (user?.email && accountType === "partner" && (partnerStatus === "more_info" || partnerStatus === "expired") && (path.startsWith("/dashboard") || path.startsWith("/partner") || isAuthPage)) {
+  if (user?.email && accountType === "partner" && (partnerStatus === "more_info" || partnerStatus === "expired") && (path.startsWith("/dashboard") || path.startsWith("/partner") || path.startsWith("/business") || isAuthPage)) {
     const synced = await supabase.rpc("sync_partner_deadline");
     const state = synced.data as { status?: string; expired?: boolean; reviewNote?: string; outstanding?: string[] } | null;
     if (state?.status) partnerStatus = state.status;

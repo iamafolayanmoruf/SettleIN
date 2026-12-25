@@ -19,7 +19,7 @@ const columns = [
     title: "Company",
     links: [
       ["/about", "About"],
-      ["/partner", "Partners"],
+      ["/business", "Business"],
       ["/careers", "Careers"],
       ["/contact", "Contact"],
     ],
@@ -58,7 +58,7 @@ export function SiteFooter() {
             <div key={column.title}>
               <h2 className="text-sm font-semibold">{column.title}</h2>
               <ul className="mt-3 grid gap-2">
-                {column.links.filter(([href]) => accountType !== "individual" || !href.startsWith("/partner")).map(([href, label]) => (
+                {column.links.filter(([href]) => accountType !== "individual" || !href.startsWith("/business")).map(([href, label]) => (
                   <li key={href + label}>
                     <Link href={href} className="text-sm text-muted hover:text-foreground">{label}</Link>
                   </li>

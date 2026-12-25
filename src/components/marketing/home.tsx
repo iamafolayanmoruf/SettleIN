@@ -228,7 +228,7 @@ export function HomePage({ guides }: { guides: Guide[] }) {
       {hidePartners ? null : (
         <section className="bg-card px-5 py-16 md:px-8">
           <div className="mx-auto max-w-7xl text-center">
-            <h2 className="text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">Become a SettlingIN Partner</h2>
+            <h2 className="text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">Business</h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted">Are you a trusted service provider? Join the network and help newcomers settle in the UK.</p>
             <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               {partners.map(([Icon, title]) => (
@@ -238,7 +238,7 @@ export function HomePage({ guides }: { guides: Guide[] }) {
                 </li>
               ))}
             </ul>
-            <Link href="/partner/join" className="mt-8 inline-flex min-h-12 items-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground">Join Our Partner Network</Link>
+            <Link href="/business/join" className="mt-8 inline-flex min-h-12 items-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground">Join as a business</Link>
           </div>
         </section>
       )}

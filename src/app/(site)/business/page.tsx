@@ -3,11 +3,11 @@ import { PartnersPage } from "@/components/marketing/partners";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Partners",
+  title: "Business",
   description: "Join SettlingIN as a driver, tutor, assistant, recruiter or regulated firm helping newcomers settle in the UK.",
-  path: "/partner",
+  path: "/business",
 });
 
-export default function PartnerRoute() {
+export default function BusinessRoute() {
   return <PartnersPage />;
 }

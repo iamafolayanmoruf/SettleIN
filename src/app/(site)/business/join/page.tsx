@@ -5,24 +5,24 @@ import { PartnerForm } from "@/components/marketing/forms";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Partner",
+  title: "Business",
   description: "Apply to join SettlingIN as a driver, tutor, assistant, recruiter or regulated firm helping newcomers settle in the UK.",
-  path: "/partner/join",
+  path: "/business/join",
 });
 
-export default function PartnerJoinPage() {
+export default function BusinessJoinPage() {
   return (
     <>
       <header className="px-5 pt-16 pb-6 text-center md:pt-24">
-        <p className="text-sm font-semibold text-muted">Partner</p>
+        <p className="text-sm font-semibold text-muted">Business</p>
         <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-extrabold uppercase leading-[0.95] tracking-[-0.045em] sm:text-6xl">
-          Become a partner
+          Business
         </h1>
         <p className="mx-auto mt-6 max-w-xl text-base leading-7 text-muted">
           Tell us the work you do and the city you cover. We review every application before a profile can appear.
         </p>
         <Link href="/create-account?type=partner" className="mt-6 inline-flex text-sm font-semibold text-primary">
-          Create a partner account
+          Create a business account
         </Link>
       </header>
 

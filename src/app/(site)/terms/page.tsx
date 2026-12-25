@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
   title: "Terms",
-  description: "The terms for using the SettlingIN website, guides and partner introductions.",
+  description: "The terms for using the SettlingIN website, guides and business introductions.",
   path: "/terms",
 });
 
@@ -14,14 +14,14 @@ export default function TermsPage() {
       <PageHeader
         eyebrow="Legal"
         title="Terms of use"
-        lead="Please read these before you rely on a guide or ask to join as a partner."
+        lead="Please read these before you rely on a guide or ask to join as a business."
       />
       <article className="mx-auto max-w-3xl space-y-6 px-5 py-14 text-muted md:px-8">
         <p>The SettlingIN website gives general information about settling in the United Kingdom and a way to contact us. Using the site means you accept these terms.</p>
         <h2 className="text-2xl font-semibold text-foreground">Not advice</h2>
         <p>Guides, the sample assistant and help-centre answers are general. They are not immigration advice, tax advice, legal advice or a decision about your visa. Rules change. Check GOV.UK, the NHS, HMRC, or a regulated adviser for your own situation.</p>
-        <h2 className="text-2xl font-semibold text-foreground">Partners</h2>
-        <p>Illustrative earnings are not offers or guarantees. A partner request is an application, not a listing. We can refuse or remove a profile. Contracts for a booking, once the marketplace is live, will be between you and the partner unless we say otherwise.</p>
+        <h2 className="text-2xl font-semibold text-foreground">Business</h2>
+        <p>Illustrative earnings are not offers or guarantees. A business request is an application, not a listing. We can refuse or remove a profile. Contracts for a booking, once the marketplace is live, will be between you and the business unless we say otherwise.</p>
         <h2 className="text-2xl font-semibold text-foreground">Accounts</h2>
         <p>App accounts are not open on this website yet. Do not send passwords through the contact form. We will not ask for one by email.</p>
         <h2 className="text-2xl font-semibold text-foreground">Acceptable use</h2>
