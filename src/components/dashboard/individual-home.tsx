@@ -20,11 +20,11 @@ const quickActions = [
   { href: "/recruitment", title: "UK CV Assistant", body: "Put your best foot forward", icon: "/dashboard/icons/aa03e5645ba5ac57.svg", tint: "bg-[#f1ecff]" },
   { href: "/driving-lessons", title: "Driving Lesson Assistant", body: "Theory test and practical lessons", icon: "/dashboard/icons/6001e314a802771e.svg", tint: "bg-[#eaf2ff]" },
   { href: "/dashboard/assistant", title: "SettlingAI", body: "Ask a question", icon: "/dashboard/icons/0a814c521e69ad13.svg", tint: "bg-[#f1ecff]" },
-  { href: "/knowledge/opening-a-bank-account", title: "Fast Bank Account Setup", body: "Get your money sorted", icon: "/dashboard/icons/e93d1fc00ba782e2.svg", tint: "bg-[#eaf2ff]" },
-  { href: "/knowledge/tax-code", title: "Tax Guidance", body: "Understand the basics", icon: "/dashboard/icons/57d2a5e37046c36b.svg", tint: "bg-[#fff3e5]" },
-  { href: "/knowledge/buses-and-trains", title: "Public Transport", body: "Get around confidently", icon: "/dashboard/icons/c003e8cb1c38ddfa.svg", tint: "bg-[#e5f7f7]" },
+  { href: "/removals", title: "Removals and Relocation Van Services", body: "Book a van for your move", icon: "/dashboard/icons/removals-van.svg", tint: "bg-[#eaf2ff]" },
+  { href: "/document-translation", title: "Document Translation", body: "Translate official papers", icon: "/dashboard/icons/document-translation.svg", tint: "bg-[#f1ecff]" },
+  { href: "/citizenship-test", title: "UK Citizenship & Life in the UK Test Preparation", body: "Prepare for the test", icon: "/dashboard/icons/citizenship-test.svg", tint: "bg-[#eaf2ff]" },
   { href: "/assistance", title: "Personal Assistant", body: "Get tailored support", icon: "/dashboard/icons/765cdce5b3de1988.svg", tint: "bg-[#fdeef0]" },
-  { href: "/knowledge/bills-and-council-tax", title: "Utilities Setup", body: "Make your house a home", icon: "/dashboard/icons/a65e6466f045b253.svg", tint: "bg-[#fff3e5]" },
+  { href: "/cleaning", title: "Cleaning Services", body: "Book a cleaner", icon: "/dashboard/icons/cleaning-services.svg", tint: "bg-[#e8f8f1]" },
 ];
 
 const guides = [
@@ -145,9 +145,9 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {quickActions.map((action) => (
             <li key={action.title}>
-              <Link href={action.href} className="flex h-[88px] items-start gap-3 rounded-[14px] border border-[#e6ecf3] bg-white p-3">
+              <Link href={action.href} className="flex min-h-[88px] items-start gap-3 rounded-[14px] border border-[#e6ecf3] bg-white p-3">
                 <span className={`grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] ${action.tint}`}><img src={action.icon} alt="" width={20} height={20} /></span>
-                <span className="min-w-0"><span className="block text-[13px] font-semibold">{action.title}</span><span className="mt-1 block text-[11px] text-[#6d7f96]">{action.body}</span></span>
+                <span className="min-w-0"><span className="block text-[13px] font-semibold leading-4">{action.title}</span><span className="mt-1 block text-[11px] text-[#6d7f96]">{action.body}</span></span>
                 <span className="ml-auto text-sm text-[#a4b1c2]" aria-hidden="true">↗</span>
               </Link>
             </li>
