@@ -71,6 +71,17 @@ function RequestDetailLoader({ id }: { id: string }) {
         await load().catch(() => undefined);
         return "";
       }}
+      onChooseInstructor={detail.kind === "driving" ? async (instructorId) => {
+        const response = await fetch("/api/driving-lessons/choose", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: detail.id, instructorId }),
+        });
+        const body = (await response.json().catch(() => null)) as { message?: string } | null;
+        if (!response.ok) return body?.message || "That instructor could not be chosen.";
+        await load().catch(() => undefined);
+        return "";
+      } : undefined}
     />
   );
 }

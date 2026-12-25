@@ -61,7 +61,7 @@ export function requestKindLabel(kind: ServiceKind) {
   if (kind === "accommodation") return "Accommodation";
   if (kind === "pickup") return "Airport pickup";
   if (kind === "job") return "Job request";
-  if (kind === "driving") return "Driving lesson";
+  if (kind === "driving") return "Driving Lesson Assistant";
   if (kind === "support") return "Support";
   return "Personal assistance";
 }

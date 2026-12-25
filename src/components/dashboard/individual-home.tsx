@@ -10,18 +10,19 @@ import { starterPrompts } from "@/lib/assistant/types";
 import { readThreads, type StoredThread } from "@/lib/assistant/store";
 import { becomePartner, currentAccount } from "@/lib/auth/client";
 import { loadAccountNotices, type AccountNotice } from "@/lib/partner/notices";
+import { drivingStatusLabel } from "@/lib/requests/driving-instructors";
 import { requestKindLabel, type ServiceRequest } from "@/lib/requests/shared";
 
 const quickActions = [
-  { href: "/accommodation", title: "Accommodation Assistance", body: "Find your place", icon: "/dashboard/icons/95ae1c335291eefb.svg", tint: "bg-[#eaf2ff]" },
-  { href: "/recruitment", title: "Job Support", body: "Make your next move", icon: "/dashboard/icons/5334b0af52859d2d.svg", tint: "bg-[#e8f8f1]" },
   { href: "/airport-pickup", title: "Airport Pickup", body: "Arrive with ease", icon: "/dashboard/icons/1b04697303b23287.svg", tint: "bg-[#fff3e5]" },
+  { href: "/accommodation", title: "Accommodation Assistant", body: "Find your place", icon: "/dashboard/icons/95ae1c335291eefb.svg", tint: "bg-[#eaf2ff]" },
+  { href: "/recruitment", title: "Job Support", body: "Make your next move", icon: "/dashboard/icons/5334b0af52859d2d.svg", tint: "bg-[#e8f8f1]" },
+  { href: "/recruitment", title: "UK CV Assistant", body: "Put your best foot forward", icon: "/dashboard/icons/aa03e5645ba5ac57.svg", tint: "bg-[#f1ecff]" },
+  { href: "/driving-lessons", title: "Driving Lesson Assistant", body: "Theory test and practical lessons", icon: "/dashboard/icons/6001e314a802771e.svg", tint: "bg-[#eaf2ff]" },
   { href: "/dashboard/assistant", title: "SettlingAI", body: "Ask a question", icon: "/dashboard/icons/0a814c521e69ad13.svg", tint: "bg-[#f1ecff]" },
-  { href: "/recruitment", title: "CV Assistance", body: "Put your best foot forward", icon: "/dashboard/icons/aa03e5645ba5ac57.svg", tint: "bg-[#f1ecff]" },
   { href: "/knowledge/opening-a-bank-account", title: "Fast Bank Account Setup", body: "Get your money sorted", icon: "/dashboard/icons/e93d1fc00ba782e2.svg", tint: "bg-[#eaf2ff]" },
   { href: "/knowledge/tax-code", title: "Tax Guidance", body: "Understand the basics", icon: "/dashboard/icons/57d2a5e37046c36b.svg", tint: "bg-[#fff3e5]" },
   { href: "/knowledge/buses-and-trains", title: "Public Transport", body: "Get around confidently", icon: "/dashboard/icons/c003e8cb1c38ddfa.svg", tint: "bg-[#e5f7f7]" },
-  { href: "/driving-lessons", title: "Driving Licence Assistant", body: "Get road-ready", icon: "/dashboard/icons/6001e314a802771e.svg", tint: "bg-[#eaf2ff]" },
   { href: "/assistance", title: "Personal Assistant", body: "Get tailored support", icon: "/dashboard/icons/765cdce5b3de1988.svg", tint: "bg-[#fdeef0]" },
   { href: "/knowledge/bills-and-council-tax", title: "Utilities Setup", body: "Make your house a home", icon: "/dashboard/icons/a65e6466f045b253.svg", tint: "bg-[#fff3e5]" },
 ];
@@ -89,7 +90,7 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
   const requestRows = requests.map((item) => ({
     id: item.id,
     service: item.kind === "support" ? item.title || "Support" : requestKindLabel(item.kind),
-    status: item.kind === "job" ? (item.status === "matches_found" ? "Details sent" : "Job request sent") : requestStatus(item.status),
+    status: item.kind === "job" ? (item.status === "matches_found" ? "Details sent" : "Job request sent") : item.kind === "driving" ? drivingStatusLabel(item.status) : requestStatus(item.status),
     partner: "Support team",
     date: requestDate(item.createdAt),
     href: `/dashboard/requests/${item.id}`,

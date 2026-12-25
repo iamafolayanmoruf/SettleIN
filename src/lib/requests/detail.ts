@@ -1,5 +1,6 @@
 import type { AccommodationRequest } from "@/lib/accommodation/types";
 import type { PickupBooking } from "@/lib/pickup/types";
+import { drivingStatusLabel, parseDrivingInstructors, type DrivingInstructor } from "./driving-instructors";
 import { parseJobMatches } from "./job-matches";
 import { continueHref, requestIsOpen, type ServiceKind, type ServiceRequest } from "./shared";
 
@@ -60,6 +61,8 @@ export type RequestDetail = {
   activity: { title: string; at: string; body: string }[];
   actions: DetailAction[];
   editHref: string;
+  instructors?: DrivingInstructor[];
+  chosenInstructorId?: string;
 };
 
 const typeLabels: Record<DetailKind, string> = {
@@ -68,7 +71,7 @@ const typeLabels: Record<DetailKind, string> = {
   job: "Job Support",
   cv: "CV Assistant",
   assistance: "Personal Assistant",
-  driving: "Driver Licence Assistant",
+  driving: "Driving Lesson Assistant",
   support: "Support",
 };
 
@@ -136,7 +139,7 @@ export function buildRequestDetail(input: {
     editHref: continueHref(serviceKind(kind)),
   };
   const accepted = Boolean(contact?.name || input.pickup?.driver?.name);
-  return presentJob(presentRide(detail, accepted), request);
+  return presentDriving(presentJob(presentRide(detail, accepted), request), request);
 }
 
 function fromPickup(booking: PickupBooking): RequestDetail {
@@ -190,8 +193,58 @@ function presentJob(detail: RequestDetail, request: ServiceRequest): RequestDeta
   };
 }
 
+function presentDriving(detail: RequestDetail, request: ServiceRequest): RequestDetail {
+  if (detail.kind !== "driving") return detail;
+  const instructors = parseDrivingInstructors(request.details.instructors);
+  const chosenInstructorId = request.details.chosenInstructorId || "";
+  const chosen = instructors.find((item) => item.id === chosenInstructorId);
+  const label = drivingStatusLabel(request.status);
+  const assigned = instructors.length > 0;
+  return {
+    ...detail,
+    title: "Driving Lesson Assistant",
+    statusLabel: label,
+    bannerTitle: label,
+    bannerBody: chosen
+      ? `${chosen.name} is the instructor you chose. Use the contact details to start lessons.`
+      : assigned
+        ? "Compare the instructors below and choose the one that suits your budget and schedule."
+        : "Your practical lesson request is with the SettlingIN team. Instructors near your postcode will appear here.",
+    nextStep: chosen ? "Contact the instructor and start practical lessons." : assigned ? "Choose an instructor." : "Wait for instructor options.",
+    progress: request.status === "completed" || request.status === "closed" ? 100 : chosen ? 75 : assigned ? 50 : 20,
+    timeline: [
+      { title: "Request sent", at: request.createdAt, actor: "You", body: "Your city, postcode, and lesson preferences are with the team.", state: "done" },
+      { title: "Instructor assigned", at: assigned ? request.repliedAt : "", actor: "Support Team", body: assigned ? "Instructor options are ready to compare." : "The team is looking for instructors near you.", state: assigned ? "done" : "current" },
+      { title: "Lessons in progress", at: chosen ? request.repliedAt : "", actor: chosen?.name || "You", body: chosen ? `You chose ${chosen.name}.` : "Choose an instructor when the options arrive.", state: chosen ? "done" : assigned ? "current" : "upcoming" },
+    ],
+    relatedTitle: "Instructors",
+    related: assigned ? instructors.map((item) => ({
+      title: item.name,
+      body: instructorBody(item),
+    })) : [{ title: "Instructors", body: "Instructor details appear here after the team assigns them." }],
+    instructors,
+    chosenInstructorId,
+    contact: chosen ? { name: chosen.name, role: chosen.school || "Driving instructor", email: "", phone: chosen.phone } : detail.contact,
+  };
+}
+
+function instructorBody(item: DrivingInstructor) {
+  return [
+    item.school ? `Driving school: ${item.school}` : "",
+    item.location ? `Location: ${item.location}` : "",
+    `Lessons: ${item.transmission}`,
+    item.pricePerHour ? `Price per hour: £${item.pricePerHour.replace(/^£/, "")}` : "",
+    item.discount ? `Block booking discount: ${item.discount}` : "",
+    item.phone ? `Phone: ${item.phone}` : "",
+    item.whatsapp ? `WhatsApp: ${item.whatsapp}` : "",
+    item.availability ? `Availability: ${item.availability}` : "",
+    item.experience ? `Experience: ${item.experience}` : "",
+    item.rating ? `Rating: ${item.rating}` : "",
+  ].filter(Boolean).join("\n");
+}
+
 function presentRide(detail: RequestDetail, accepted: boolean): RequestDetail {
-  if (detail.kind !== "pickup" && detail.kind !== "driving") return detail;
+  if (detail.kind !== "pickup") return detail;
   if (detail.status === "cancelled" || detail.status === "completed" || detail.status === "rejected") return detail;
   if (!accepted) {
     return {
@@ -421,19 +474,16 @@ function assistanceFields(request: ServiceRequest): DetailField[] {
 }
 
 function drivingFields(request: ServiceRequest): DetailField[] {
-  const [lesson, city, date, ...rest] = request.summary.split(" · ").map((part) => part.trim());
   return [
-    field("Licence type", lesson || ""),
-    field("Country", "United Kingdom"),
-    field("City", city || ""),
-    field("Current stage", ""),
-    field("Theory test status", ""),
-    field("Practical test status", ""),
-    field("Documents submitted", ""),
-    field("Training sessions", ""),
-    field("Exam date", presentDate(date || "")),
-    field("Application number", ""),
-    field("Notes", rest.join(" · ")),
+    field("Name", request.details.name || request.fullName),
+    field("Email", request.details.email || request.email),
+    field("City", request.details.city || ""),
+    field("Preferred postcode", request.details.postcode || ""),
+    field("Preferred lesson days", request.details.days || request.details.schedule || ""),
+    field("Preferred lesson times", request.details.times || ""),
+    field("Transmission", request.details.transmission || request.details.training || ""),
+    field("Number of lessons", request.details.lessonCount || ""),
+    field("Additional notes", request.details.notes || ""),
   ];
 }
 
@@ -493,7 +543,11 @@ function relatedFor(kind: DetailKind, request: ServiceRequest, stay: Accommodati
     }));
   }
   if (kind === "cv") return [{ title: "Current CV", body: "Upload a CV from My Documents when you have one ready.", href: "/dashboard/profile" }];
-  if (kind === "driving") return [{ title: "Lessons", body: "Request another lesson block if you need more practice.", href: "/driving-lessons" }];
+  if (kind === "driving") {
+    const instructors = parseDrivingInstructors(request.details.instructors);
+    if (instructors.length === 0) return [{ title: "Instructors", body: "Instructor details appear here after the team assigns them." }];
+    return instructors.map((item) => ({ title: item.name, body: instructorBody(item) }));
+  }
   if (kind === "assistance") return [{ title: "Task", body: request.summary || "No extra detail yet." }];
   return [{ title: "Conversation", body: "Replies from SettlingIN appear in the notes below." }];
 }

@@ -59,7 +59,7 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
       { href: "/admin/accommodation", label: "Accommodation Requests", icon: House },
       { href: "/admin/pickups", label: "Airport Pickup Requests", icon: Plane },
       { href: "/admin/jobs", label: "Job Requests", icon: Briefcase },
-      { href: "/admin/driving", label: "Driver Lesson Requests", icon: Car },
+      { href: "/admin/driving", label: "Driving Lesson Requests", icon: Car },
       { href: "/admin/assistance", label: "Personal Assistant Requests", icon: HandHelping },
     ],
   },

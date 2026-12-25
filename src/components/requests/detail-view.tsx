@@ -50,10 +50,12 @@ export function RequestDetailView({
   detail,
   messages,
   onComment,
+  onChooseInstructor,
 }: {
   detail: RequestDetail;
   messages: RequestMessage[];
   onComment: (message: string) => Promise<string>;
+  onChooseInstructor?: (instructorId: string) => Promise<string>;
 }) {
   const [section, setSection] = useState("overview");
   const [menu, setMenu] = useState(false);
@@ -177,6 +179,44 @@ export function RequestDetailView({
               ))}
             </dl>
           </section>
+
+          {detail.kind === "driving" ? (
+            <section id="instructors" className="scroll-mt-28 rounded-[20px] border border-[#e6ecf3] bg-white p-5 shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
+              <h2 className="text-lg font-bold">Instructors</h2>
+              {!detail.instructors?.length ? <p className="mt-4 text-sm leading-6 text-[#6d7f96]">Instructor details appear here after the team assigns them.</p> : (
+                <ul className="mt-4 grid gap-3">
+                  {detail.instructors.map((item) => {
+                    const chosen = detail.chosenInstructorId === item.id;
+                    return (
+                      <li key={item.id} className={`rounded-2xl border p-4 ${chosen ? "border-[#2463eb] bg-[#f5f8ff]" : "border-[#e6ecf3]"}`}>
+                        <p className="text-base font-bold text-[#102443]">{item.name}{chosen ? " · Chosen" : ""}</p>
+                        <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[#334e68]">{[
+                          item.school ? `Driving school: ${item.school}` : "",
+                          item.location ? `Location: ${item.location}` : "",
+                          `Lessons: ${item.transmission}`,
+                          item.pricePerHour ? `Price per hour: £${item.pricePerHour.replace(/^£/, "")}` : "",
+                          item.discount ? `Block booking discount: ${item.discount}` : "",
+                          item.phone ? `Phone: ${item.phone}` : "",
+                          item.whatsapp ? `WhatsApp: ${item.whatsapp}` : "",
+                          item.availability ? `Availability: ${item.availability}` : "",
+                          item.experience ? `Experience: ${item.experience}` : "",
+                          item.rating ? `Rating: ${item.rating}` : "",
+                        ].filter(Boolean).join("\n")}</p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {item.phone ? <a href={`tel:${item.phone}`} className="inline-flex h-10 items-center rounded-xl bg-[#f4f7fb] px-4 text-xs font-semibold">Call</a> : null}
+                          {item.whatsapp ? <a href={`https://wa.me/${item.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-xl bg-[#f4f7fb] px-4 text-xs font-semibold">WhatsApp</a> : null}
+                          {onChooseInstructor && !detail.chosenInstructorId && detail.status !== "completed" ? (
+                            <button type="button" className="inline-flex h-10 items-center rounded-xl bg-[#2463eb] px-4 text-xs font-semibold text-white" onClick={() => void onChooseInstructor(item.id).then((message) => { if (message) setError(message); })}>Choose this instructor</button>
+                          ) : null}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {error && detail.kind === "driving" ? <p className="mt-3 text-sm text-[#b42318]">{error}</p> : null}
+            </section>
+          ) : null}
 
           {detail.kind === "job" || detail.kind === "cv" ? (
             <section id="places" className="scroll-mt-28 rounded-[20px] border border-[#e6ecf3] bg-white p-5 shadow-[0_10px_30px_rgba(16,36,67,0.04)]">
