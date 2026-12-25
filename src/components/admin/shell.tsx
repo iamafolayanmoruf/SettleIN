@@ -72,7 +72,7 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
       { href: "/admin/driving", label: "Driving Lesson Requests", icon: Car },
       { href: "/admin/assistance", label: "Personal Assistant Requests", icon: HandHelping },
       { href: "/admin/removals", label: "Removals Requests", icon: Truck },
-      { href: "/admin/translation", label: "Translation Requests", icon: Languages },
+      { href: "/admin/translation", label: "Document Translation Requests", icon: Languages },
       { href: "/admin/cleaning", label: "Cleaner Requests", icon: Sparkles },
       { href: "/admin/remote-software", label: "Remote Software Engineer", icon: Briefcase },
       { href: "/admin/sponsorship-update", label: "Sponsorship Update", icon: Briefcase },
