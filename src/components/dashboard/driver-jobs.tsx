@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { AccountProfile } from "@/lib/auth/types";
 import { RideChat } from "@/components/pickup/ride-chat";
+import { DriverTripNav } from "@/components/pickup/driver-trip-nav";
+import { asTripStop, type TripStop } from "@/lib/pickup/navigation";
 
 export function isRidePartner(account: AccountProfile) {
   const role = account.partnerRole.toLowerCase();
@@ -20,6 +22,8 @@ type Job = {
   email?: string;
   status: string;
   mine: boolean;
+  pickup?: TripStop | null;
+  dropoff?: TripStop | null;
 };
 
 type Fix = { latitude: number; longitude: number; speed: number | null; accuracy: number | null };
@@ -230,6 +234,11 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
               ) : null}
               {job.kind === "pickup" && job.status === "en_route" ? (
                 <button type="button" disabled={pending === job.id} onClick={() => setCompleteJob(job.id)} className="mt-4 min-h-12 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60">Complete Trip</button>
+              ) : null}
+              {job.kind === "pickup" && job.status === "en_route" ? (
+                <div className="mt-4">
+                  <DriverTripNav jobId={job.id} pickup={asTripStop(job.pickup, "Airport pickup")} dropoff={asTripStop(job.dropoff, "Drop-off")} />
+                </div>
               ) : null}
               {job.kind !== "pickup" && job.kind !== "removals" && job.status !== "completed" ? (
                 <button type="button" disabled={pending === job.id} onClick={() => void completeTrip(job.id)} className="mt-4 min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Saving…" : "Mark as delivered"}</button>
