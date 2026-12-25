@@ -1,5 +1,6 @@
 import { loadAnyStay, saveStay, tellSupport } from "@/lib/accommodation/workflow-store";
 import { formatPounds, markPaid as markStayPaid, optionTotal, selectedOption } from "@/lib/accommodation/workflow";
+import { markCleaningPaid } from "@/lib/cleaning/store";
 import { markCvPaid, markCvPaymentFailed } from "@/lib/cv/payments";
 import { markPaid as markPickupPaid } from "@/lib/pickup/payments";
 import { markRemovalsPaid } from "@/lib/removals/workflow";
@@ -44,6 +45,10 @@ export async function fulfillPaidService(payment: PlatformPayment, transactionId
   }
   if (payment.service === "removals") {
     const paid = await markRemovalsPaid(payment.requestId);
+    return paid.ok ? { ok: true as const } : { ok: false as const, message: paid.message };
+  }
+  if (payment.service === "cleaning") {
+    const paid = await markCleaningPaid(payment.requestId, payment.providerSessionId || transactionId);
     return paid.ok ? { ok: true as const } : { ok: false as const, message: paid.message };
   }
   if (payment.service === "sponsorship" || payment.service === "remote_software") {
