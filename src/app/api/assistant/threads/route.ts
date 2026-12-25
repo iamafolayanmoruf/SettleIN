@@ -8,7 +8,7 @@ const messageSchema = z.object({
   role: z.enum(["user", "assistant"]),
   content: z.string().max(8000),
   sources: z.array(z.object({ label: z.string().max(120), href: z.string().max(300) })).max(6).optional(),
-  followUps: z.array(z.string().max(160)).max(4).optional(),
+  followUps: z.array(z.string().max(160)).max(5).optional(),
   feedback: z.enum(["up", "down"]).optional(),
   createdAt: z.string().max(40),
 });

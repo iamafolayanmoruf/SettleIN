@@ -34,8 +34,6 @@ const memberNav: { href: string; label: string; icon: string }[] = [
   { href: "/dashboard/bookings", label: "My Requests", icon: "/dashboard/icons/aea24a6928eef684.svg" },
   { href: "/knowledge", label: "Knowledge Centre", icon: "/dashboard/icons/5fc0ebfd62db854d.svg" },
   { href: "/dashboard/assistant", label: "SettlingAI", icon: "/dashboard/icons/02860081195e5cff.svg" },
-  { href: "/dashboard/career", label: "Saved Items", icon: "/dashboard/icons/462af97bc26a839e.svg" },
-  { href: "/dashboard/profile", label: "My Documents", icon: "/dashboard/icons/5fc0ebfd62db854d.svg" },
   { href: "/dashboard/notifications", label: "Notifications", icon: "/dashboard/icons/e1a93200c41ff10d.svg" },
   { href: "/help", label: "Help Centre", icon: "/dashboard/icons/afb9dc7dfd2d76d9.svg" },
   { href: "/dashboard/settings", label: "Settings", icon: "/dashboard/icons/da6f8357d75fc1ec.svg" },

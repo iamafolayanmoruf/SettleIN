@@ -542,7 +542,7 @@ function relatedFor(kind: DetailKind, request: ServiceRequest, stay: Accommodati
       href: websiteHref(item.website),
     }));
   }
-  if (kind === "cv") return [{ title: "Current CV", body: "Upload a CV from My Documents when you have one ready.", href: "/dashboard/profile" }];
+  if (kind === "cv") return [{ title: "Current CV", body: "Upload a CV from your profile when you have one ready.", href: "/dashboard/profile" }];
   if (kind === "driving") {
     const instructors = parseDrivingInstructors(request.details.instructors);
     if (instructors.length === 0) return [{ title: "Instructors", body: "Instructor details appear here after the team assigns them." }];

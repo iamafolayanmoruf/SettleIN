@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HelpAsk } from "@/components/marketing/help-ask";
 import { HelpExplorer } from "@/components/marketing/help-explorer";
 import { PageHeader } from "@/components/marketing/page-header";
 import { pageMetadata } from "@/lib/seo";
@@ -18,6 +19,7 @@ export default function HelpPage() {
         lead="Search by the task in front of you. These answers are general. Your visa and GOV.UK decide the parts that are personal."
       />
       <div className="mx-auto max-w-6xl px-5 py-12 md:px-8">
+        <HelpAsk />
         <HelpExplorer />
       </div>
     </>
