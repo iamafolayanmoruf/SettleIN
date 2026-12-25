@@ -17,6 +17,7 @@ export const paymentServices = [
   { id: "document_translation", label: "Document Translation & Document Explanation", href: "/document-translation/requests" },
   { id: "cleaning", label: "Cleaning Services", href: "/cleaning/bookings" },
   { id: "airport_pickup", label: "Airport Pickup", href: "/dashboard/bookings" },
+  { id: "airport_pickup_tip", label: "Airport Pickup Driver Tip", href: "/dashboard/bookings" },
   { id: "accommodation", label: "Accommodation Services", href: "/dashboard/bookings" },
   { id: "sponsorship", label: "Sponsorship Update", href: "/sponsorship-update" },
   { id: "remote_software", label: "Remote IT Support & Device Assistance", href: "/remote-it-support/requests" },

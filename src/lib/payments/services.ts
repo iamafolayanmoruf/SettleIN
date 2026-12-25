@@ -4,6 +4,7 @@ import { markCleaningPaid } from "@/lib/cleaning/store";
 import { markCvPaid, markCvPaymentFailed } from "@/lib/cv/payments";
 import { markDocumentPaid } from "@/lib/documents/store";
 import { markPaid as markPickupPaid } from "@/lib/pickup/payments";
+import { markPickupTipPaid } from "@/lib/pickup/tracking";
 import { markItSupportPaid, markItSupportQuotePaid } from "@/lib/it-support/store";
 import { markRemovalsPaid } from "@/lib/removals/workflow";
 import { markSponsorshipPaid } from "@/lib/sponsorship/store";
@@ -32,6 +33,10 @@ export async function fulfillPaidService(payment: PlatformPayment, transactionId
   if (payment.service === "airport_pickup") {
     const booking = await markPickupPaid(payment.requestId, payment.providerSessionId || transactionId, payment.provider);
     return booking ? { ok: true as const } : { ok: false as const, message: "The pickup booking could not be confirmed." };
+  }
+  if (payment.service === "airport_pickup_tip") {
+    const tipped = await markPickupTipPaid(payment.requestId);
+    return tipped.ok ? { ok: true as const } : { ok: false as const, message: tipped.message };
   }
   if (payment.service === "accommodation") {
     const stay = await loadAnyStay(payment.requestId);

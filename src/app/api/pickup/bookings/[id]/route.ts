@@ -1,3 +1,4 @@
+import { reconcileSession } from "@/lib/payments/engine";
 import { withDriverPhotos } from "@/lib/pickup/photos";
 import { loadPayable } from "@/lib/pickup/payments";
 import { getBooking, saveBooking } from "@/lib/pickup/store";
@@ -16,7 +17,15 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const body = (await request.json().catch(() => null)) as { email?: string; action?: string } | null;
+  const body = (await request.json().catch(() => null)) as { email?: string; action?: string; sessionId?: string } | null;
+  if (body?.action === "tip-reconcile") {
+    const supabase = await createSupabaseServer();
+    const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+    if (!user) return Response.json({ message: "Sign in to confirm this tip." }, { status: 401 });
+    if (!body.sessionId) return Response.json({ message: "Missing payment session." }, { status: 400 });
+    const result = await reconcileSession(body.sessionId, "reconciliation");
+    return Response.json(result, { status: result.ok ? 200 : 402 });
+  }
   const booking = await getBooking(id);
   if (!booking || booking.passenger.email.toLowerCase() !== (body?.email || "").trim().toLowerCase()) {
     return Response.json({ message: "That booking could not be found." }, { status: 404 });

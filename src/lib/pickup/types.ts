@@ -137,4 +137,8 @@ export type PickupBooking = {
   rideStartedAt?: string;
   driverCompletedAt?: string;
   memberConfirmedAt?: string;
+  tripCompletedAt?: string;
+  trackingActive?: boolean;
+  lastLocationAt?: string;
+  closedByAdmin?: boolean;
 };

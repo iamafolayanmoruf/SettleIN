@@ -10,6 +10,7 @@ import type { PickupBooking } from "@/lib/pickup/types";
 import { DriverCard } from "./driver-card";
 import { MapPreview } from "./map-preview";
 import { RideChat } from "./ride-chat";
+import { TripReview } from "./trip-review";
 
 export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; sessionId?: string }) {
   const reduce = useReducedMotion();
@@ -137,7 +138,8 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
           </button>
         </section>
       ) : null}
-      {booking.status === "completed" ? <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm font-semibold">This ride is complete. The driver marked it completed and you confirmed it.</p> : null}
+      {booking.status === "completed" ? <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm font-semibold">Your airport pickup is complete.</p> : null}
+      {booking.status === "completed" ? <TripReview bookingId={booking.id} /> : null}
       {booking.driver ? <RideChat jobId={booking.id} /> : null}
       <div className="flex flex-wrap gap-3">
         <Link href="/dashboard/bookings" className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">View booking</Link>
