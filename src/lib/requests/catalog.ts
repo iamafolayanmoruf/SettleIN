@@ -1,6 +1,6 @@
 import type { ServiceKind } from "./shared";
 
-export const requestCategories = ["accommodation", "pickup", "job", "driving", "assistance", "removals", "translation", "citizenship", "cleaning", "remote_software"] as const;
+export const requestCategories = ["accommodation", "pickup", "job", "driving", "assistance", "removals", "translation", "citizenship", "cleaning", "remote_software", "career_transition"] as const;
 
 export type RequestCategory = (typeof requestCategories)[number];
 
@@ -204,6 +204,23 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
     fields: [
       { key: "city", label: "City" },
       { key: "notes", label: "What you need" },
+    ],
+  },
+  career_transition: {
+    kind: "career_transition",
+    label: "Career Transition Support",
+    historyLabel: "Career Transition Support history",
+    desk: "/admin/career-transition",
+    deskTitle: "Career Transition Support Requests",
+    startHref: "/career-transition",
+    tint: "bg-[#e8f8f1]",
+    icon: "/dashboard/icons/career-transition.svg",
+    fields: [
+      { key: "city", label: "City" },
+      { key: "currentRole", label: "Current role" },
+      { key: "targetRole", label: "Role you want" },
+      { key: "help", label: "Help needed" },
+      { key: "notes", label: "Notes" },
     ],
   },
 };

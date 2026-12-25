@@ -26,6 +26,7 @@ const quickActions = [
   { href: "/assistance", title: "Personal Assistant", body: "Get tailored support", icon: "/dashboard/icons/765cdce5b3de1988.svg", tint: "bg-[#fdeef0]" },
   { href: "/cleaning", title: "Cleaning Services", body: "Book a cleaner", icon: "/dashboard/icons/cleaning-services.svg", tint: "bg-[#e8f8f1]" },
   { href: "/remote-software-engineer", title: "Remote Software Engineer", body: "Premium sponsorship updates", icon: "/dashboard/icons/remote-software.svg", tint: "bg-[#eaf2ff]" },
+  { href: "/career-transition", title: "Career Transition Support", body: "Change role or return to work", icon: "/dashboard/icons/career-transition.svg", tint: "bg-[#e8f8f1]" },
 ];
 
 const guides = [
