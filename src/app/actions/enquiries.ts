@@ -44,10 +44,10 @@ export async function submitContact(input: unknown): Promise<FormResult> {
 export async function submitPartner(input: unknown): Promise<FormResult> {
   const parsed = partnerSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Add your details, city and confirmation, then try again." };
-  if (honeypot(parsed.data.companyWebsite)) return { ok: true, message: "Thanks. Your partner request is noted." };
+  if (honeypot(parsed.data.companyWebsite)) return { ok: true, message: "Thanks. Your business request is noted." };
   return {
     ok: true,
-    message: "Thanks. Your partner request is validated. We review profiles before anyone goes live. Email partners@settlingin.uk if you need a person sooner.",
+    message: "Thanks. Your business request is validated. We review profiles before anyone goes live. Email hello@settlingin.uk if you need a person sooner.",
   };
 }
 

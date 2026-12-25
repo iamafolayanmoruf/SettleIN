@@ -25,7 +25,7 @@ const features = [
 
 const stages = [
   {
-    title: "Independent partner",
+    title: "Independent business",
     body: "Drivers, tutors, assistants, cleaners and movers. A short review, then bookings.",
     tone: "bg-primary text-primary-foreground",
   },
@@ -82,15 +82,15 @@ export function PartnersPage() {
   return (
     <>
       <section className="px-5 pt-16 pb-10 text-center md:pt-24">
-        <p className="text-sm font-semibold text-muted">SettlingIN for partners</p>
+        <p className="text-sm font-semibold text-muted">SettlingIN for business</p>
         <h1 className="mx-auto mt-6 max-w-5xl text-4xl font-extrabold uppercase leading-[0.95] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
           The network for people who help newcomers settle
         </h1>
         <p className="mx-auto mt-6 max-w-md text-base leading-7 text-muted">
           Take airport pickups, viewings, lessons and first-week errands from people who already know what they need.
         </p>
-        <Link href="/partner/join" className="mt-8 inline-flex rounded-2xl bg-primary px-8 py-4 text-base font-semibold text-primary-foreground">
-          Become a partner
+        <Link href="/business/join" className="mt-8 inline-flex rounded-2xl bg-primary px-8 py-4 text-base font-semibold text-primary-foreground">
+          Business
         </Link>
         <div className="float-slow mx-auto mt-12 max-w-6xl overflow-hidden rounded-[1.75rem] bg-lavender px-6 py-16 md:py-24" aria-hidden="true">
           <PartnerScene />
@@ -99,7 +99,7 @@ export function PartnersPage() {
 
       <section className="px-5 py-16 text-center" aria-label="Trust">
         <p className="text-sm text-muted">Trusted across the United Kingdom</p>
-        <p className="mt-3 text-4xl font-extrabold tracking-[-0.04em] sm:text-5xl">500+ verified partners</p>
+        <p className="mt-3 text-4xl font-extrabold tracking-[-0.04em] sm:text-5xl">500+ verified businesses</p>
         <p className="mt-3 text-sm text-muted">Reviewed before they appear. Bookings stay in the product.</p>
         <ul className="mx-auto mt-8 flex max-w-5xl flex-wrap justify-center gap-x-8 gap-y-3 text-sm font-semibold text-muted">
           {partnerRoles.map((role) => (
@@ -122,7 +122,7 @@ export function PartnersPage() {
 
       <section className="px-5 py-20 md:px-8">
         <h2 className="mx-auto max-w-3xl text-center text-4xl font-extrabold uppercase leading-[0.95] tracking-[-0.04em] md:text-5xl">
-          A place for every kind of partner
+          A place for every kind of business
         </h2>
         <ul className="mx-auto mt-10 grid max-w-6xl gap-4 md:grid-cols-2">
           {stages.map((stage) => (
@@ -132,7 +132,7 @@ export function PartnersPage() {
               </div>
               <h3 className="mt-5 text-2xl font-bold tracking-tight">{stage.title}</h3>
               <p className="mt-2 max-w-md text-sm leading-6 text-muted">{stage.body}</p>
-              <Link href="/partner/join" className="mt-3 inline-flex text-sm font-semibold">
+              <Link href="/business/join" className="mt-3 inline-flex text-sm font-semibold">
                 Get started
               </Link>
             </li>
@@ -143,7 +143,7 @@ export function PartnersPage() {
       <section className="px-5 md:px-8">
         <div className="mx-auto max-w-6xl rounded-[1.25rem] bg-lavender px-6 py-14 md:px-12 md:py-16">
           <h2 className="max-w-xl text-4xl font-extrabold uppercase leading-[0.95] tracking-[-0.04em] md:text-5xl">
-            Get your partnership moving
+            Get your business moving
           </h2>
           <ol className="mt-12 grid gap-8 md:grid-cols-3">
             {steps.map((step, index) => (
@@ -191,8 +191,8 @@ export function PartnersPage() {
 
       <section className="px-5 pb-8 md:px-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4">
-          <h2 className="text-3xl font-extrabold uppercase tracking-[-0.04em] md:text-4xl">Your partner desk</h2>
-          <Link href="/partner/join" className="text-sm font-semibold">
+          <h2 className="text-3xl font-extrabold uppercase tracking-[-0.04em] md:text-4xl">Your business desk</h2>
+          <Link href="/business/join" className="text-sm font-semibold">
             Apply to join
           </Link>
         </div>
@@ -238,8 +238,8 @@ export function PartnersPage() {
           <p className="mx-auto mt-4 max-w-md text-base leading-7 text-muted">
             The application sits on its own page. Tell us the work you do and the city you cover.
           </p>
-          <Link href="/partner/join" className="mt-8 inline-flex rounded-2xl bg-primary px-8 py-4 text-base font-semibold text-primary-foreground">
-            Become a partner
+          <Link href="/business/join" className="mt-8 inline-flex rounded-2xl bg-primary px-8 py-4 text-base font-semibold text-primary-foreground">
+            Business
           </Link>
         </div>
       </section>

@@ -3,7 +3,7 @@ export const nav = [
   { href: "/accommodation", label: "Homes" },
   { href: "/recruitment", label: "Work" },
   { href: "/#how", label: "How It Works" },
-  { href: "/partner", label: "Partners" },
+  { href: "/business", label: "Business" },
   { href: "/resources", label: "Resources" },
   { href: "/about", label: "About" },
   { href: "/blog", label: "Blog" },

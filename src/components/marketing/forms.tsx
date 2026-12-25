@@ -84,8 +84,8 @@ export function ContactForm() {
   const form = useForm({
     defaultValues: { name: "", email: "", topic: "Newcomer", message: "", companyWebsite: "" },
   });
-  const topics = ["Newcomer", "Partner", "Press", "Support", "Other"].filter((topic) => {
-    if (accountType === "individual" && topic === "Partner") return false;
+  const topics = ["Newcomer", "Business", "Press", "Support", "Other"].filter((topic) => {
+    if (accountType === "individual" && topic === "Business") return false;
     if (accountType === "partner" && topic === "Newcomer") return false;
     return true;
   });
@@ -145,7 +145,7 @@ export function PartnerForm() {
     defaultValues: {
       name: "",
       email: "",
-      topic: "Partnership",
+      topic: "Business",
       message: "I would like to offer services on SettlingIN.",
       role: "Drivers",
       city: "",
@@ -165,7 +165,7 @@ export function PartnerForm() {
         setPending(false);
       })}
     >
-      <h2 className="text-2xl font-semibold tracking-tight">Partner registration</h2>
+      <h2 className="text-2xl font-semibold tracking-tight">Business registration</h2>
       <label className="grid gap-2 text-sm font-medium">
         Full name
         <input className={field} required {...form.register("name")} />
