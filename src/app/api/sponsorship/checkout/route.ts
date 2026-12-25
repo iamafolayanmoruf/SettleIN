@@ -16,20 +16,22 @@ export async function POST(request: Request) {
   if (!paymentsReady()) return Response.json({ mode: "manual" as const, message: "Pay the amount shown. SettlingIN will confirm the payment and then give you a code." });
   const stripe = stripeClient();
   if (!stripe) return Response.json({ message: "Payment is not available right now." }, { status: 500 });
+  const body = (await request.json().catch(() => null)) as { returnPath?: string } | null;
+  const returnPath = body?.returnPath === "/sponsorship-update" ? "/sponsorship-update" : "/remote-software-engineer";
   const origin = new URL(request.url).origin;
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     customer_email: user.email,
     client_reference_id: payment.id,
     metadata: { sponsorshipPaymentId: payment.id },
-    success_url: `${origin}/remote-software-engineer?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/remote-software-engineer`,
+    success_url: `${origin}${returnPath}?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}${returnPath}`,
     line_items: [{
       quantity: 1,
       price_data: {
         currency: "gbp",
         unit_amount: payment.amountPence,
-        product_data: { name: "Remote Software Engineer", description: "Premium job sponsorship update" },
+        product_data: { name: returnPath === "/sponsorship-update" ? "Sponsorship Update" : "Remote Software Engineer", description: "Premium job sponsorship update" },
       },
     }],
   });

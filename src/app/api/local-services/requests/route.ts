@@ -40,6 +40,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { service?: unknown; fields?: unknown } | null;
   const service = localServiceBySlug(typeof body?.service === "string" ? body.service : "");
   if (!service) return Response.json({ message: "Choose a service." }, { status: 400 });
+  if (service.slug === "citizenship") return Response.json({ message: "This service is no longer offered." }, { status: 410 });
   const input = body?.fields && typeof body.fields === "object" && !Array.isArray(body.fields) ? body.fields as Record<string, unknown> : {};
   const fields: Record<string, string> = {};
   for (const field of service.fields) {
