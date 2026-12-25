@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const supabase = await createSupabaseServer();
   if (!supabase) return Response.json({ message: "The admin session has expired." }, { status: 401 });
   await supabase.auth.getUser();
-  const body = (await request.json().catch(() => null)) as { id?: string; reply?: string; action?: string; summary?: string; assignee?: string; status?: string; matches?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { id?: string; reply?: string; action?: string; summary?: string; assignee?: string; status?: string; matches?: unknown; instructors?: unknown } | null;
   if (body?.action === "pay_friday") {
     const paid = await supabase.rpc("pay_friday_driver_earnings");
     if (paid.error) return Response.json({ message: paid.error.message }, { status: 400 });
@@ -66,6 +66,45 @@ export async function POST(request: Request) {
     const email = String(current.data.email || "");
     if (email) await sendPartnerMail(email, "Details sent", `Open My Requests, then Job Support, to see every place sent for you: ${names}.`);
     return Response.json({ ok: true, message: "Details sent." });
+  }
+  if (body?.action === "driving_instructors") {
+    const { cleanDrivingInstructors } = await import("@/lib/requests/driving-instructors");
+    const instructors = cleanDrivingInstructors(body.instructors);
+    if (instructors.length === 0) return Response.json({ message: "Add at least one instructor." }, { status: 400 });
+    if (instructors.some((item) => item.phone.trim().length < 5 || item.location.trim().length < 2 || item.pricePerHour.trim().length < 1)) {
+      return Response.json({ message: "Add the location, hourly price, and contact number for each instructor." }, { status: 400 });
+    }
+    const current = await supabase.from("service_requests").select("id, kind, user_id, email, details, status").eq("id", id).maybeSingle();
+    if (current.error || !current.data || current.data.kind !== "driving") return Response.json({ message: "That driving lesson request could not be found." }, { status: 404 });
+    const details = current.data.details && typeof current.data.details === "object" && !Array.isArray(current.data.details) ? current.data.details as Record<string, unknown> : {};
+    const updated = await supabase.from("service_requests").update({
+      details: { ...details, instructors: JSON.stringify(instructors) },
+      status: current.data.status === "completed" || current.data.status === "closed" ? current.data.status : "instructor_assigned",
+      replied_at: new Date().toISOString(),
+    }).eq("id", id).select("id").maybeSingle();
+    if (updated.error || !updated.data) return Response.json({ message: updated.error?.message || "Those instructors could not be sent." }, { status: 400 });
+    const names = instructors.map((item) => item.name).join(", ");
+    const notice = `Open My Requests to compare the instructors sent for you: ${names}.`;
+    if (current.data.user_id) {
+      await supabase.from("account_notices").insert({
+        account_id: current.data.user_id,
+        channel: "in_app",
+        subject: "Driving instructors assigned",
+        body: notice,
+      });
+    }
+    const email = String(current.data.email || "");
+    if (email) await sendPartnerMail(email, "Driving instructors assigned", notice);
+    return Response.json({ ok: true, message: "Instructors sent. The member has been notified." });
+  }
+  if (body?.action === "driving_status") {
+    const next = body.status ?? "";
+    if (!["submitted", "instructor_assigned", "in_progress"].includes(next)) return Response.json({ message: "Choose a valid status." }, { status: 400 });
+    const current = await supabase.from("service_requests").select("id, kind").eq("id", id).maybeSingle();
+    if (current.error || !current.data || current.data.kind !== "driving") return Response.json({ message: "That driving lesson request could not be found." }, { status: 404 });
+    const updated = await supabase.from("service_requests").update({ status: next }).eq("id", id).not("status", "in", "(closed,completed,cancelled)");
+    if (updated.error) return Response.json({ message: updated.error.message }, { status: 400 });
+    return Response.json({ ok: true, message: "Status updated." });
   }
   if (body?.action === "confirm_funds") {
     const confirmed = await supabase.rpc("confirm_driver_earning", { booking_id: id });

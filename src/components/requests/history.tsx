@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { categoryCatalog, fieldValue, requestCategories, type RequestCategory } from "@/lib/requests/catalog";
+import { drivingStatusLabel } from "@/lib/requests/driving-instructors";
 import { parseJobMatches } from "@/lib/requests/job-matches";
 import { requestIsOpen, type ServiceRequest } from "@/lib/requests/shared";
 
@@ -47,13 +48,15 @@ function headlineFor(request: ServiceRequest) {
   if (request.kind === "accommodation") return request.details.destination || request.summary || "Accommodation";
   if (request.kind === "pickup") return [request.details.airport, request.details.dropOff].filter((value) => value?.trim()).join(" to ") || request.summary || "Airport pickup";
   if (request.kind === "job") return request.details.city || request.details.position || request.summary || "Job request";
-  if (request.kind === "driving") return request.details.city || request.summary || "Driver lessons";
+  if (request.kind === "driving") return [request.details.city, request.details.postcode].filter(Boolean).join(", ") || request.summary || "Driving Lesson Assistant";
   if (request.kind === "assistance") return request.details.service || request.details.task || request.summary || "Personal assistant";
   return request.summary || request.title || "Request";
 }
 
 function labelFor(request: ServiceRequest) {
-  return request.kind === "job" ? jobStatus(request) : statusLabel(request.status, jobDetailsReady(request));
+  if (request.kind === "job") return jobStatus(request);
+  if (request.kind === "driving") return drivingStatusLabel(request.status);
+  return statusLabel(request.status, jobDetailsReady(request));
 }
 
 export function RequestHistory() {

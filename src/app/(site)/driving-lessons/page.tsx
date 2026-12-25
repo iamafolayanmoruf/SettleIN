@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { DrivingLessonForm } from "@/components/driving/request-form";
+import { DrivingLessonAssistant } from "@/components/driving/assistant";
 import { PageHeader } from "@/components/marketing/page-header";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Driving lessons",
-  description: "Request UK driving lessons. Tell SettlingIN your city and the kind of lesson you need.",
+  title: "Driving Lesson Assistant",
+  description: "Prepare for the UK theory test, then ask SettlingIN to match you with an affordable local driving instructor.",
   path: "/driving-lessons",
 });
 
@@ -13,11 +13,11 @@ export default function DrivingLessonsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Driving lessons"
-        title="Lessons for UK roads"
-        lead="Tell us the city and the kind of lesson you need. The request opens as a chat with SettlingIN, and you can read it later in My bookings."
+        eyebrow="Driving Lesson Assistant"
+        title="From theory test to practical lessons"
+        lead="Study for the theory test, apply for a provisional licence, then send a practical lesson request. SettlingIN matches you with nearby DVSA-approved instructors."
       />
-      <DrivingLessonForm />
+      <DrivingLessonAssistant />
     </>
   );
 }

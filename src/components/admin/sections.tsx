@@ -9,6 +9,7 @@ import { UserActions } from "./user-actions";
 import { requestIsOpen } from "@/lib/requests/shared";
 import { CategoryDesk } from "./category-desk";
 import { JobDesk } from "./job-desk";
+import { DrivingDesk } from "./driving-desk";
 import { RequestDesk } from "./request-desk";
 import { BookingChats } from "./booking-chats";
 import { VerificationDesk } from "./verification-desk";
@@ -34,7 +35,7 @@ export function AdminSection({
   if (section === "verification") return <VerificationDesk />;
   if (section === "bookings") return <BookingChats />;
   if (section === "jobs") return <JobDesk />;
-  if (section === "driving") return <CategoryDesk kind="driving" initial={snapshot.serviceRequests.filter((item) => item.kind === "driving")} hint={snapshot.serviceRequestMessage} />;
+  if (section === "driving") return <DrivingDesk />;
   if (section === "assistance") return <CategoryDesk kind="assistance" initial={snapshot.serviceRequests.filter((item) => item.kind === "assistance")} hint={snapshot.serviceRequestMessage} />;
   if (section === "support-team") return <RequestDesk kind="support" title="Support team" initial={snapshot.serviceRequests.filter((item) => item.kind === "support" && requestIsOpen(item.status))} hint={snapshot.serviceRequestMessage} />;
   if (section === "guides") return <Guides snapshot={snapshot} />;
