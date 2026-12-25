@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 type Payment = { id: string; amountPence: number; status: string };
 type Update = { id: string; title: string; body: string; createdAt: string };
 
-export function RemoteSoftwareEngineer({ serviceName = "Remote Software Engineer", returnPath = "/remote-software-engineer" }: { serviceName?: string; returnPath?: string }) {
+export function RemoteSoftwareEngineer({ serviceName = "Sponsorship Update", returnPath = "/sponsorship-update" }: { serviceName?: string; returnPath?: string }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [priceLabel, setPriceLabel] = useState("");
   const [payment, setPayment] = useState<Payment | null>(null);

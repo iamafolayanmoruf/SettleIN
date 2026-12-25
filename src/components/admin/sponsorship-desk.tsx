@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CategoryDesk } from "@/components/admin/category-desk";
 
 type Payment = { id: string; email: string; fullName: string; amountPence: number; status: string; createdAt: string };
 type Code = { id: string; code: string; userId: string; paymentId: string; usedAt: string };
@@ -52,7 +51,7 @@ export function SponsorshipDesk() {
   return (
     <div className="grid gap-8">
       <header>
-        <h1 className="text-3xl font-semibold tracking-[-0.04em]">Remote Software Engineer</h1>
+        <h1 className="text-3xl font-semibold tracking-[-0.04em]">Sponsorship Update</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Set the premium price, confirm payment, then give the member a code. Each code works once.</p>
       </header>
       <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); void act({ action: "price", price }); }}>
@@ -90,7 +89,6 @@ export function SponsorshipDesk() {
         <button type="submit" className="h-11 w-fit rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Post update</button>
       </form>
       {updates.length ? <ul className="grid gap-2">{updates.map((item) => <li key={item.id} className="text-sm"><span className="font-semibold">{item.title}</span> · {item.body}</li>)}</ul> : null}
-      <CategoryDesk kind="remote_software" />
     </div>
   );
 }

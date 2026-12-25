@@ -18,7 +18,7 @@ const titles: Record<ServiceKind, string> = {
   translation: "Document Translation",
   citizenship: "UK Citizenship & Life in the UK Test Preparation",
   cleaning: "Cleaning Services",
-  remote_software: "Remote Software Engineer",
+  remote_software: "Remote IT Support & Device Assistance",
   career_transition: "Career Transition Support",
   skills: "Skills Development & Learn a New Skill",
 };

@@ -198,11 +198,11 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
   },
   remote_software: {
     kind: "remote_software",
-    label: "Remote Software Engineer",
-    historyLabel: "Remote Software Engineer history",
-    desk: "/admin/remote-software",
-    deskTitle: "Remote Software Engineer Requests",
-    startHref: "/remote-software-engineer",
+    label: "Remote IT Support & Device Assistance",
+    historyLabel: "Remote IT Support history",
+    desk: "/admin/remote-it-support",
+    deskTitle: "Remote IT Support Requests",
+    startHref: "/remote-it-support",
     tint: "bg-[#eaf2ff]",
     icon: "/dashboard/icons/remote-software.svg",
     fields: [
