@@ -69,6 +69,7 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
     items: [
       { href: "/admin/accommodation", label: "Accommodation Requests", icon: House },
       { href: "/admin/pickups", label: "Airport Pickup Requests", icon: Plane },
+      { href: "/admin/live-trips", label: "Live Trips", icon: Plane },
       { href: "/admin/jobs", label: "Job Requests", icon: Briefcase },
       { href: "/admin/driving", label: "Driving Lesson Requests", icon: Car },
       { href: "/admin/assistance", label: "Personal Assistant Requests", icon: HandHelping },
@@ -161,7 +162,7 @@ export function AdminShell({ name, children, permissions, role = "Admin" }: { na
   const nav = (
     <nav aria-label="Admin" className="grid gap-5">
       {groups.map((group) => {
-        const items = group.items.filter((item) => canPath(item.href, permissions));
+        const items = group.items.filter((item) => canPath(item.href, permissions) && (item.href !== "/admin/live-trips" || role === "Super Admin"));
         if (items.length === 0) return null;
         return (
         <div key={group.title}>

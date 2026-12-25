@@ -23,11 +23,33 @@ export async function POST(request: Request) {
   const id = body?.id?.trim() ?? "";
   if (!id) return Response.json({ message: "Choose a request." }, { status: 400 });
   if (body?.action === "start") {
+    const location = body as { latitude?: number; longitude?: number; speed?: number | null; accuracy?: number | null };
+    if (!Number.isFinite(Number(location.latitude)) || !Number.isFinite(Number(location.longitude))) {
+      return Response.json({ message: "Live location is required while completing airport pickup bookings. Please enable location services to begin your trip." }, { status: 400 });
+    }
     const started = await supabase.rpc("driver_start_trip", { job_id: id });
     if (started.error) return Response.json({ message: started.error.message }, { status: 400 });
+    const recorded = await supabase.rpc("record_trip_location", {
+      job_id: id,
+      lat: Number(location.latitude),
+      lng: Number(location.longitude),
+      spd: location.speed == null ? null : Number(location.speed),
+      acc: location.accuracy == null ? null : Number(location.accuracy),
+    });
+    if (recorded.error) return Response.json({ message: recorded.error.message }, { status: 400 });
     return Response.json({ booking: started.data });
   }
   if (body?.action === "deliver") {
+    const location = body as { latitude?: number; longitude?: number; speed?: number | null; accuracy?: number | null };
+    if (Number.isFinite(Number(location.latitude)) && Number.isFinite(Number(location.longitude))) {
+      await supabase.rpc("record_trip_location", {
+        job_id: id,
+        lat: Number(location.latitude),
+        lng: Number(location.longitude),
+        spd: location.speed == null ? null : Number(location.speed),
+        acc: location.accuracy == null ? null : Number(location.accuracy),
+      });
+    }
     const delivered = await supabase.rpc("driver_complete_trip", { job_id: id });
     if (delivered.error) return Response.json({ message: delivered.error.message }, { status: 400 });
     return Response.json({ earning: delivered.data });
