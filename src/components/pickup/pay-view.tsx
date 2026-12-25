@@ -10,14 +10,6 @@ import { formatPence } from "@/lib/pickup/money";
 import type { PickupBooking } from "@/lib/pickup/types";
 import { Button } from "@/components/ui/button";
 
-const methods = ["Card", "Apple Pay", "Google Pay"] as const;
-
-function formatExpiry(value: string) {
-  const digits = value.replace(/\D/g, "").slice(0, 4);
-  if (digits.length < 3) return digits;
-  return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-}
-
 function draftInput(draft: PickupDraft | null) {
   if (!draft) return null;
   return {
@@ -47,12 +39,7 @@ export function PayView({ bookingId }: { bookingId?: string }) {
   const reduce = useReducedMotion();
   const [draft, setDraft] = useState<PickupDraft | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [pending, setPending] = useState<string | null>(null);
-  const [method, setMethod] = useState<(typeof methods)[number]>("Card");
-  const [cardName, setCardName] = useState("");
-  const [cardNumber, setCardNumber] = useState("");
-  const [expiry, setExpiry] = useState("");
-  const [cvc, setCvc] = useState("");
+  const [pending, setPending] = useState(false);
 
   useEffect(() => {
     if (bookingId) return;
@@ -76,18 +63,12 @@ export function PayView({ bookingId }: { bookingId?: string }) {
   });
 
   async function pay() {
-    if (method === "Card") {
-      if (cardName.trim().length < 2) return setMessage("Enter the name on the card.");
-      if (cardNumber.replace(/\D/g, "").length < 16) return setMessage("Enter a 16-digit card number. Any number works for this demo.");
-      if (!/^\d{2}\/\d{2}$/.test(expiry)) return setMessage("Enter the expiry as MM/YY.");
-      if (cvc.replace(/\D/g, "").length < 3) return setMessage("Enter the 3-digit security code.");
-    }
-    setPending(method);
+    setPending(true);
     setMessage(null);
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 20000);
     try {
-      const payload = bookingId ? { bookingId, method } : { draft: draftInput(draft), method };
+      const payload = bookingId ? { bookingId } : { draft: draftInput(draft) };
       const checkout = await fetch("/api/pickup/payments/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -95,21 +76,20 @@ export function PayView({ bookingId }: { bookingId?: string }) {
         signal: controller.signal,
       });
       const session = await checkout.json().catch(() => ({ message: "Payment did not respond. Try again." }));
-      if (!checkout.ok) {
-        setMessage(session.message || "Payment could not start.");
+      if (checkout.status === 401) {
+        router.replace(`/login?next=${encodeURIComponent(bookingId ? `/airport-pickup/pay/${bookingId}` : "/airport-pickup/pay")}`);
         return;
       }
-      const paidId = session.booking?.id || session.holdId || bookingId;
-      if (!paidId) {
-        setMessage("Payment finished without a booking reference. Try again.");
+      if (!checkout.ok || !session.url) {
+        setMessage(session.message || "Payment could not start. Your booking is saved as Payment Pending.");
         return;
       }
-      window.location.assign(`/airport-pickup/confirmation/${paidId}?method=${encodeURIComponent(method)}`);
+      window.location.assign(session.url);
     } catch {
       setMessage("Payment took too long and did not go through. Check the connection and try again.");
     } finally {
       window.clearTimeout(timer);
-      setPending(null);
+      setPending(false);
     }
   }
 
@@ -142,37 +122,11 @@ export function PayView({ bookingId }: { bookingId?: string }) {
       <section className="rounded-[1.5rem] border border-border bg-surface p-6">
         <p className="text-sm text-muted">Total amount payable</p>
         <p className="mt-1 text-3xl font-semibold">{formatPence(total)}</p>
-        <p className="mt-4 text-sm font-semibold">Payment method</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Payment method">
-          {methods.map((item) => (
-            <button key={item} type="button" role="radio" aria-checked={method === item} disabled={pending !== null} onClick={() => setMethod(item)} className={`min-h-16 rounded-2xl border px-4 text-sm font-semibold ${method === item ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>
-              {item}
-            </button>
-          ))}
-        </div>
-        {method === "Card" ? (
-          <div className="mt-4 grid gap-3">
-            <label className="text-sm font-semibold">Name on card
-              <input value={cardName} onChange={(event) => setCardName(event.target.value)} autoComplete="cc-name" className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 font-normal" />
-            </label>
-            <label className="text-sm font-semibold">Card number
-              <input value={cardNumber} inputMode="numeric" autoComplete="cc-number" placeholder="4242 4242 4242 4242" onChange={(event) => setCardNumber(event.target.value.replace(/[^\d ]/g, "").slice(0, 19))} className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 font-normal tracking-wider" />
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="text-sm font-semibold">Expiry
-                <input value={expiry} inputMode="numeric" autoComplete="cc-exp" placeholder="MM/YY" onChange={(event) => setExpiry(formatExpiry(event.target.value))} className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 font-normal" />
-              </label>
-              <label className="text-sm font-semibold">CVC
-                <input value={cvc} inputMode="numeric" autoComplete="cc-csc" placeholder="123" onChange={(event) => setCvc(event.target.value.replace(/\D/g, "").slice(0, 3))} className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 font-normal" />
-              </label>
-            </div>
-          </div>
-        ) : null}
-        <Button type="button" className="mt-5 w-full" disabled={pending !== null} onClick={() => void pay()}>
-          {pending ? "Working…" : `Pay ${formatPence(total)} with ${method}`}
+        <p className="mt-4 text-sm leading-6 text-muted">You will be redirected to the payment provider. The booking stays Payment Pending until the payment is verified.</p>
+        <Button type="button" className="mt-5 w-full" disabled={pending} onClick={() => void pay()}>
+          {pending ? "Working…" : `Pay ${formatPence(total)}`}
         </Button>
         {message ? <p className="mt-3 text-sm text-danger" role="alert">{message}</p> : null}
-        <p className="mt-3 text-xs leading-5 text-muted">Demo payment. No card is charged. Any 16-digit number is accepted.</p>
       </section>
     </motion.div>
   );

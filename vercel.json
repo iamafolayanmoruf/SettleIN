@@ -1,7 +1,7 @@
 {
   "crons": [
     {
-      "path": "/api/cv/reconcile",
+      "path": "/api/payments/reconcile",
       "schedule": "0 3 * * *"
     }
   ]

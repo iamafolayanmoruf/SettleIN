@@ -1,5 +1,7 @@
 import { loadOwnedStay, saveStay, tellSupport } from "@/lib/accommodation/workflow-store";
-import { formatPounds, markPaid, memberDecision, publishedOptions, saveReview, selectedOption, stageLabels, stageMessage, optionTotal, type StayOption } from "@/lib/accommodation/workflow";
+import { formatPounds, memberDecision, publishedOptions, saveReview, selectedOption, stageLabels, stageMessage, optionTotal, type StayOption } from "@/lib/accommodation/workflow";
+import { reconcileSession } from "@/lib/payments/engine";
+import { findPayment } from "@/lib/payments/store";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -75,13 +77,15 @@ export async function POST(request: Request) {
     await saveStay(stay, result.workflow!);
     return Response.json({ ok: true });
   }
-  if (body.action === "demo_pay" || body.action === "confirm_payment") {
-    const last4 = String(body.last4 ?? "").replace(/\D/g, "").slice(0, 4);
-    const result = markPaid(stay.workflow, name, body.action === "demo_pay" ? `demo-${last4 || "card"}` : body.sessionId || "paid", body.action === "demo_pay" ? `Card ending ${last4 || "0000"}` : "Card");
-    if ("error" in result && result.error) return Response.json({ message: result.error }, { status: 400 });
-    await saveStay(stay, result.workflow!, { subject: "Payment received", body: "The support team will confirm your payment. You will get a receipt by email once it is confirmed." });
-    await tellSupport("Payment received — confirm to complete", `${stay.fullName} paid for accommodation in ${stay.city}. Confirm the payment to complete the request.`, stay.id);
-    return Response.json({ ok: true });
+  if (body.action === "demo_pay") {
+    return Response.json({ message: "Pay through the secure payment page. The request stays Payment Pending until the payment is verified." }, { status: 400 });
+  }
+  if (body.action === "confirm_payment") {
+    if (body.sessionId) await reconcileSession(body.sessionId, "reconciliation");
+    const payment = await findPayment({ requestId: stay.id, service: "accommodation" });
+    const refreshed = await loadOwnedStay(user.id, stay.id);
+    if (refreshed?.workflow.payment.status === "paid") return Response.json({ ok: true });
+    return Response.json({ ok: true, pending: true, paymentStatus: payment?.status ?? "payment_pending", message: "Payment is waiting for provider confirmation." });
   }
   return Response.json({ message: "That update is not available." }, { status: 400 });
 }

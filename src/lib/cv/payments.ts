@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { notifyAdmins } from "@/lib/admin/notify";
-import { paymentsReady, stripeClient } from "@/lib/pickup/payments";
+import { stripeClient } from "@/lib/pickup/payments";
 import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import { cvPricePence } from "./catalog";
 import { loadCvRequest, notifyMember, writeAudit } from "./store";
@@ -67,35 +67,26 @@ export async function startCvPayment(user: { id: string; email: string }, reques
 export async function createCvCheckout(user: { id: string; email: string }, requestId: string, origin: string) {
   const started = await startCvPayment(user, requestId);
   if (!started.ok) return started;
-  const stripe = stripeClient();
-  if (!stripe || !paymentsReady()) {
-    const supabase = await db();
+  const { startPlatformCheckout } = await import("@/lib/payments/engine");
+  const checkout = await startPlatformCheckout({
+    userId: user.id,
+    email: user.email,
+    service: "uk_cv_assistant",
+    requestId,
+    amountPence: cvPricePence,
+    productName: "UK CV Assistant",
+    successUrl: `${origin}/uk-cv-assistant/pay/${requestId}?session_id={CHECKOUT_SESSION_ID}`,
+    cancelUrl: `${origin}/uk-cv-assistant/pay/${requestId}?cancelled=1`,
+  });
+  const supabase = await db();
+  if (!checkout.ok) {
     await supabase?.from("cv_payments").update({ status: "payment_pending", updated_at: new Date().toISOString() }).eq("id", started.paymentId);
     await supabase?.from("cv_requests").update({ status: "payment_pending", payment_status: "payment_pending", updated_at: new Date().toISOString() }).eq("id", requestId);
-    return { ok: true as const, mode: "unavailable" as const, message: "Card payment is not available right now. Your request is saved as Payment Pending." };
+    return { ok: true as const, mode: "unavailable" as const, message: checkout.message };
   }
-  const session = await stripe.checkout.sessions.create({
-    mode: "payment",
-    customer_email: user.email,
-    client_reference_id: started.paymentId,
-    metadata: { cvPaymentId: started.paymentId, cvRequestId: requestId },
-    payment_intent_data: { metadata: { cvPaymentId: started.paymentId, cvRequestId: requestId } },
-    success_url: `${origin}/uk-cv-assistant/pay/${requestId}?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/uk-cv-assistant/pay/${requestId}?cancelled=1`,
-    line_items: [{
-      quantity: 1,
-      price_data: {
-        currency: "gbp",
-        unit_amount: cvPricePence,
-        product_data: { name: "UK CV Assistant", description: "Professional UK-standard CV" },
-      },
-    }],
-  });
-  if (!session.url) return { ok: false as const, message: "Payment could not start." };
-  const supabase = await db();
-  await supabase?.from("cv_payments").update({ status: "processing", stripe_session_id: session.id, transaction_reference: session.id, updated_at: new Date().toISOString() }).eq("id", started.paymentId);
+  await supabase?.from("cv_payments").update({ status: "processing", stripe_session_id: checkout.sessionId, transaction_reference: checkout.reference, updated_at: new Date().toISOString() }).eq("id", started.paymentId);
   await supabase?.from("cv_requests").update({ payment_status: "processing", updated_at: new Date().toISOString() }).eq("id", requestId);
-  return { ok: true as const, mode: "stripe" as const, url: session.url };
+  return { ok: true as const, mode: "stripe" as const, url: checkout.url };
 }
 
 export async function markCvPaymentFailed(paymentId: string, reason: string, source: string) {
@@ -198,9 +189,13 @@ async function sendReceipt(email: string, reference: string, receipt: string) {
 }
 
 export async function reconcileCvSession(sessionId: string, source: string) {
+  const { reconcileSession } = await import("@/lib/payments/engine");
+  const platform = await reconcileSession(sessionId, source);
+  if (platform.ok) return platform;
   const stripe = stripeClient();
   if (!stripe) return { ok: false as const, message: "Payment has not been confirmed yet." };
-  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  const session = await stripe.checkout.sessions.retrieve(sessionId).catch(() => null);
+  if (!session) return { ok: false as const, message: "Payment has not been confirmed yet." };
   const paymentId = session.metadata?.cvPaymentId || session.client_reference_id || "";
   if (!paymentId) return { ok: false as const, message: "That payment could not be matched." };
   if (session.payment_status !== "paid") {
