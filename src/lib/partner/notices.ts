@@ -1,6 +1,4 @@
-import { getSupabase } from "@/lib/supabase/browser";
-
-const seenKey = "settlingin-seen-notices";
+import { mapNotice } from "@/lib/notifications/map";
 
 export type AccountNotice = {
   id: string;
@@ -15,36 +13,25 @@ export function noticeHref(title: string, body: string) {
   return "";
 }
 
-function seenIds() {
-  if (typeof window === "undefined") return new Set<string>();
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(seenKey) || "[]") as string[];
-    return new Set(Array.isArray(parsed) ? parsed : []);
-  } catch {
-    return new Set<string>();
-  }
-}
-
 export async function loadAccountNotices() {
-  const supabase = getSupabase();
-  if (!supabase) return [] as AccountNotice[];
-  const { data } = await supabase.from("account_notices").select("id, subject, body").order("created_at", { ascending: false }).limit(20);
-  const seen = seenIds();
-  return (data ?? []).map((row) => {
-    const title = String(row.subject || "SettlingIN");
-    const body = String(row.body || "");
-    return {
-      id: String(row.id),
-      title,
-      body,
-      read: seen.has(String(row.id)),
-      href: noticeHref(title, body),
-    };
-  });
+  const response = await fetch("/api/notifications", { cache: "no-store" });
+  if (!response.ok) return [] as AccountNotice[];
+  const body = (await response.json()) as { notifications?: { id: string; title: string; body: string; read: boolean; href: string }[] };
+  return (body.notifications ?? []).map((item) => ({
+    id: item.id,
+    title: item.title,
+    body: item.body,
+    read: item.read,
+    href: item.href,
+  }));
 }
 
 export function markAccountNoticesRead(ids: string[]) {
-  const seen = seenIds();
-  for (const id of ids) seen.add(id);
-  window.localStorage.setItem(seenKey, JSON.stringify([...seen]));
+  void fetch("/api/notifications", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(ids.length === 1 ? { action: "read", id: ids[0] } : { action: "read-all" }),
+  });
 }
+
+export { mapNotice };

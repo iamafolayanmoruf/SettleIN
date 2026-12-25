@@ -158,7 +158,7 @@ export async function POST(request: Request) {
     const subject = body?.notice?.subject?.trim().slice(0, 140) ?? "";
     const message = body?.notice?.body?.trim().slice(0, 2000) ?? "";
     if (!message) return NextResponse.json({ message: "Write the notice first." }, { status: 400 });
-    const { error } = await db.from("account_notices").insert({ account_id: userId, channel: "in_app", subject, body: message });
+    const { error } = await db.from("account_notices").insert({ account_id: userId, channel: "in_app", subject, body: message, category: "System Update", href: "/dashboard/notifications" });
     await audit("send-notice", "", subject || message.slice(0, 80), error ? "blocked" : "ok");
     if (error) return NextResponse.json({ message: "The notice could not be saved." }, { status: 500 });
     return NextResponse.json({ message: "In-app notice saved on this account. Email and SMS are not connected, so nothing was sent outside the platform." });

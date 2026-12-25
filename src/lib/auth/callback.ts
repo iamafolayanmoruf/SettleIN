@@ -5,6 +5,7 @@ import type { EmailOtpType, User } from "@supabase/supabase-js";
 import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { safeReturnPath } from "@/lib/auth/return-path";
 import { sendWelcomeEmail } from "@/lib/auth/welcome-mail";
+import { saveAccountNotice } from "@/lib/notifications/save";
 import { grantAdminSession } from "@/lib/pickup/admin-auth";
 
 const otpTypes: EmailOtpType[] = ["signup", "invite", "magiclink", "recovery", "email_change", "email"];
@@ -111,10 +112,13 @@ export async function finishAuthCallback(request: Request) {
   const ready = accountType === "partner" || profile?.onboarding_complete === true;
   const emailConfirmation = !social && (type === "signup" || type === "email" || type === "email_change" || provider === "email");
   if (emailConfirmation) {
+    await saveAccountNotice(supabase, { accountId: user.id, title: "Email verified", body: "Your email address is confirmed. You can sign in and continue settling in.", category: "Account", href: "/dashboard" });
+    await saveAccountNotice(supabase, { accountId: user.id, title: "Welcome to SettlingIN", body: "Your account is ready. Open the dashboard to start airport pickup, accommodation, job support, and driving lessons.", category: "Account", href: "/dashboard" });
     await supabase.auth.signOut();
     return redirectTo("/login?confirmed=1");
   }
   if (social && intent === "signup" && createdNow && user.email && user.user_metadata?.welcome_sent !== true) {
+    await saveAccountNotice(supabase, { accountId: user.id, title: "Welcome to SettlingIN", body: "Your account is ready. Open the dashboard to start airport pickup, accommodation, job support, and driving lessons.", category: "Account", href: "/dashboard" });
     const sent = await sendWelcomeEmail({ name: firstName, email: user.email });
     if (sent.sent) await supabase.auth.updateUser({ data: { welcome_sent: true } });
   }

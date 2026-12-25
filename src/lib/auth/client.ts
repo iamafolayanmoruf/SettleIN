@@ -278,6 +278,7 @@ export async function updateAccount(patch: Partial<Pick<AccountProfile, "firstNa
   if (patch.nationalInsurance !== undefined) next.national_insurance = patch.nationalInsurance.replace(/\s+/g, "").toUpperCase();
   const { error } = await supabase.from("profiles").update(next).eq("id", user.id);
   if (error) return { ok: false, message: error.message };
+  await supabase.from("account_notices").insert({ account_id: user.id, channel: "in_app", subject: "Profile updated", body: "Your profile details were saved.", category: "Account", href: "/dashboard/profile" });
   await supabase.auth.updateUser({
     data: {
       first_name: next.first_name,
@@ -334,6 +335,7 @@ export async function changePassword(current: string, nextPassword: string): Pro
   if (signed.error) return { ok: false, message: "The current password is not right." };
   const { error } = await supabase.auth.updateUser({ password: nextPassword });
   if (error) return { ok: false, message: error.message };
+  if (data.user) await supabase.from("account_notices").insert({ account_id: data.user.id, channel: "in_app", subject: "Password changed", body: "Your SettlingIN password was changed. If this was not you, reset it and contact support.", category: "Account", href: "/dashboard/settings" });
   return { ok: true };
 }
 

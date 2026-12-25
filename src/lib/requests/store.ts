@@ -1,4 +1,5 @@
 import { notifyAdmins } from "@/lib/admin/notify";
+import { saveAccountNotice } from "@/lib/notifications/save";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { deskFor } from "./catalog";
 import { type RequestHistory, type RequestMessage, type ServiceKind, type ServiceRequest } from "./shared";
@@ -153,5 +154,19 @@ export async function recordServiceRequest(input: { id: string; userId: string; 
   });
   if (error && !/duplicate|unique/i.test(error.message)) return { ok: false as const, message: error.message };
   if (!error) await notifyAdmins({ kind: input.kind, title: `${input.title || title} from ${input.fullName || input.email}`, body: input.summary, href: deskFor(input.kind), requestId: input.id });
+  if (!error) {
+    const received = input.kind === "driving"
+      ? { title: "Practical lesson request received", body: "Your driving lesson request is with the SettlingIN team. Instructor details will appear in My Requests.", category: "Driving Lessons", href: "/dashboard/bookings" }
+      : input.kind === "support"
+        ? { title: "Support ticket received", body: "Your support ticket is with the team. Replies will appear in your support chat and Notification Center.", category: "Help Centre", href: "/dashboard/support" }
+        : input.kind === "job"
+          ? { title: /cv/i.test(input.summary) ? "CV review requested" : "Job request received", body: "Your job support request is with the team. Recommendations and updates will appear here.", category: /cv/i.test(`${input.title} ${input.summary}`) ? "UK CV Assistant" : "Job Support", href: "/dashboard/bookings?category=job" }
+          : input.kind === "accommodation"
+            ? { title: "Accommodation request received", body: "Your accommodation request is with the team. Property options and viewing updates will appear here.", category: "Accommodation", href: "/dashboard/bookings" }
+            : input.kind === "pickup"
+              ? { title: "Booking confirmed", body: "Your airport pickup request is saved. Driver and flight updates will appear here.", category: "Airport Pickup", href: "/dashboard/bookings" }
+              : { title: "Request received", body: "Your request is with the SettlingIN team.", category: "System Update", href: "/dashboard/bookings" };
+    await saveAccountNotice(supabase, { accountId: input.userId, ...received });
+  }
   return { ok: true as const, message: "" };
 }

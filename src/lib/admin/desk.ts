@@ -89,7 +89,7 @@ export async function openReport(input: { kind: string; reporterName: string; re
 
 type Client = NonNullable<ReturnType<typeof createServiceClient>>;
 
-async function sendDueBroadcasts(admin: Client) {
+export async function sendDueBroadcasts(admin: Client) {
   const { data } = await admin.from("broadcasts").select("*").is("sent_at", null).limit(20);
   const now = Date.now();
   for (const row of data ?? []) {
@@ -110,6 +110,7 @@ async function deliverBroadcast(admin: Client, row: { id: string; audience: stri
   const filter = row.filter.trim().toLowerCase();
   const matched = (profiles ?? []).filter((profile) => {
     const email = emails.get(profile.id) ?? "";
+    if (row.audience === "everyone") return true;
     if (row.audience === "users") return profile.account_type !== "partner";
     if (row.audience === "partners") return profile.account_type === "partner";
     if (row.audience === "person") return email === filter;
@@ -121,7 +122,7 @@ async function deliverBroadcast(admin: Client, row: { id: string; audience: stri
     return false;
   });
   if (matched.length === 0) return 0;
-  await admin.from("account_notices").insert(matched.map((profile) => ({ account_id: profile.id, channel: "in_app", subject: row.subject, body: row.body })));
+  await admin.from("account_notices").insert(matched.map((profile) => ({ account_id: profile.id, channel: "in_app", subject: row.subject, body: row.body, category: "System Update", href: "/dashboard/notifications" })));
   return matched.length;
 }
 

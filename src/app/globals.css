@@ -303,9 +303,26 @@ html.dark [data-app-shell] .border-\[\#eef2f7\] {
   }
 }
 
+@keyframes notice-bell {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(14deg); }
+  40% { transform: rotate(-12deg); }
+  60% { transform: rotate(8deg); }
+  80% { transform: rotate(-4deg); }
+}
+
+.notice-bell-ring {
+  animation: notice-bell 0.7s ease-in-out 2;
+  transform-origin: top center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .notice-bell-ring {
+    animation: none;
   }
 
   .float-slow,

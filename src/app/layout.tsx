@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
 import { QueryProvider } from "@/components/query-provider";
 import { AppThemeProvider } from "@/components/marketing/theme";
+import { NotificationProvider } from "@/components/notifications/provider";
 import { defaultDescription, siteName, siteUrl } from "@/lib/seo";
 import "./globals.css";
 
@@ -80,7 +81,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to content
         </a>
         <AppThemeProvider>
-          <QueryProvider>{children}</QueryProvider>
+          <QueryProvider>
+            <NotificationProvider>{children}</NotificationProvider>
+          </QueryProvider>
         </AppThemeProvider>
       </body>
     </html>

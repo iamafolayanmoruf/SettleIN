@@ -3,6 +3,7 @@ import { requirePermission } from "@/lib/admin/permissions";
 import { listAdminServiceRequests } from "@/lib/requests/admin-list";
 import { adminToken } from "@/lib/pickup/admin-auth";
 import type { ServiceKind } from "@/lib/requests/store";
+import { saveAccountNotice } from "@/lib/notifications/save";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -139,8 +140,17 @@ export async function POST(request: Request) {
   if (body?.action === "status") {
     const next = body.status ?? "";
     if (!["submitted", "in_progress", "replied"].includes(next)) return Response.json({ message: "Choose a valid status." }, { status: 400 });
-    const updated = await supabase.from("service_requests").update({ status: next }).eq("id", id).not("status", "in", "(closed,completed,cancelled)");
+    const updated = await supabase.from("service_requests").update({ status: next }).eq("id", id).not("status", "in", "(closed,completed,cancelled)").select("user_id, kind").maybeSingle();
     if (updated.error) return Response.json({ message: updated.error.message }, { status: 400 });
+    if (updated.data?.user_id) {
+      await saveAccountNotice(supabase, {
+        accountId: updated.data.user_id,
+        title: updated.data.kind === "support" ? "Ticket status updated" : "Request status updated",
+        body: `Your ${updated.data.kind === "support" ? "support ticket" : "request"} is now ${next.replace("_", " ")}.`,
+        category: updated.data.kind === "support" ? "Help Centre" : "",
+        href: updated.data.kind === "support" ? "/dashboard/support" : "/dashboard/bookings",
+      });
+    }
     return Response.json({ ok: true, message: "Status updated." });
   }
   if (!reply) return Response.json({ message: "Write a message before sending it." }, { status: 400 });
@@ -148,6 +158,16 @@ export async function POST(request: Request) {
   if (replied.error) return Response.json({ message: replied.error.message }, { status: 400 });
   const email = typeof replied.data === "string" ? replied.data : "";
   if (email) await sendPartnerMail(email, "SettlingIN replied to your request", `${adminName}: ${reply}\n\nOpen My bookings in your account to read the chat.`);
+  const requestRow = await supabase.from("service_requests").select("user_id, kind").eq("id", id).maybeSingle();
+  if (requestRow.data?.user_id) {
+    await saveAccountNotice(supabase, {
+      accountId: requestRow.data.user_id,
+      title: requestRow.data.kind === "support" ? "Support reply received" : "Request reply received",
+      body: reply.slice(0, 400),
+      category: requestRow.data.kind === "support" ? "Help Centre" : "",
+      href: requestRow.data.kind === "support" ? "/dashboard/support" : "/dashboard/bookings",
+    });
+  }
   return Response.json({ ok: true, message: "Reply sent. The user can see it in their account." });
 }
 
