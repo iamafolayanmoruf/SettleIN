@@ -424,6 +424,7 @@ export async function loadOverview(): Promise<AdminOverviewData> {
       { label: "Citizenship", value: kindCount(data?.kinds, "citizenship") },
       { label: "Cleaning", value: kindCount(data?.kinds, "cleaning") },
       { label: "Remote software", value: kindCount(data?.kinds, "remote_software") },
+      { label: "Career transition", value: kindCount(data?.kinds, "career_transition") },
       { label: "Tickets", value: kindCount(data?.kinds, "support") },
     ],
     cities: cityPoints(data?.cities),

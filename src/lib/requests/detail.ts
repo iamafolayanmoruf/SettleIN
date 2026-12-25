@@ -4,7 +4,7 @@ import { drivingStatusLabel, parseDrivingInstructors, type DrivingInstructor } f
 import { parseJobMatches } from "./job-matches";
 import { continueHref, requestIsOpen, type ServiceKind, type ServiceRequest } from "./shared";
 
-export type DetailKind = "accommodation" | "pickup" | "job" | "cv" | "assistance" | "driving" | "support" | "removals" | "translation" | "citizenship" | "cleaning" | "remote_software";
+export type DetailKind = "accommodation" | "pickup" | "job" | "cv" | "assistance" | "driving" | "support" | "removals" | "translation" | "citizenship" | "cleaning" | "remote_software" | "career_transition";
 
 export type DetailStatus =
   | "draft"
@@ -78,6 +78,7 @@ const typeLabels: Record<DetailKind, string> = {
   citizenship: "UK Citizenship & Life in the UK Test Preparation",
   cleaning: "Cleaning Services",
   remote_software: "Remote Software Engineer",
+  career_transition: "Career Transition Support",
 };
 
 const statusLabels: Record<DetailStatus, string> = {
@@ -283,7 +284,7 @@ function resolveKind(request: ServiceRequest): DetailKind {
   if (request.kind === "job" && /\bcv\b/i.test(`${request.title} ${request.summary}`)) return "cv";
   if (request.kind === "assistance") return "assistance";
   if (request.kind === "driving") return "driving";
-  if (request.kind === "removals" || request.kind === "translation" || request.kind === "citizenship" || request.kind === "cleaning" || request.kind === "remote_software") return request.kind;
+  if (request.kind === "removals" || request.kind === "translation" || request.kind === "citizenship" || request.kind === "cleaning" || request.kind === "remote_software" || request.kind === "career_transition") return request.kind;
   if (request.kind === "pickup") return "pickup";
   if (request.kind === "accommodation") return "accommodation";
   if (request.kind === "job") return "job";
@@ -359,7 +360,7 @@ function fieldsFor(kind: DetailKind, request: ServiceRequest, stay: Accommodatio
   if (kind === "cv") return cvFields(request);
   if (kind === "assistance") return assistanceFields(request);
   if (kind === "driving") return drivingFields(request);
-  if (kind === "removals" || kind === "translation" || kind === "citizenship" || kind === "cleaning") return localServiceFields(kind, request);
+  if (kind === "removals" || kind === "translation" || kind === "citizenship" || kind === "cleaning" || kind === "career_transition") return localServiceFields(kind, request);
   if (kind === "remote_software") return [field("City", request.details.city || ""), field("What you need", request.details.notes || request.summary)];
   return [
     field("Subject", request.title),
@@ -481,7 +482,7 @@ function assistanceFields(request: ServiceRequest): DetailField[] {
   ];
 }
 
-function localServiceFields(kind: "removals" | "translation" | "citizenship" | "cleaning", request: ServiceRequest): DetailField[] {
+function localServiceFields(kind: "removals" | "translation" | "citizenship" | "cleaning" | "career_transition", request: ServiceRequest): DetailField[] {
   const labels: Record<typeof kind, { key: string; label: string }[]> = {
     removals: [
       { key: "city", label: "City" },
@@ -509,6 +510,13 @@ function localServiceFields(kind: "removals" | "translation" | "citizenship" | "
       { key: "property", label: "Property" },
       { key: "date", label: "Preferred date" },
       { key: "notes", label: "What needs cleaning" },
+    ],
+    career_transition: [
+      { key: "city", label: "City" },
+      { key: "currentRole", label: "Current role" },
+      { key: "targetRole", label: "Role you want" },
+      { key: "help", label: "Help needed" },
+      { key: "notes", label: "Notes" },
     ],
   };
   return labels[kind].map((item) => field(item.label, item.key === "date" ? presentDate(request.details[item.key] || "") : request.details[item.key] || ""));
@@ -590,7 +598,7 @@ function relatedFor(kind: DetailKind, request: ServiceRequest, stay: Accommodati
     return instructors.map((item) => ({ title: item.name, body: instructorBody(item) }));
   }
   if (kind === "assistance") return [{ title: "Task", body: request.summary || "No extra detail yet." }];
-  if (kind === "removals" || kind === "translation" || kind === "citizenship" || kind === "cleaning" || kind === "remote_software") return [{ title: "Request", body: request.summary || "No extra detail yet." }];
+  if (kind === "removals" || kind === "translation" || kind === "citizenship" || kind === "cleaning" || kind === "remote_software" || kind === "career_transition") return [{ title: "Request", body: request.summary || "No extra detail yet." }];
   return [{ title: "Conversation", body: "Replies from SettlingIN appear in the notes below." }];
 }
 

@@ -66,6 +66,23 @@ export const localServices = [
       { key: "notes", label: "What needs cleaning", type: "textarea", required: false },
     ],
   },
+  {
+    slug: "career-transition",
+    kind: "career_transition",
+    href: "/career-transition",
+    title: "Career Transition Support",
+    eyebrow: "Career transition",
+    lead: "Ask for help changing role, changing sector, or returning to work in the UK. Share your current role and the move you want to make.",
+    submitLabel: "Request career support",
+    received: "Request received. Support will use this to arrange career transition help.",
+    fields: [
+      { key: "city", label: "City", type: "text", required: true },
+      { key: "currentRole", label: "Current role", type: "text", required: true },
+      { key: "targetRole", label: "Role you want", type: "text", required: true },
+      { key: "help", label: "What do you need?", type: "select", required: true, options: ["Changing role", "Changing sector", "Returning to work", "Interview preparation", "Other"] },
+      { key: "notes", label: "Anything support should know", type: "textarea", required: false },
+    ],
+  },
 ] as const;
 
 export type LocalService = (typeof localServices)[number];
