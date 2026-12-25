@@ -23,7 +23,7 @@ export function AdminOverview({ overview }: { overview: AdminOverviewData }) {
             { href: "/admin/removals", label: "Removals", value: overview.services.find((item) => item.label === "Removals")?.value ?? 0 },
             { href: "/admin/translation", label: "Document Translation Requests", value: overview.services.find((item) => item.label === "Translation")?.value ?? 0 },
             { href: "/admin/cleaning", label: "Cleaner Requests", value: overview.services.find((item) => item.label === "Cleaning")?.value ?? 0 },
-            { href: "/admin/remote-software", label: "Remote Software Engineer", value: overview.services.find((item) => item.label === "Remote software")?.value ?? 0 },
+            { href: "/admin/remote-it-support", label: "Remote IT Support & Device Assistance", value: overview.services.find((item) => item.label === "Remote IT support")?.value ?? 0 },
             { href: "/admin/sponsorship-update", label: "Sponsorship Update", value: overview.services.find((item) => item.label === "Remote software")?.value ?? 0 },
             { href: "/admin/career-transition", label: "Career Transition Support", value: overview.services.find((item) => item.label === "Career transition")?.value ?? 0 },
             { href: "/admin/skills", label: "Skills Development", value: overview.services.find((item) => item.label === "Skills")?.value ?? 0 },

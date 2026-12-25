@@ -13,6 +13,7 @@ import { AssistanceDesk } from "./assistance-desk";
 import { CleaningDesk } from "./cleaning-desk";
 import { CvDesk } from "./cv-desk";
 import { DocumentDesk } from "./document-desk";
+import { ItSupportDesk } from "./it-support-desk";
 import { CvPaymentsDesk } from "./cv-payments-desk";
 import { PaymentsDesk } from "./payments-desk";
 import { SponsorshipDesk } from "./sponsorship-desk";
@@ -48,7 +49,8 @@ export function AdminSection({
   if (section === "translation") return <DocumentDesk />;
   if (section === "cleaning") return <CleaningDesk />;
   if (section === "removals" || section === "citizenship" || section === "career-transition") return <CategoryDesk kind={section === "career-transition" ? "career_transition" : section} initial={snapshot.serviceRequests.filter((item) => item.kind === (section === "career-transition" ? "career_transition" : section))} hint={snapshot.serviceRequestMessage} />;
-  if (section === "remote-software" || section === "sponsorship-update") return <SponsorshipDesk />;
+  if (section === "remote-software" || section === "remote-it-support") return <ItSupportDesk />;
+  if (section === "sponsorship-update") return <SponsorshipDesk />;
   if (section === "skills") return <SkillsDesk />;
   if (section === "cv") return <CvDesk />;
   if (section === "cv-payments") return <CvPaymentsDesk />;

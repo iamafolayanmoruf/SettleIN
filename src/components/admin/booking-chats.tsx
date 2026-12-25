@@ -67,7 +67,7 @@ export function BookingChats() {
           <option value="translation">Document Translation</option>
           <option value="citizenship">UK Citizenship & Life in the UK Test Preparation</option>
           <option value="cleaning">Cleaning Services</option>
-          <option value="remote_software">Remote Software Engineer</option>
+          <option value="remote_software">Remote IT Support & Device Assistance</option>
           <option value="career_transition">Career Transition Support</option>
           <option value="skills">Skills Development & Learn a New Skill</option>
         </select>

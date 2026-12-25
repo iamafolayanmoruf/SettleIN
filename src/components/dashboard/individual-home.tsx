@@ -24,7 +24,7 @@ const quickActions = [
   { href: "/document-translation", title: "Document Translation & Explanation", body: "Translate or explain a document", icon: "/dashboard/icons/document-translation.svg", tint: "bg-[#f1ecff]" },
   { href: "/assistance", title: "Personal Assistant", body: "Get tailored support", icon: "/dashboard/icons/765cdce5b3de1988.svg", tint: "bg-[#fdeef0]" },
   { href: "/cleaning", title: "Cleaning Services", body: "Book a cleaner", icon: "/dashboard/icons/cleaning-services.svg", tint: "bg-[#e8f8f1]" },
-  { href: "/remote-software-engineer", title: "Remote Software Engineer", body: "Premium sponsorship updates", icon: "/dashboard/icons/remote-software.svg", tint: "bg-[#eaf2ff]" },
+  { href: "/remote-it-support", title: "Remote IT Support & Device Assistance", body: "Remote help for your devices", icon: "/dashboard/icons/remote-software.svg", tint: "bg-[#eaf2ff]" },
   { href: "/career-transition", title: "Career Transition Support", body: "Change role or return to work", icon: "/dashboard/icons/career-transition.svg", tint: "bg-[#e8f8f1]" },
   { href: "/skills-development", title: "Skills Development & Learn a New Skill", body: "Plan a new skill or career", icon: "/dashboard/icons/skills-development.svg", tint: "bg-[#f1ecff]" },
   { href: "/sponsorship-update", title: "Sponsorship Update", body: "Premium job sponsorship updates", icon: "/dashboard/icons/remote-software.svg", tint: "bg-[#eaf2ff]" },
@@ -166,6 +166,7 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
             <Link href="/uk-cv-assistant/requests" className="text-xs font-semibold text-[#2463eb]">My CV Requests</Link>
             <Link href="/document-translation/requests" className="text-xs font-semibold text-[#2463eb]">My Document Requests</Link>
             <Link href="/cleaning/bookings" className="text-xs font-semibold text-[#2463eb]">My Cleaning Bookings</Link>
+            <Link href="/remote-it-support/requests" className="text-xs font-semibold text-[#2463eb]">My Remote IT Support Requests</Link>
             <Link href="/dashboard/bookings" className="text-xs font-semibold text-[#2463eb]">View all requests →</Link>
           </div>
         </div>

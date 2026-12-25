@@ -58,7 +58,7 @@ export function continueHref(kind: ServiceKind) {
   if (kind === "translation") return "/document-translation";
   if (kind === "citizenship") return "/citizenship-test";
   if (kind === "cleaning") return "/cleaning";
-  if (kind === "remote_software") return "/remote-software-engineer";
+  if (kind === "remote_software") return "/remote-it-support";
   if (kind === "career_transition") return "/career-transition";
   if (kind === "skills") return "/skills-development";
   return "/assistance";
@@ -74,7 +74,7 @@ export function requestKindLabel(kind: ServiceKind) {
   if (kind === "translation") return "Document Translation";
   if (kind === "citizenship") return "UK Citizenship & Life in the UK Test Preparation";
   if (kind === "cleaning") return "Cleaning Services";
-  if (kind === "remote_software") return "Remote Software Engineer";
+  if (kind === "remote_software") return "Remote IT Support & Device Assistance";
   if (kind === "career_transition") return "Career Transition Support";
   if (kind === "skills") return "Skills Development & Learn a New Skill";
   return "Personal assistance";

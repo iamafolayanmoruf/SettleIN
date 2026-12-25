@@ -25,6 +25,7 @@ const serviceLinks = [
   ["/recruitment", "Job Support"],
   ["/dashboard/assistant", "SettlingAI"],
   ["/assistance", "Personal Assistance"],
+  ["/remote-it-support", "Remote IT Support & Device Assistance"],
 ] as const;
 
 export function SiteHeader() {
@@ -120,6 +121,9 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            <Link href="/remote-it-support" className="rounded-2xl px-4 py-3 text-base font-semibold" onClick={() => setOpen(false)}>
+              Remote IT Support & Device Assistance
+            </Link>
             <AccountLinks account={account} mobile onNavigate={() => setOpen(false)} />
           </div>
         </nav>

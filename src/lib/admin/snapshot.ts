@@ -423,7 +423,7 @@ export async function loadOverview(): Promise<AdminOverviewData> {
       { label: "Translation", value: kindCount(data?.kinds, "translation") },
       { label: "Citizenship", value: kindCount(data?.kinds, "citizenship") },
       { label: "Cleaning", value: kindCount(data?.kinds, "cleaning") },
-      { label: "Remote software", value: kindCount(data?.kinds, "remote_software") },
+      { label: "Remote IT support", value: kindCount(data?.kinds, "remote_software") },
       { label: "Career transition", value: kindCount(data?.kinds, "career_transition") },
       { label: "Skills", value: kindCount(data?.kinds, "skills") },
       { label: "Tickets", value: kindCount(data?.kinds, "support") },
