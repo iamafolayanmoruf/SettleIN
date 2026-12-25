@@ -88,15 +88,16 @@ function Broadcasts({ desk, onSend }: { desk: DeskData; onSend: (payload: Record
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 text-sm font-semibold">Audience
             <select className={field} value={audience} onChange={(event) => setAudience(event.target.value)}>
-              <option value="users">All users</option>
+              <option value="everyone">All users</option>
+              <option value="users">All members</option>
               <option value="partners">All partners</option>
               <option value="admins">All admins</option>
-              <option value="person">One email</option>
+              <option value="person">One user</option>
+              <option value="group">Selected users</option>
               <option value="category">Partner category</option>
               <option value="city">City</option>
               <option value="postcode">Postcode</option>
               <option value="country">Country code</option>
-              <option value="group">Custom emails</option>
             </select>
           </label>
           <label className="grid gap-1 text-sm font-semibold">Filter

@@ -14,8 +14,8 @@ import { DriverBalances } from "@/components/dashboard/driver-balances";
 import { PartnerBankForm } from "@/components/dashboard/partner-bank";
 import { DriverJobs, isRidePartner } from "@/components/dashboard/driver-jobs";
 import { VerificationBanner } from "@/components/partner/verification-banner";
-import { loadAccountNotices, markAccountNoticesRead, type AccountNotice } from "@/lib/partner/notices";
-import { individualTasks, loadBookings, loadChecklist, loadNotices, percent, saveChecklist, saveNotices, setBookingStatus, syncBookings, type ChecklistItem, type Notice } from "@/lib/dashboard/model";
+import { NotificationCenter } from "@/components/notifications/center";
+import { individualTasks, loadBookings, loadChecklist, percent, saveChecklist, setBookingStatus, syncBookings, type ChecklistItem } from "@/lib/dashboard/model";
 import { AppCard, BookingTable, CheckRow, EmptyMark } from "./individual-home";
 
 export function BookingsView({ account }: { account: AccountProfile }) {
@@ -141,59 +141,8 @@ export function AssistantView({ account }: { account: AccountProfile }) {
   return <SettlingAssistant account={account} />;
 }
 
-export function NotificationsView({ account }: { account: AccountProfile }) {
-  const [items, setItems] = useState<Notice[]>([]);
-  const [server, setServer] = useState<AccountNotice[]>([]);
-  const [category, setCategory] = useState("All");
-  useEffect(() => {
-    setItems(loadNotices(account.email));
-    void loadAccountNotices().then(setServer);
-  }, [account.email]);
-  function update(next: Notice[]) {
-    setItems(next);
-    saveNotices(account.email, next);
-  }
-  const visible = items.filter((item) => category === "All" || item.category === category);
-  const showServer = (category === "All" || category === "Account") && server.length > 0;
-  return (
-    <PageTitle title="Notifications" lead="Read, clear, or remove an update.">
-      <div className="flex flex-wrap items-center gap-2">
-        {["All", "Account", "Bookings", "Updates"].map((item) => (
-          <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className={`rounded-full px-3 py-2 text-sm font-semibold ${category === item ? "bg-primary text-primary-foreground" : "bg-card"}`}>{item}</button>
-        ))}
-        <button type="button" className="ml-auto text-sm font-semibold text-primary" onClick={() => { update(items.map((item) => ({ ...item, read: true }))); markAccountNoticesRead(server.map((item) => item.id)); setServer((current) => current.map((item) => ({ ...item, read: true }))); }}>Mark all as read</button>
-      </div>
-      {visible.length === 0 && !showServer ? (
-        <div className="rounded-[1.75rem] border border-border bg-surface px-5 py-10 text-center">
-          <EmptyMark />
-          <p className="mt-3 font-semibold">You are caught up</p>
-          <p className="mt-1 text-sm text-muted">New booking and account updates will land here.</p>
-        </div>
-      ) : (
-        <ul className="grid gap-3">
-          {showServer ? server.map((item) => (
-            <li key={item.id} className={`rounded-[1.35rem] border border-border bg-surface px-5 py-4 ${item.read ? "opacity-70" : ""}`}>
-              <p className="text-xs font-semibold tracking-wide text-primary uppercase">Account{item.read ? "" : " · Unread"}</p>
-              <p className="mt-1 font-semibold">{item.title}</p>
-              <p className="mt-1 text-sm leading-6 text-muted">{item.body}</p>
-              {item.href ? <Link href={item.href} className="mt-3 inline-flex text-sm font-semibold text-primary">Open Job Support</Link> : null}
-            </li>
-          )) : null}
-          {visible.map((item) => (
-            <li key={item.id} className={`rounded-[1.35rem] border border-border bg-surface px-5 py-4 ${item.read ? "opacity-70" : ""}`}>
-              <p className="text-xs font-semibold tracking-wide text-primary uppercase">{item.category}{item.read ? "" : " · Unread"}</p>
-              <p className="mt-1 font-semibold">{item.title}</p>
-              <p className="mt-1 text-sm leading-6 text-muted">{item.body}</p>
-              <div className="mt-3 flex gap-4 text-sm font-semibold">
-                <button type="button" onClick={() => update(items.map((notice) => (notice.id === item.id ? { ...notice, read: !notice.read } : notice)))}>{item.read ? "Mark unread" : "Mark read"}</button>
-                <button type="button" onClick={() => update(items.filter((notice) => notice.id !== item.id))}>Delete</button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </PageTitle>
-  );
+export function NotificationsView(_props: { account: AccountProfile }) {
+  return <NotificationCenter />;
 }
 
 export function ProfileView({ account }: { account: AccountProfile }) {

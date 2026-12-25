@@ -1,6 +1,7 @@
 import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { clientIp, writeAudit } from "@/lib/admin/audit";
 import { loadDesk, openReport, saveStaff, type DeskData } from "@/lib/admin/desk";
+import { saveAccountNotice } from "@/lib/notifications/save";
 import { adminAccess, grantsFor, roles } from "@/lib/admin/permissions";
 import { passwordResetRedirect } from "@/lib/auth/public-url";
 import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
@@ -93,6 +94,21 @@ export async function POST(request: Request) {
     const { error } = await admin.from("support_tickets").update(patch).eq("id", id);
     await writeAudit({ admin: access.email || "super-admin", action: "update-ticket", target: id, ip, status: error ? "blocked" : "ok" });
     if (error) return NextResponse.json({ message: "The ticket could not be updated." }, { status: 500 });
+    const ticket = await admin.from("support_tickets").select("email").eq("id", id).maybeSingle();
+    const ticketEmail = String(ticket.data?.email || "").trim().toLowerCase();
+    if (ticketEmail) {
+      const { data: users } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+      const accountId = users?.users.find((user) => user.email?.toLowerCase() === ticketEmail)?.id;
+      if (accountId) {
+        await saveAccountNotice(admin, {
+          accountId,
+          title: status === "resolved" ? "Ticket resolved" : reply ? "Support reply received" : "Ticket status updated",
+          body: reply || `Your support ticket is now ${status}.`,
+          category: "Help Centre",
+          href: "/dashboard/support",
+        });
+      }
+    }
     return NextResponse.json({ message: "Ticket updated. The reply is stored on the ticket. Email delivery is not connected." });
   }
 

@@ -22,9 +22,9 @@ import { AssistantDock } from "@/components/assistant/dock";
 import { ThemeToggle } from "@/components/marketing/theme";
 import { signOut } from "@/lib/auth/client";
 import { useVerificationAttention } from "@/components/partner/verification-banner";
-import { loadAccountNotices, markAccountNoticesRead, type AccountNotice } from "@/lib/partner/notices";
+import { NotificationBell } from "@/components/notifications/bell";
 import type { AccountProfile } from "@/lib/auth/types";
-import { greeting, initials, loadNotices, todayLabel } from "@/lib/dashboard/model";
+import { greeting, initials, todayLabel } from "@/lib/dashboard/model";
 import { cn } from "@/lib/utils";
 
 type Item = { href: string; label: string; icon: LucideIcon };
@@ -57,19 +57,10 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
   const items = partnerNav;
   const [open, setOpen] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(account.avatarUrl);
-  const [noticeOpen, setNoticeOpen] = useState(false);
-  const notices = loadNotices(account.email);
-  const [accountNotices, setAccountNotices] = useState<AccountNotice[]>([]);
-  const unread = notices.filter((notice) => !notice.read).length + accountNotices.filter((notice) => !notice.read).length;
   const attention = useVerificationAttention();
 
   useEffect(() => {
     setOpen(false);
-    setNoticeOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    void loadAccountNotices().then(setAccountNotices);
   }, [pathname]);
 
   useEffect(() => {
@@ -140,37 +131,7 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
           <div className="ml-auto flex items-center gap-2">
             <AdminDashboardLink />
             <ThemeToggle />
-            <div className="relative">
-              <button type="button" aria-label={unread ? `${unread} unread notifications` : "Notifications"} aria-expanded={noticeOpen} onClick={() => {
-                setNoticeOpen((value) => !value);
-                markAccountNoticesRead(accountNotices.map((notice) => notice.id));
-                setAccountNotices((current) => current.map((notice) => ({ ...notice, read: true })));
-              }} className="relative grid h-11 w-11 place-items-center rounded-full border border-border bg-surface">
-                <Bell className="h-4 w-4" />
-                {unread ? <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-primary" /> : null}
-              </button>
-              {noticeOpen ? (
-                <div className="absolute right-0 mt-2 w-80 rounded-3xl border border-border bg-surface p-4 shadow-[0_24px_60px_-36px_rgba(16,35,58,0.45)]">
-                  <p className="font-semibold">Notifications</p>
-                  <ul className="mt-3 grid gap-3">
-                    {accountNotices.slice(0, 3).map((notice) => (
-                      <li key={notice.id} className="text-sm leading-6">
-                        {notice.href ? <Link href={notice.href} className="block" onClick={() => setNoticeOpen(false)}><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-muted">{notice.body}</span></Link> : <><span className="font-semibold">{notice.title}</span><span className="mt-1 block text-muted">{notice.body}</span></>}
-                      </li>
-                    ))}
-                    {notices.slice(0, 3).map((notice) => (
-                      <li key={notice.id} className="text-sm leading-6">
-                        <span className="font-semibold">{notice.title}</span>
-                        <span className="mt-1 block text-muted">{notice.body}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link href="/dashboard/notifications" className="mt-3 inline-flex text-sm font-semibold text-primary">
-                    View all
-                  </Link>
-                </div>
-              ) : null}
-            </div>
+            <NotificationBell />
             <Link href="/dashboard/settings" aria-label="Settings" className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface">
               <Settings className="h-4 w-4" />
             </Link>
@@ -248,6 +209,7 @@ function MemberShell({
             <input id="member-search" name="q" placeholder="Search anything..." className="h-[42px] w-full rounded-[10px] border border-[#e6ecf3] bg-[#f7f9fc] pr-3 pl-10 text-xs" />
           </form>
           <AdminDashboardLink />
+          <NotificationBell tone="dashboard" />
           <Link href="/dashboard/assistant" className="hidden h-[42px] items-center gap-2 rounded-[10px] bg-[#2463eb] px-3 text-xs font-semibold text-white sm:inline-flex">
             <img src="/dashboard/icons/4cf9d83b3fdac3c0.svg" alt="" width={18} height={18} />
             Ask SettlingAI

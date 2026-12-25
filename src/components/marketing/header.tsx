@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { currentAccount, signOut } from "@/lib/auth/client";
 import { ThemeToggle } from "@/components/marketing/theme";
+import { NotificationBell } from "@/components/notifications/bell";
 import type { AccountProfile } from "@/lib/auth/types";
 import { cn } from "@/lib/utils";
 
@@ -96,6 +97,7 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center gap-2">
           <ThemeToggle />
+          <NotificationBell />
           <button type="button" aria-label="Search guides" className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface/80" onClick={() => setSearchOpen(true)}>
             <Search className="h-4 w-4" />
           </button>
