@@ -38,7 +38,19 @@ export const paymentServices = [
 
 export type PaymentStatus = (typeof paymentStatuses)[number]["value"];
 export type PaymentServiceId = (typeof paymentServices)[number]["id"];
-export type PaymentProviderId = "stripe" | "paystack" | "flutterwave";
+export type PaymentProviderId = "stripe" | "paystack" | "flutterwave" | "demo";
+
+export const demoPaymentMethods = [
+  { id: "card", label: "Card" },
+  { id: "paystack", label: "Paystack" },
+  { id: "flutterwave", label: "Flutterwave" },
+  { id: "bank", label: "Bank transfer" },
+  { id: "apple_pay", label: "Apple Pay" },
+  { id: "google_pay", label: "Google Pay" },
+  { id: "paypal", label: "PayPal" },
+] as const;
+
+export type DemoPaymentMethod = (typeof demoPaymentMethods)[number]["id"];
 
 export function paymentStatusLabel(status: string) {
   return paymentStatuses.find((item) => item.value === status)?.label ?? status;
