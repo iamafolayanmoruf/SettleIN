@@ -12,14 +12,19 @@ function when(value: string) {
   return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(date);
 }
 
-function labelFor(status: string) {
+function labelFor(status: string, kind: RequestCategory) {
   if (status === "driver_assigned") return "Driver accepted";
   if (status === "pending_driver") return "Finding a driver";
   if (status === "en_route") return "Ride started";
   if (status === "picked_up") return "Driver completed";
+  if (kind === "removals" && (status === "completed" || status === "closed")) return "Completed";
+  if (kind === "removals" && status === "cancelled") return "Cancelled";
   if (status === "completed" || status === "closed") return "Both confirmed";
   if (status === "in_progress") return "In progress";
   if (status === "replied") return "Replied";
+  if (kind === "removals" && status === "awaiting_payment") return "Confirmed — pay now";
+  if (kind === "removals" && status === "paid") return "Paid";
+  if (kind === "removals") return "Request Pending";
   return "Submitted";
 }
 
@@ -36,6 +41,11 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
   const [selected, setSelected] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
+  const [drivers, setDrivers] = useState<{ id: string; name: string; phone: string }[]>([]);
+  const [price, setPrice] = useState("");
+  const [driverId, setDriverId] = useState("");
+  const [driverName, setDriverName] = useState("");
+  const [driverPhone, setDriverPhone] = useState("");
   const [tab, setTab] = useState<"details" | "chat" | "activity">("details");
   const [message, setMessage] = useState(hint);
   const [confirming, setConfirming] = useState(false);
@@ -55,6 +65,13 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (kind !== "removals") return;
+    void fetch("/api/admin/removals")
+      .then((response) => (response.ok ? response.json() : { drivers: [] }))
+      .then((body: { drivers?: { id: string; name: string; phone: string }[] }) => setDrivers(body.drivers ?? []));
+  }, [kind]);
 
   const visible = useMemo(() => requests.filter((item) => {
     const haystack = `${item.id} ${item.fullName} ${item.email} ${item.summary} ${Object.values(item.details).join(" ")}`.toLowerCase();
@@ -130,7 +147,7 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
                   <button type="button" onClick={() => { setSelected(item.id); setAssignee(item.assignee); setConfirming(false); setTab("details"); }} className={`w-full rounded-2xl border p-4 text-left ${current?.id === item.id ? "border-primary bg-lavender" : "border-border bg-surface"}`}>
                     <span className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold">{item.fullName || "Member"}</span>
-                      <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-primary">{labelFor(item.status)}</span>
+                      <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-primary">{labelFor(item.status, kind)}</span>
                     </span>
                     <span className="mt-1 block truncate text-xs text-muted">{headline}</span>
                     {kind === "pickup" ? <span className="mt-1 block truncate text-xs font-semibold">Driver: {item.details.driverName || "Waiting for a driver"}</span> : null}
@@ -182,6 +199,36 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
                         </div>
                       </div>
                     ) : null}
+                    {kind === "removals" && (current.status === "submitted" || current.status === "awaiting_payment") ? (
+                      <div className="grid gap-3 rounded-xl bg-card px-3 py-3">
+                        <p className="text-sm font-semibold">Confirm this removals request</p>
+                        <p className="text-sm text-muted">Set the price and the driver. The member pays after you confirm. Driver contact is shown to the member only after payment, and the driver then sees the member details.</p>
+                        <label className="grid gap-1 text-xs font-semibold">Price in pounds
+                          <input value={price} onChange={(event) => setPrice(event.target.value)} className="h-10 rounded-xl border border-border bg-background px-3 text-sm font-medium" placeholder="45.00" />
+                        </label>
+                        <label className="grid gap-1 text-xs font-semibold">Driver partner
+                          <select value={driverId} onChange={(event) => {
+                            const next = event.target.value;
+                            const chosen = drivers.find((item) => item.id === next);
+                            setDriverId(next);
+                            if (chosen) {
+                              setDriverName(chosen.name);
+                              setDriverPhone(chosen.phone);
+                            }
+                          }} className="h-10 rounded-xl border border-border bg-background px-3 text-sm font-medium">
+                            <option value="">Choose a driver partner</option>
+                            {drivers.map((item) => <option key={item.id} value={item.id}>{item.name}{item.phone ? ` · ${item.phone}` : ""}</option>)}
+                          </select>
+                        </label>
+                        <label className="grid gap-1 text-xs font-semibold">Driver name
+                          <input value={driverName} onChange={(event) => setDriverName(event.target.value)} className="h-10 rounded-xl border border-border bg-background px-3 text-sm font-medium" />
+                        </label>
+                        <label className="grid gap-1 text-xs font-semibold">Driver phone
+                          <input value={driverPhone} onChange={(event) => setDriverPhone(event.target.value)} className="h-10 rounded-xl border border-border bg-background px-3 text-sm font-medium" />
+                        </label>
+                        <button type="button" className="h-11 w-fit rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => void act("removals_confirm", { price, driverId, driverName, driverPhone })}>Confirm request</button>
+                      </div>
+                    ) : null}
                     {kind === "pickup" && current.details.earningStatus === "pending" ? (
                       <button type="button" className="h-11 w-fit rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => void act("confirm_funds")}>Confirm funds</button>
                     ) : null}
@@ -198,7 +245,7 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
                         <input value={assignee} onChange={(event) => setAssignee(event.target.value)} className="h-10 w-56 rounded-xl border border-border bg-background px-3 text-sm font-medium" placeholder="Support team member" />
                       </label>
                       <button type="button" className="h-10 rounded-xl border border-border px-3 text-xs font-semibold" onClick={() => void act("assign", { assignee })}>Save</button>
-                      {kind === "pickup" ? null : (
+                      {kind === "pickup" || kind === "removals" ? null : (
                         <label className="grid gap-1 text-xs font-semibold">Status
                           <select value={["submitted", "in_progress", "replied"].includes(current.status) ? current.status : "submitted"} onChange={(event) => void act("status", { status: event.target.value })} className="h-10 rounded-xl border border-border bg-background px-3 text-sm">
                             <option value="submitted">Submitted</option>

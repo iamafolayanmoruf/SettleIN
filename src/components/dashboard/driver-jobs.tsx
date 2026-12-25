@@ -17,6 +17,7 @@ type Job = {
   when: string;
   passenger: string;
   phone: string;
+  email?: string;
   status: string;
   mine: boolean;
 };
@@ -102,6 +103,7 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
               <p className="text-sm text-muted">{job.summary}</p>
               {job.when ? <p className="mt-1 text-sm">{job.when}</p> : null}
               {job.phone ? <a href={`tel:${job.phone}`} className="mt-2 inline-flex text-sm font-semibold text-primary">Call {job.phone}</a> : null}
+              {job.kind === "removals" && job.email ? <p className="mt-1 text-sm">{job.email}</p> : null}
               {rideLabel(job.status) ? <p className="mt-3 text-sm font-semibold">{rideLabel(job.status)}</p> : null}
               {job.kind === "pickup" && job.status === "driver_assigned" ? (
                 <button type="button" disabled={pending === job.id} onClick={() => void accept(job.id, "start")} className="mt-4 min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Starting…" : "Start ride"}</button>
@@ -109,7 +111,7 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
               {job.kind === "pickup" && job.status === "en_route" ? (
                 <button type="button" disabled={pending === job.id} onClick={() => void accept(job.id, "deliver")} className="mt-4 min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Saving…" : "Mark as completed"}</button>
               ) : null}
-              {job.kind !== "pickup" && job.status !== "completed" ? (
+              {job.kind !== "pickup" && job.kind !== "removals" && job.status !== "completed" ? (
                 <button type="button" disabled={pending === job.id} onClick={() => void accept(job.id, "deliver")} className="mt-4 min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Saving…" : "Mark as delivered"}</button>
               ) : null}
             </div>

@@ -2,6 +2,7 @@ import { listMyAccommodationRequests } from "@/lib/accommodation/service";
 import type { AccommodationRequest } from "@/lib/accommodation/types";
 import { listBookings } from "@/lib/pickup/store";
 import type { PickupBooking } from "@/lib/pickup/types";
+import { hideRemovalsDriverContact } from "@/lib/removals/workflow";
 import { fromServiceRow } from "@/lib/requests/store";
 import type { ServiceRequest } from "@/lib/requests/shared";
 import { createSupabaseServer } from "@/lib/supabase/server";
@@ -78,7 +79,7 @@ export async function GET() {
   if (!supabase || !user) return Response.json({ message: "Sign in to see your requests." }, { status: 401 });
   const { data, error } = await supabase.from("service_requests").select("*, request_messages(id, author_role, author_name, body, created_at)").order("created_at", { ascending: false });
   if (error) return Response.json({ message: error.message }, { status: 500 });
-  const requests = (data ?? []).map((row) => fromServiceRow(row));
+  const requests = (data ?? []).map((row) => hideRemovalsDriverContact(fromServiceRow(row)));
   const seen = new Set(requests.map((item) => item.id));
   const stays = await listMyAccommodationRequests(user.id, user.email ?? "");
   for (const stay of stays) {
