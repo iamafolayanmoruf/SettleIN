@@ -16,6 +16,7 @@ export const paymentServices = [
   { id: "uk_cv_assistant", label: "UK CV Assistant", href: "/uk-cv-assistant/requests" },
   { id: "document_translation", label: "Document Translation & Document Explanation", href: "/document-translation/requests" },
   { id: "cleaning", label: "Cleaning Services", href: "/cleaning/bookings" },
+  { id: "personal_assistant", label: "Personal Assistant", href: "/assistance/bookings" },
   { id: "airport_pickup", label: "Airport Pickup", href: "/dashboard/bookings" },
   { id: "airport_pickup_tip", label: "Airport Pickup Driver Tip", href: "/dashboard/bookings" },
   { id: "accommodation", label: "Accommodation Services", href: "/dashboard/bookings" },

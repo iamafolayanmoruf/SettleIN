@@ -1,114 +1,148 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { FieldLabel, textFieldClass } from "@/components/auth/fields";
 import { Button } from "@/components/ui/button";
-import { currentAccount } from "@/lib/auth/client";
+import { formatPounds } from "@/lib/assistance/catalog";
+import type { AssistantCard } from "@/lib/assistance/store";
 
-const tasks = ["A property viewing", "Registering for services", "A first-week errand", "A school or GP appointment", "Something else"];
-
-type RequestItem = { id: string; city: string; task: string; date: string; notes: string; createdAt: string; adminReply?: string };
+const placeholder = "Please describe exactly what you need help with. For example: booking appointments, completing forms, shopping assistance, document organisation, attending appointments with you, or any other personal assistance you require.";
 
 export function AssistanceRequestForm() {
+  const router = useRouter();
   const [city, setCity] = useState("");
-  const [task, setTask] = useState(tasks[0]);
-  const [date, setDate] = useState("");
-  const [priority, setPriority] = useState("Normal");
-  const [contact, setContact] = useState("Email");
-  const [notes, setNotes] = useState("");
-  const [requests, setRequests] = useState<RequestItem[]>([]);
+  const [address, setAddress] = useState("");
+  const [preferredDate, setPreferredDate] = useState("");
+  const [phone, setPhone] = useState("");
+  const [taskDescription, setTaskDescription] = useState("");
+  const [assistants, setAssistants] = useState<AssistantCard[] | null>(null);
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [confirmation, setConfirmation] = useState("");
 
-  useEffect(() => {
-    void currentAccount().then(() => {
-      void fetch("/api/assistance/requests")
-        .then((response) => (response.ok ? response.json() : { requests: [] }))
-        .then((body: { requests?: RequestItem[] }) => setRequests(body.requests ?? []));
-    });
-  }, []);
+  function complete() {
+    return city.trim().length >= 2 && address.trim().length >= 5 && /^\d{4}-\d{2}-\d{2}$/.test(preferredDate) && phone.replace(/\D/g, "").length >= 7 && taskDescription.trim().length >= 10;
+  }
 
-  async function onSubmit(event: React.FormEvent) {
+  async function findAssistants(event: React.FormEvent) {
     event.preventDefault();
-    setPending(true);
     setError("");
-    setMessage("");
-    const response = await fetch("/api/assistance/requests", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ city, task, date, notes, priority, contact }),
-    });
-    const body = (await response.json().catch(() => null)) as { message?: string; request?: RequestItem } | null;
-    setPending(false);
-    if (!response.ok || !body?.request) {
-      setError(body?.message ?? "We could not save that request.");
+    setConfirmation("");
+    if (!complete()) {
+      setError("Complete every field before finding a Personal Assistant.");
       return;
     }
-    setRequests((current) => [body.request as RequestItem, ...current]);
-    setCity("");
-    setDate("");
-    setNotes("");
-    setMessage("Request received. Support will use this to arrange a personal assistant.");
+    setPending(true);
+    const response = await fetch("/api/assistance/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city, date: preferredDate }),
+    });
+    const body = (await response.json().catch(() => null)) as { assistants?: AssistantCard[]; message?: string } | null;
+    setPending(false);
+    if (response.status === 401) {
+      setError("Sign in to find a Personal Assistant.");
+      return;
+    }
+    if (!response.ok) {
+      setError(body?.message || "The search could not be completed.");
+      return;
+    }
+    setAssistants(body?.assistants ?? []);
+  }
+
+  async function book(assistantId: string) {
+    setPending(true);
+    setError("");
+    const response = await fetch("/api/assistance/bookings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city, address, preferredDate, phone, taskDescription, assistantId, source: "search" }),
+    });
+    const body = (await response.json().catch(() => null)) as { id?: string; priced?: boolean; message?: string } | null;
+    setPending(false);
+    if (!response.ok || !body?.id) {
+      setError(body?.message || "The booking could not be saved.");
+      return;
+    }
+    router.push(body.priced ? `/assistance/pay/${body.id}` : `/assistance/bookings/${body.id}`);
+  }
+
+  async function requestAssistant() {
+    setPending(true);
+    setError("");
+    const response = await fetch("/api/assistance/bookings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city, address, preferredDate, phone, taskDescription, source: "request" }),
+    });
+    const body = (await response.json().catch(() => null)) as { id?: string; message?: string } | null;
+    setPending(false);
+    if (!response.ok || !body?.id) {
+      setError(body?.message || "The request could not be saved.");
+      return;
+    }
+    setConfirmation("Your request has been received successfully. Our team is now searching for a suitable Personal Assistant in your area. You'll receive a notification once we've found one.");
   }
 
   return (
-    <div className="mx-auto grid max-w-3xl gap-8 px-5 py-12 md:px-8">
-      <form onSubmit={onSubmit} className="grid gap-5 rounded-[1.75rem] border border-border bg-surface p-6 sm:p-8">
+    <div className="mx-auto grid w-full min-w-0 max-w-3xl gap-8 px-5 py-12 md:px-8">
+      <form onSubmit={findAssistants} className="grid gap-5 rounded-[1.75rem] border border-border bg-surface p-6 sm:p-8">
+        <h2 className="text-xl font-semibold">Personal Assistant Request</h2>
         <div>
           <FieldLabel htmlFor="assistance-city">City</FieldLabel>
           <input id="assistance-city" value={city} onChange={(event) => setCity(event.target.value)} className={textFieldClass("idle")} required minLength={2} />
         </div>
         <div>
-          <FieldLabel htmlFor="assistance-task">What do you need?</FieldLabel>
-          <select id="assistance-task" value={task} onChange={(event) => setTask(event.target.value)} className={textFieldClass("idle")}>
-            {tasks.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
+          <FieldLabel htmlFor="assistance-address">Full Address</FieldLabel>
+          <input id="assistance-address" value={address} onChange={(event) => setAddress(event.target.value)} className={textFieldClass("idle")} required minLength={5} />
         </div>
         <div>
-          <FieldLabel htmlFor="assistance-date">Preferred date</FieldLabel>
-          <input id="assistance-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} className={textFieldClass("idle")} />
+          <FieldLabel htmlFor="assistance-date">Preferred Date</FieldLabel>
+          <input id="assistance-date" type="date" value={preferredDate} onChange={(event) => setPreferredDate(event.target.value)} className={textFieldClass("idle")} required />
         </div>
         <div>
-          <FieldLabel htmlFor="assistance-priority">Priority</FieldLabel>
-          <select id="assistance-priority" value={priority} onChange={(event) => setPriority(event.target.value)} className={textFieldClass("idle")}>
-            {["Normal", "High", "Urgent"].map((item) => <option key={item}>{item}</option>)}
-          </select>
+          <FieldLabel htmlFor="assistance-phone">Phone Number</FieldLabel>
+          <input id="assistance-phone" value={phone} onChange={(event) => setPhone(event.target.value)} className={textFieldClass("idle")} required />
         </div>
         <div>
-          <FieldLabel htmlFor="assistance-contact">Preferred contact</FieldLabel>
-          <select id="assistance-contact" value={contact} onChange={(event) => setContact(event.target.value)} className={textFieldClass("idle")}>
-            {["Email", "Phone", "Chat"].map((item) => <option key={item}>{item}</option>)}
-          </select>
+          <FieldLabel htmlFor="assistance-task">Task Description</FieldLabel>
+          <textarea id="assistance-task" value={taskDescription} onChange={(event) => setTaskDescription(event.target.value)} rows={6} placeholder={placeholder} className={`${textFieldClass("idle")} py-3`} required minLength={10} />
         </div>
-        <div>
-          <FieldLabel htmlFor="assistance-notes">Task description</FieldLabel>
-          <textarea id="assistance-notes" value={notes} onChange={(event) => setNotes(event.target.value)} rows={4} className={`${textFieldClass("idle")} py-3`} />
-        </div>
-        {error ? <p className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p> : null}
-        {message ? <p className="rounded-2xl bg-primary/10 px-4 py-3 text-sm text-primary">{message}</p> : null}
-        <Button type="submit" disabled={pending || city.trim().length < 2}>
-          {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-          {pending ? "Sending" : "Request an assistant"}
-        </Button>
+        {error ? <p className="text-sm text-danger">{error} {error.startsWith("Sign in") ? <Link href="/login?next=/assistance" className="font-semibold text-primary">Sign in</Link> : null}</p> : null}
+        <Button type="submit" disabled={pending || !complete()}>{pending ? "Searching…" : "Find Personal Assistant"}</Button>
       </form>
-      {requests.length ? (
-        <section>
-          <h2 className="text-xl font-semibold">Your requests</h2>
-          <ul className="mt-4 grid gap-3">
-            {requests.map((item) => (
-              <li key={item.id} className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm">
-                <p className="font-semibold">{item.task}</p>
-                <p className="mt-1 text-muted">{item.city}{item.date ? ` · ${item.date}` : ""}</p>
-                {item.adminReply ? <p className="mt-2 text-sm leading-6">SettlingIN replied: {item.adminReply}</p> : <p className="mt-2 text-muted">Waiting for a reply.</p>}
-              </li>
-            ))}
-          </ul>
+
+      {assistants && assistants.length > 0 ? (
+        <section className="grid gap-4">
+          <h2 className="text-xl font-semibold">Personal Assistants in {city}</h2>
+          {assistants.map((assistant) => (
+            <article key={assistant.id} className="grid gap-3 rounded-[1.5rem] border border-border bg-surface p-5 sm:grid-cols-[4.5rem_1fr]">
+              {assistant.photoUrl ? <img src={assistant.photoUrl} alt="" className="h-16 w-16 rounded-2xl object-cover" /> : <span className="grid h-16 w-16 place-items-center rounded-2xl bg-lavender text-sm font-semibold text-primary">{assistant.name.slice(0, 1)}</span>}
+              <div className="grid gap-1 text-sm">
+                <p className="text-lg font-semibold">{assistant.name} {assistant.verified ? <span className="text-sm font-semibold text-primary">Verified</span> : null}</p>
+                <p>Rating {assistant.rating ? assistant.rating.toFixed(1) : "New"} · {assistant.reviewCount} reviews</p>
+                <p>{assistant.years} years of experience</p>
+                <p>{assistant.hourlyPence ? `${formatPounds(assistant.hourlyPence)} per hour` : "Price confirmed before payment"}</p>
+                <p>Availability: {assistant.availability}</p>
+                <Button type="button" disabled={pending} onClick={() => void book(assistant.id)}>Book Now</Button>
+              </div>
+            </article>
+          ))}
         </section>
       ) : null}
+
+      {assistants && assistants.length === 0 ? (
+        <section className="grid gap-4 rounded-[1.75rem] border border-border bg-surface p-6">
+          <p className="text-sm leading-6">We couldn&apos;t find a Personal Assistant in your area at the moment. Don&apos;t worry—our team can help. Submit a request and we&apos;ll source a trusted Personal Assistant for you.</p>
+          <Button type="button" disabled={pending} onClick={() => void requestAssistant()}>Request Personal Assistant</Button>
+        </section>
+      ) : null}
+
+      {confirmation ? <p className="rounded-2xl bg-primary/10 px-4 py-3 text-sm leading-6">{confirmation}</p> : null}
+      <Link href="/assistance/bookings" className="text-sm font-semibold text-primary">My Personal Assistant bookings</Link>
     </div>
   );
 }
