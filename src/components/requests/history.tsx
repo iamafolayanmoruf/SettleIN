@@ -50,7 +50,7 @@ function headlineFor(request: ServiceRequest) {
   if (request.kind === "job") return request.details.city || request.details.position || request.summary || "Job request";
   if (request.kind === "driving") return [request.details.city, request.details.postcode].filter(Boolean).join(", ") || request.summary || "Driving Lesson Assistant";
   if (request.kind === "assistance") return request.details.service || request.details.task || request.summary || "Personal assistant";
-  if (request.kind === "removals" || request.kind === "translation" || request.kind === "citizenship" || request.kind === "cleaning") return request.details.city || request.summary || request.title || "Request";
+  if (request.kind === "removals" || request.kind === "translation" || request.kind === "citizenship" || request.kind === "cleaning" || request.kind === "remote_software") return request.details.city || request.summary || request.title || "Request";
   return request.summary || request.title || "Request";
 }
 

@@ -1,4 +1,4 @@
-export type ServiceKind = "accommodation" | "pickup" | "job" | "assistance" | "driving" | "support" | "removals" | "translation" | "citizenship" | "cleaning";
+export type ServiceKind = "accommodation" | "pickup" | "job" | "assistance" | "driving" | "support" | "removals" | "translation" | "citizenship" | "cleaning" | "remote_software";
 
 export type RequestMessage = {
   id: string;
@@ -58,6 +58,7 @@ export function continueHref(kind: ServiceKind) {
   if (kind === "translation") return "/document-translation";
   if (kind === "citizenship") return "/citizenship-test";
   if (kind === "cleaning") return "/cleaning";
+  if (kind === "remote_software") return "/remote-software-engineer";
   return "/assistance";
 }
 
@@ -71,5 +72,6 @@ export function requestKindLabel(kind: ServiceKind) {
   if (kind === "translation") return "Document Translation";
   if (kind === "citizenship") return "UK Citizenship & Life in the UK Test Preparation";
   if (kind === "cleaning") return "Cleaning Services";
+  if (kind === "remote_software") return "Remote Software Engineer";
   return "Personal assistance";
 }

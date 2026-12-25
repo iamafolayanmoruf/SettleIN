@@ -1,4 +1,5 @@
 import { markPaid, stripeClient } from "@/lib/pickup/payments";
+import { markSponsorshipPaid } from "@/lib/sponsorship/store";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,8 @@ export async function POST(request: Request) {
       const session = event.data.object;
       const bookingId = session.metadata?.bookingId;
       if (bookingId && session.payment_status === "paid") await markPaid(bookingId, session.id);
+      const sponsorshipPaymentId = session.metadata?.sponsorshipPaymentId;
+      if (sponsorshipPaymentId && session.payment_status === "paid") await markSponsorshipPaid(sponsorshipPaymentId, session.id);
     }
     return Response.json({ received: true });
   } catch {

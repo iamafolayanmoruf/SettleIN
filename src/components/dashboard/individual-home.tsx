@@ -25,6 +25,7 @@ const quickActions = [
   { href: "/citizenship-test", title: "UK Citizenship & Life in the UK Test Preparation", body: "Prepare for the test", icon: "/dashboard/icons/citizenship-test.svg", tint: "bg-[#eaf2ff]" },
   { href: "/assistance", title: "Personal Assistant", body: "Get tailored support", icon: "/dashboard/icons/765cdce5b3de1988.svg", tint: "bg-[#fdeef0]" },
   { href: "/cleaning", title: "Cleaning Services", body: "Book a cleaner", icon: "/dashboard/icons/cleaning-services.svg", tint: "bg-[#e8f8f1]" },
+  { href: "/remote-software-engineer", title: "Remote Software Engineer", body: "Premium sponsorship updates", icon: "/dashboard/icons/remote-software.svg", tint: "bg-[#eaf2ff]" },
 ];
 
 const guides = [
