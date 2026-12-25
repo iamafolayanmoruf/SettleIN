@@ -49,6 +49,28 @@ export function KnowledgeDesk() {
     void load().catch((error: Error) => setNotice(error.message));
   }, []);
 
+  async function importGuide(file?: File) {
+    if (!file) return;
+    setNotice("");
+    const form = new FormData();
+    form.set("file", file);
+    const response = await fetch("/api/knowledge/admin/import", { method: "POST", body: form });
+    const body = await response.json().catch(() => null) as { message?: string; text?: string; title?: string } | null;
+    if (!response.ok || !body?.text) {
+      setNotice(body?.message || "The file could not be imported.");
+      return;
+    }
+    const title = (body.title || "Imported guide").slice(0, 140);
+    setDraft({
+      ...blank(),
+      title,
+      slug: title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 80) || "imported-guide",
+      excerpt: body.text.slice(0, 220),
+      sections: [{ id: "imported", title: "Imported guidance", paragraphs: body.text.match(/[\s\S]{1,1100}/g)?.slice(0, 6) ?? [body.text.slice(0, 1100)] }],
+    });
+    setNotice("Imported. Check the text, then save or publish the guide.");
+  }
+
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setPending(true);
@@ -117,6 +139,9 @@ export function KnowledgeDesk() {
       </aside>
       <form onSubmit={save} className="grid gap-4">
         <h1 className="text-3xl font-semibold tracking-[-0.04em]">{draft.title || "New guide"}</h1>
+        <label className="grid gap-1 text-sm font-semibold">Import a PDF, text, or Markdown guide
+          <input type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" onChange={(event) => void importGuide(event.target.files?.[0])} />
+        </label>
         <label className="grid gap-1 text-sm font-semibold">Address
           <input className={field} value={draft.slug} onChange={(event) => setDraft({ ...draft, slug: event.target.value })} placeholder="renting-a-home" required pattern="[a-z0-9-]{3,80}" />
         </label>

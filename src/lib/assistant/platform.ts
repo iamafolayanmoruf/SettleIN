@@ -1,0 +1,49 @@
+import type { KnowledgeChunk } from "./types";
+
+export type PlatformFeature = {
+  id: string;
+  names: string[];
+  title: string;
+  where: string;
+  href: string;
+};
+
+export const platformFeatures: PlatformFeature[] = [
+  { id: "dashboard", names: ["dashboard", "home", "quick actions"], title: "Dashboard", where: "After you sign in, open Dashboard. Quick Actions are on that home screen.", href: "/dashboard" },
+  { id: "airport", names: ["airport pickup", "airport", "pickup"], title: "Airport Pickup", where: "Open Dashboard and choose Airport Pickup under Quick Actions. You can also open the Airport Pickup page from the website.", href: "/airport-pickup" },
+  { id: "accommodation", names: ["accommodation assistant", "accommodation", "housing"], title: "Accommodation Assistant", where: "Open Dashboard and choose Accommodation Assistant under Quick Actions.", href: "/accommodation" },
+  { id: "jobs", names: ["job support", "jobs", "recruitment"], title: "Job Support", where: "Open Dashboard and choose Job Support under Quick Actions.", href: "/recruitment" },
+  { id: "cv", names: ["uk cv assistant", "cv assistant", "cv", "curriculum vitae"], title: "UK CV Assistant", where: "Open Dashboard and choose UK CV Assistant under Quick Actions. It opens the job support page, where you can ask for CV help.", href: "/recruitment" },
+  { id: "driving", names: ["driving lesson assistant", "driving lessons", "driving instructor"], title: "Driving Lesson Assistant", where: "You can find the Driving Lesson Assistant from your Dashboard under Quick Actions. Select Driving Lesson Assistant to begin preparing for your Theory Test or request a practical driving instructor.", href: "/driving-lessons" },
+  { id: "help", names: ["help centre", "help center", "help"], title: "Help Centre", where: "Open Help Centre in the dashboard sidebar, or use Help Centre in the website menu. You can search the questions there or ask a new one.", href: "/help" },
+  { id: "support", names: ["support ticket", "support tickets", "open ticket", "support"], title: "Support Tickets", where: "Open a support ticket from your dashboard support page. Sign in first if you are asked to.", href: "/dashboard/support" },
+  { id: "profile", names: ["user profile", "profile", "documents", "my documents"], title: "User Profile and documents", where: "Select your name in the top right of the dashboard. That opens your profile, where you can update your details and documents.", href: "/dashboard/profile" },
+  { id: "notifications", names: ["notifications"], title: "Notifications", where: "Open Notifications in the dashboard sidebar, or use the bell icon in the dashboard header.", href: "/dashboard/notifications" },
+  { id: "settings", names: ["settings"], title: "Settings", where: "Open Settings in the dashboard sidebar.", href: "/dashboard/settings" },
+  { id: "requests", names: ["booking history", "my requests", "bookings", "request history"], title: "Booking History", where: "Open My Requests in the dashboard sidebar. That is where airport pickup, accommodation, job, and driving requests are listed.", href: "/dashboard/bookings" },
+  { id: "assistant", names: ["settlingai", "assistant", "chat"], title: "SettlingAI", where: "Open SettlingAI in the dashboard sidebar, or choose Ask SettlingAI in the dashboard header.", href: "/dashboard/assistant" },
+  { id: "knowledge", names: ["knowledge centre", "knowledge center", "guides"], title: "Knowledge Centre", where: "Open Knowledge Centre in the dashboard sidebar to read the settling-in guides.", href: "/knowledge" },
+  { id: "saved", names: ["saved properties", "favourite jobs", "favorite jobs", "saved items", "saved jobs"], title: "Saved properties and favourite jobs", where: "SettlingIN does not currently have a separate Saved Properties or Favourite Jobs page. Accommodation and job requests are listed in My Requests.", href: "/dashboard/bookings" },
+  { id: "plans", names: ["subscription", "subscription plans", "plans", "payments"], title: "Subscription plans and payments", where: "SettlingIN does not currently show a subscription plan page in the member dashboard. Service payments, such as an airport pickup, are handled in that booking. Your requests are listed in My Requests.", href: "/dashboard/bookings" },
+];
+
+export function findPlatformFeature(query: string) {
+  const text = query.toLowerCase();
+  const askingWhere = /\b(where|locate|which page|how do i get to|how do i open)\b/.test(text);
+  if (!askingWhere) return null;
+  return platformFeatures
+    .map((feature) => ({ feature, score: feature.names.reduce((score, name) => score + (text.includes(name) ? name.length : 0), 0) }))
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score)[0]?.feature ?? null;
+}
+
+export function platformChunks(): KnowledgeChunk[] {
+  return platformFeatures.map((feature) => ({
+    id: `platform-${feature.id}`,
+    title: feature.title,
+    topics: ["platform", ...feature.names],
+    text: `${feature.where} Open ${feature.title} at ${feature.href}.`,
+    source: { label: feature.title, href: feature.href },
+    action: { label: feature.title, href: feature.href },
+  }));
+}

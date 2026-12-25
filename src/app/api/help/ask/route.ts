@@ -1,5 +1,5 @@
 import { readSettings } from "@/lib/admin/settings";
-import { reply } from "@/lib/assistant/answer";
+import { answer } from "@/lib/assistant/answer";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ message: "Send a shorter question and try again." }, { status: 400 });
 
-  const result = reply([{ role: "user", content: parsed.data.question }], {
+  const result = await answer([{ role: "user", content: parsed.data.question }], {
     firstName: "",
     city: "",
     airport: "",

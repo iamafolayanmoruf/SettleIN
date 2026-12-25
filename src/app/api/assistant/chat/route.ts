@@ -1,5 +1,5 @@
 import { readSettings } from "@/lib/admin/settings";
-import { reply } from "@/lib/assistant/answer";
+import { answer } from "@/lib/assistant/answer";
 import type { AssistantProfile, ChatTurn } from "@/lib/assistant/types";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { z } from "zod";
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     reason: parsed.data.profile?.reason || "",
   };
   const messages: ChatTurn[] = parsed.data.messages.slice(-12);
-  const result = reply(messages, profile);
+  const result = await answer(messages, profile);
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({
