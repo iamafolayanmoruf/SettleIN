@@ -78,6 +78,7 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
       { href: "/admin/sponsorship-update", label: "Sponsorship Update", icon: Briefcase },
       { href: "/admin/career-transition", label: "Career Transition Support", icon: Briefcase },
       { href: "/admin/skills", label: "Skills Development Requests", icon: BookOpen },
+      { href: "/admin/cv", label: "UK CV Assistant Requests", icon: Briefcase },
     ],
   },
   {
@@ -94,6 +95,7 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
     title: "Finance",
     items: [
       { href: "/admin/payments", label: "Payments", icon: Wallet },
+      { href: "/admin/cv-payments", label: "UK CV Payments", icon: Wallet },
       { href: "/admin/payouts", label: "Payouts", icon: Wallet },
       { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
       { href: "/admin/reports", label: "Reports", icon: FileText },

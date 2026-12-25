@@ -17,7 +17,7 @@ const quickActions = [
   { href: "/airport-pickup", title: "Airport Pickup", body: "Arrive with ease", icon: "/dashboard/icons/1b04697303b23287.svg", tint: "bg-[#fff3e5]" },
   { href: "/accommodation", title: "Accommodation Assistant", body: "Find your place", icon: "/dashboard/icons/95ae1c335291eefb.svg", tint: "bg-[#eaf2ff]" },
   { href: "/recruitment", title: "Job Support", body: "Make your next move", icon: "/dashboard/icons/5334b0af52859d2d.svg", tint: "bg-[#e8f8f1]" },
-  { href: "/recruitment", title: "UK CV Assistant", body: "Put your best foot forward", icon: "/dashboard/icons/aa03e5645ba5ac57.svg", tint: "bg-[#f1ecff]" },
+  { href: "/uk-cv-assistant", title: "UK CV Assistant", body: "Put your best foot forward", icon: "/dashboard/icons/aa03e5645ba5ac57.svg", tint: "bg-[#f1ecff]" },
   { href: "/driving-lessons", title: "Driving Lesson Assistant", body: "Theory test and practical lessons", icon: "/dashboard/icons/6001e314a802771e.svg", tint: "bg-[#eaf2ff]" },
   { href: "/dashboard/assistant", title: "SettlingAI", body: "Ask a question", icon: "/dashboard/icons/0a814c521e69ad13.svg", tint: "bg-[#f1ecff]" },
   { href: "/removals", title: "Removals and Relocation Van Services", body: "Book a van for your move", icon: "/dashboard/icons/removals-van.svg", tint: "bg-[#eaf2ff]" },
@@ -163,6 +163,7 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
           <div><h2 className="text-[19px] font-bold">My requests</h2><p className="mt-1 text-[13px] text-[#6d7f96]">Keep track of support you&apos;ve requested.</p></div>
           <div className="flex flex-wrap gap-3">
             <Link href="/skills-development/requests" className="text-xs font-semibold text-[#2463eb]">My Skills Development Requests</Link>
+            <Link href="/uk-cv-assistant/requests" className="text-xs font-semibold text-[#2463eb]">My CV Requests</Link>
             <Link href="/dashboard/bookings" className="text-xs font-semibold text-[#2463eb]">View all requests →</Link>
           </div>
         </div>
