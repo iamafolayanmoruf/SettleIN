@@ -17,10 +17,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AssistantDock } from "@/components/assistant/dock";
 import { ThemeToggle } from "@/components/marketing/theme";
-import { signOut } from "@/lib/auth/client";
+import { membershipLabel, signOut } from "@/lib/auth/client";
 import { useVerificationAttention } from "@/components/partner/verification-banner";
 import { NotificationBell } from "@/components/notifications/bell";
 import type { AccountProfile } from "@/lib/auth/types";
@@ -171,6 +171,29 @@ function MemberShell({
 }) {
   const name = [account.firstName, account.lastName].filter(Boolean).join(" ") || "Member";
   const title = memberNav.find((item) => item.href === pathname)?.label || "Dashboard";
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const standing = membershipLabel(account.createdAt);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function close(event: MouseEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+    window.addEventListener("mousedown", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
   return (
     <div data-app-shell className="min-h-dvh bg-[#f8fafd] text-[#102443]">
       <aside className={cn("fixed inset-y-0 left-0 z-40 flex w-56 flex-col overflow-y-auto border-r border-[#e6ecf3] bg-white px-3 py-6 transition-transform lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
@@ -219,10 +242,18 @@ function MemberShell({
             <img src="/dashboard/icons/4cf9d83b3fdac3c0.svg" alt="" width={18} height={18} />
             Ask SettlingAI
           </Link>
-          <Link href="/dashboard/profile" className="flex items-center gap-2">
-            <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-[#e7f0ff]">{avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : <img src="/dashboard/icons/30f1799d290a05db.svg" alt="" width={20} height={20} />}</span>
-            <span className="hidden text-left sm:block"><span className="block text-xs font-semibold">{name}</span><span className="block text-[11px] text-[#6d7f96]">Newcomer</span></span>
-          </Link>
+          <div className="relative" ref={menuRef}>
+            <button type="button" className="flex items-center gap-2" aria-expanded={menuOpen} aria-haspopup="menu" aria-label="Account menu" onClick={() => setMenuOpen((open) => !open)}>
+              <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-[#e7f0ff]">{avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : <img src="/dashboard/icons/30f1799d290a05db.svg" alt="" width={20} height={20} />}</span>
+              <span className="hidden text-left sm:block"><span className="block text-xs font-semibold">{name}</span><span className="block text-[11px] text-[#6d7f96]">{standing}</span></span>
+            </button>
+            {menuOpen ? (
+              <div role="menu" className="absolute right-0 z-30 mt-2 w-44 rounded-2xl border border-[#e6ecf3] bg-white p-2 shadow-lg">
+                <Link href="/dashboard/profile" role="menuitem" className="flex min-h-10 items-center rounded-xl px-3 text-sm font-semibold hover:bg-[#f7f9fc]" onClick={() => setMenuOpen(false)}>Profile</Link>
+                <button type="button" role="menuitem" className="flex min-h-10 w-full items-center rounded-xl px-3 text-left text-sm font-semibold hover:bg-[#f7f9fc]" onClick={logout}>Logout</button>
+              </div>
+            ) : null}
+          </div>
         </header>
         <div className="px-4 py-6 md:px-7">{children}</div>
       </div>

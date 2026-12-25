@@ -31,6 +31,7 @@ export async function POST() {
     areasCovered: "",
     nationalInsurance: "",
     verificationStatus: "not_submitted",
+    createdAt: "",
   };
   const form = mergeApplication(profile, row?.payload ?? null);
   const bank = await supabase.rpc("read_partner_bank", { account: user.id });

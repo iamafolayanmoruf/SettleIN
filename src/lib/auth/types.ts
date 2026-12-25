@@ -20,6 +20,7 @@ export type AccountProfile = {
   areasCovered: string;
   nationalInsurance: string;
   verificationStatus: string;
+  createdAt: string;
 };
 
 export type AuthResult = { ok: true } | { ok: false; message: string; code?: "unverified" | "exists" | "invalid" };
