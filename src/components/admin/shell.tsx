@@ -46,6 +46,7 @@ const deskKind: Record<string, string> = {
   "/admin/translation": "translation",
   "/admin/citizenship": "citizenship",
   "/admin/cleaning": "cleaning",
+  "/admin/remote-software": "remote_software",
   "/admin/messages": "support",
 };
 
@@ -71,6 +72,7 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
       { href: "/admin/translation", label: "Translation Requests", icon: Languages },
       { href: "/admin/citizenship", label: "Citizenship Preparation", icon: BookOpen },
       { href: "/admin/cleaning", label: "Cleaning Requests", icon: Sparkles },
+      { href: "/admin/remote-software", label: "Remote Software Engineer", icon: Briefcase },
     ],
   },
   {

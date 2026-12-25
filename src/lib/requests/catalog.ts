@@ -1,6 +1,6 @@
 import type { ServiceKind } from "./shared";
 
-export const requestCategories = ["accommodation", "pickup", "job", "driving", "assistance", "removals", "translation", "citizenship", "cleaning"] as const;
+export const requestCategories = ["accommodation", "pickup", "job", "driving", "assistance", "removals", "translation", "citizenship", "cleaning", "remote_software"] as const;
 
 export type RequestCategory = (typeof requestCategories)[number];
 
@@ -190,6 +190,20 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
       { key: "property", label: "Property" },
       { key: "date", label: "Preferred date" },
       { key: "notes", label: "What needs cleaning" },
+    ],
+  },
+  remote_software: {
+    kind: "remote_software",
+    label: "Remote Software Engineer",
+    historyLabel: "Remote Software Engineer history",
+    desk: "/admin/remote-software",
+    deskTitle: "Remote Software Engineer Requests",
+    startHref: "/remote-software-engineer",
+    tint: "bg-[#eaf2ff]",
+    icon: "/dashboard/icons/remote-software.svg",
+    fields: [
+      { key: "city", label: "City" },
+      { key: "notes", label: "What you need" },
     ],
   },
 };

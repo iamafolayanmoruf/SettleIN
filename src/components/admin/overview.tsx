@@ -20,6 +20,11 @@ export function AdminOverview({ overview }: { overview: AdminOverviewData }) {
             { href: "/admin/jobs", label: "Job support", value: overview.services.find((item) => item.label === "Jobs")?.value ?? 0 },
             { href: "/admin/driving", label: "Driver lessons", value: overview.services.find((item) => item.label === "Lessons")?.value ?? 0 },
             { href: "/admin/assistance", label: "Personal assistant", value: overview.services.find((item) => item.label === "Assist")?.value ?? 0 },
+            { href: "/admin/removals", label: "Removals", value: overview.services.find((item) => item.label === "Removals")?.value ?? 0 },
+            { href: "/admin/translation", label: "Document Translation", value: overview.services.find((item) => item.label === "Translation")?.value ?? 0 },
+            { href: "/admin/citizenship", label: "Citizenship Preparation", value: overview.services.find((item) => item.label === "Citizenship")?.value ?? 0 },
+            { href: "/admin/cleaning", label: "Cleaning Services", value: overview.services.find((item) => item.label === "Cleaning")?.value ?? 0 },
+            { href: "/admin/remote-software", label: "Remote Software Engineer", value: overview.services.find((item) => item.label === "Remote software")?.value ?? 0 },
           ].map((lane) => (
             <li key={lane.href}>
               <Link href={lane.href} className="block rounded-2xl border border-border bg-surface p-4 hover:border-primary">

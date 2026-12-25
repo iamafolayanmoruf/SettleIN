@@ -17,6 +17,7 @@ const titles: Record<ServiceKind, string> = {
   translation: "Document Translation",
   citizenship: "UK Citizenship & Life in the UK Test Preparation",
   cleaning: "Cleaning Services",
+  remote_software: "Remote Software Engineer",
 };
 
 type MessageRow = {

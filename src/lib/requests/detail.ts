@@ -4,7 +4,7 @@ import { drivingStatusLabel, parseDrivingInstructors, type DrivingInstructor } f
 import { parseJobMatches } from "./job-matches";
 import { continueHref, requestIsOpen, type ServiceKind, type ServiceRequest } from "./shared";
 
-export type DetailKind = "accommodation" | "pickup" | "job" | "cv" | "assistance" | "driving" | "support" | "removals" | "translation" | "citizenship" | "cleaning";
+export type DetailKind = "accommodation" | "pickup" | "job" | "cv" | "assistance" | "driving" | "support" | "removals" | "translation" | "citizenship" | "cleaning" | "remote_software";
 
 export type DetailStatus =
   | "draft"
@@ -77,6 +77,7 @@ const typeLabels: Record<DetailKind, string> = {
   translation: "Document Translation",
   citizenship: "UK Citizenship & Life in the UK Test Preparation",
   cleaning: "Cleaning Services",
+  remote_software: "Remote Software Engineer",
 };
 
 const statusLabels: Record<DetailStatus, string> = {
@@ -282,7 +283,7 @@ function resolveKind(request: ServiceRequest): DetailKind {
   if (request.kind === "job" && /\bcv\b/i.test(`${request.title} ${request.summary}`)) return "cv";
   if (request.kind === "assistance") return "assistance";
   if (request.kind === "driving") return "driving";
-  if (request.kind === "removals" || request.kind === "translation" || request.kind === "citizenship" || request.kind === "cleaning") return request.kind;
+  if (request.kind === "removals" || request.kind === "translation" || request.kind === "citizenship" || request.kind === "cleaning" || request.kind === "remote_software") return request.kind;
   if (request.kind === "pickup") return "pickup";
   if (request.kind === "accommodation") return "accommodation";
   if (request.kind === "job") return "job";
@@ -359,6 +360,7 @@ function fieldsFor(kind: DetailKind, request: ServiceRequest, stay: Accommodatio
   if (kind === "assistance") return assistanceFields(request);
   if (kind === "driving") return drivingFields(request);
   if (kind === "removals" || kind === "translation" || kind === "citizenship" || kind === "cleaning") return localServiceFields(kind, request);
+  if (kind === "remote_software") return [field("City", request.details.city || ""), field("What you need", request.details.notes || request.summary)];
   return [
     field("Subject", request.title),
     field("Message", request.summary),
@@ -588,7 +590,7 @@ function relatedFor(kind: DetailKind, request: ServiceRequest, stay: Accommodati
     return instructors.map((item) => ({ title: item.name, body: instructorBody(item) }));
   }
   if (kind === "assistance") return [{ title: "Task", body: request.summary || "No extra detail yet." }];
-  if (kind === "removals" || kind === "translation" || kind === "citizenship" || kind === "cleaning") return [{ title: "Request", body: request.summary || "No extra detail yet." }];
+  if (kind === "removals" || kind === "translation" || kind === "citizenship" || kind === "cleaning" || kind === "remote_software") return [{ title: "Request", body: request.summary || "No extra detail yet." }];
   return [{ title: "Conversation", body: "Replies from SettlingIN appear in the notes below." }];
 }
 
