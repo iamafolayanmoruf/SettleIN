@@ -13,6 +13,7 @@ import { DriverVerification } from "@/components/dashboard/driver-verification";
 import { DriverBalances } from "@/components/dashboard/driver-balances";
 import { PartnerBankForm } from "@/components/dashboard/partner-bank";
 import { DriverJobs, isRidePartner } from "@/components/dashboard/driver-jobs";
+import { CleanerJobs } from "@/components/cleaning/cleaner-jobs";
 import { VerificationBanner } from "@/components/partner/verification-banner";
 import { NotificationCenter } from "@/components/notifications/center";
 import { individualTasks, loadBookings, loadChecklist, percent, saveChecklist, setBookingStatus, syncBookings, type ChecklistItem } from "@/lib/dashboard/model";
@@ -188,6 +189,7 @@ export function SettingsView({ account }: { account: AccountProfile }) {
 
 export function RequestsView({ account }: { account: AccountProfile }) {
   if (isRidePartner(account)) return <DriverJobs />;
+  if (account.verificationStatus === "approved" && account.partnerRole.toLowerCase().includes("clean")) return <CleanerJobs />;
   return (
     <PageTitle title="Booking requests" lead={account.verificationStatus === "approved" ? "Accept or decline a job. Only online partners receive new ones." : "Customer requests are locked until verification is complete."}>
       <div className="rounded-[1.75rem] border border-border bg-surface px-5 py-10 text-center">
