@@ -146,7 +146,7 @@ export function buildRequestDetail(input: {
     editHref: continueHref(serviceKind(kind)),
   };
   const accepted = Boolean(contact?.name || input.pickup?.driver?.name);
-  return presentDriving(presentJob(presentRide(detail, accepted), request), request);
+  return presentRemovals(presentDriving(presentJob(presentRide(detail, accepted), request), request), request);
 }
 
 function fromPickup(booking: PickupBooking): RequestDetail {
@@ -197,6 +197,27 @@ function presentJob(detail: RequestDetail, request: ServiceRequest): RequestDeta
     actions: sent ? [{ id: "print", label: "Print these details", intent: "print" }] : [],
     relatedTitle: "Where you can apply",
     fields: detail.fields.filter((item) => item.value),
+  };
+}
+
+function presentRemovals(detail: RequestDetail, request: ServiceRequest): RequestDetail {
+  if (detail.kind !== "removals") return detail;
+  const paid = request.status === "paid" || request.status === "completed" || request.status === "closed";
+  const awaiting = request.status === "awaiting_payment";
+  const label = request.status === "submitted" ? "Request Pending" : awaiting ? "Confirmed — pay now" : paid ? "Paid" : detail.statusLabel;
+  return {
+    ...detail,
+    statusLabel: label,
+    bannerTitle: label,
+    bannerBody: paid
+      ? "Payment is confirmed. The driver contact is below."
+      : awaiting
+        ? `SettlingIN confirmed this request. Pay ${request.details.price || "the price"} to get the driver contact.`
+        : "Request Pending. SettlingIN will confirm it before you pay.",
+    nextStep: paid ? "Call the driver if the move plans change." : awaiting ? "Pay for this confirmed request." : "Wait for SettlingIN to confirm the request.",
+    progress: paid ? 100 : awaiting ? 60 : 25,
+    contact: paid ? detail.contact : null,
+    actions: awaiting ? [{ id: "pay-removals", label: `Pay ${request.details.price || ""}`.trim(), intent: "primary" }, ...detail.actions] : detail.actions,
   };
 }
 
@@ -499,11 +520,13 @@ function localServiceFields(kind: "removals" | "translation" | "citizenship" | "
   const labels: Record<typeof kind, { key: string; label: string }[]> = {
     removals: [
       { key: "city", label: "City" },
-      { key: "from", label: "Collection address" },
-      { key: "to", label: "Delivery address" },
+      { key: "from", label: "Moving from (Collection Address)" },
+      { key: "to", label: "Moving to (Delivery Address)" },
+      { key: "luggage", label: "Number of luggage" },
       { key: "date", label: "Preferred date" },
       { key: "van", label: "Van size" },
       { key: "notes", label: "What needs moving" },
+      { key: "price", label: "Price" },
     ],
     translation: [
       { key: "city", label: "City" },
@@ -552,6 +575,9 @@ function drivingFields(request: ServiceRequest): DetailField[] {
 function contactFor(kind: DetailKind, request: ServiceRequest, stay: AccommodationRequest | null, pickup: PickupBooking | null) {
   if (kind === "pickup" && pickup?.driver?.name) {
     return { name: pickup.driver.name, role: "Driver", email: "", phone: pickup.driver.phone || "", photoUrl: pickup.driver.photoUrl, carPhotoUrl: pickup.driver.carPhotoUrl, colour: pickup.driver.colour, plate: pickup.driver.registration };
+  }
+  if (kind === "removals" && (request.status === "paid" || request.status === "completed" || request.status === "closed") && request.details.driverName) {
+    return { name: request.details.driverName, role: "Driver", email: "", phone: request.details.driverPhone || "" };
   }
   if (kind === "driving" && request.details.driverName) {
     return { name: request.details.driverName, role: "Driver", email: "", phone: request.details.driverPhone || "", photoUrl: request.details.driverPhotoUrl, carPhotoUrl: request.details.driverCarUrl, colour: request.details.driverColour, plate: request.details.driverPlate };

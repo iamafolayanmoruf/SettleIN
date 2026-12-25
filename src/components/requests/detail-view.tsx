@@ -377,6 +377,14 @@ function ActionList({ detail, compact, onComment, onCancel }: { detail: RequestD
               if (action.intent === "print") window.print();
               else if (action.intent === "share") void navigator.clipboard.writeText(window.location.href);
               else if (action.intent === "copy") void navigator.clipboard.writeText(detail.id);
+              else if (action.id === "pay-removals") {
+                void fetch("/api/removals/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: detail.id }) })
+                  .then(async (response) => {
+                    const body = (await response.json().catch(() => null)) as { url?: string; message?: string } | null;
+                    if (body?.url) window.location.href = body.url;
+                    else window.alert(body?.message || "Payment could not be started.");
+                  });
+              }
               else if (action.id === "cancel") onCancel();
               else onComment();
             }}

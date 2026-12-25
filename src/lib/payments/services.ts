@@ -2,6 +2,7 @@ import { loadAnyStay, saveStay, tellSupport } from "@/lib/accommodation/workflow
 import { formatPounds, markPaid as markStayPaid, optionTotal, selectedOption } from "@/lib/accommodation/workflow";
 import { markCvPaid, markCvPaymentFailed } from "@/lib/cv/payments";
 import { markPaid as markPickupPaid } from "@/lib/pickup/payments";
+import { markRemovalsPaid } from "@/lib/removals/workflow";
 import { markSponsorshipPaid } from "@/lib/sponsorship/store";
 import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import type { PlatformPayment } from "./store";
@@ -40,6 +41,10 @@ export async function fulfillPaidService(payment: PlatformPayment, transactionId
     await tellSupport("Payment received — confirm to complete", `${stay.fullName} paid for accommodation in ${stay.city}. Confirm the payment to complete the request.`, stay.id);
     if (option) await tellSupport("Accommodation payment completed", `${stay.fullName} · ${option.name} · ${formatPounds(optionTotal(option))}`, stay.id);
     return { ok: true as const };
+  }
+  if (payment.service === "removals") {
+    const paid = await markRemovalsPaid(payment.requestId);
+    return paid.ok ? { ok: true as const } : { ok: false as const, message: paid.message };
   }
   if (payment.service === "sponsorship" || payment.service === "remote_software") {
     const paid = await markSponsorshipPaid(payment.requestId, payment.providerSessionId || transactionId);

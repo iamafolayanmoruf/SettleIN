@@ -19,6 +19,7 @@ export const paymentServices = [
   { id: "sponsorship", label: "Sponsorship Update", href: "/sponsorship-update" },
   { id: "remote_software", label: "Remote Software Engineer", href: "/remote-software-engineer" },
   { id: "driving_lessons", label: "Driving Lesson Requests", href: "/driving-lessons" },
+  { id: "removals", label: "Removals and Relocation Van Services", href: "/removals" },
   { id: "skills_development", label: "Skills Development", href: "/skills-development/requests" },
   { id: "career_pathway", label: "Professional Career Pathway", href: "/career-transition" },
   { id: "immigration_consultation", label: "Immigration Consultation", href: "/dashboard" },

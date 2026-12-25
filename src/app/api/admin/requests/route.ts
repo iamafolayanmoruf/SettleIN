@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   const supabase = await createSupabaseServer();
   if (!supabase) return Response.json({ message: "The admin session has expired." }, { status: 401 });
   await supabase.auth.getUser();
-  const body = (await request.json().catch(() => null)) as { id?: string; reply?: string; action?: string; summary?: string; assignee?: string; status?: string; matches?: unknown; instructors?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { id?: string; reply?: string; action?: string; summary?: string; assignee?: string; status?: string; matches?: unknown; instructors?: unknown; price?: string; driverId?: string; driverName?: string; driverPhone?: string } | null;
   if (body?.action === "pay_friday") {
     const paid = await supabase.rpc("pay_friday_driver_earnings");
     if (paid.error) return Response.json({ message: paid.error.message }, { status: 400 });
@@ -130,6 +130,41 @@ export async function POST(request: Request) {
     });
     if (completed.error) return Response.json({ message: completed.error.message }, { status: 400 });
     return Response.json({ ok: true, message: "Request completed. It is saved in the member's history." });
+  }
+  if (body?.action === "removals_confirm") {
+    const price = Number(String(body.price ?? "").replace(/[^0-9.]/g, ""));
+    const pricePence = Math.round(price * 100);
+    const driverId = body.driverId?.trim() ?? "";
+    let driverName = body.driverName?.trim().slice(0, 120) ?? "";
+    let driverPhone = body.driverPhone?.trim().slice(0, 40) ?? "";
+    if (!Number.isFinite(price) || pricePence < 100) return Response.json({ message: "Enter the price in pounds." }, { status: 400 });
+    const current = await supabase.from("service_requests").select("id, kind, user_id, email, details, status").eq("id", id).maybeSingle();
+    if (current.error || !current.data || current.data.kind !== "removals") return Response.json({ message: "That removals request could not be found." }, { status: 404 });
+    if (current.data.status === "paid" || current.data.status === "completed" || current.data.status === "closed") return Response.json({ message: "This removals request can no longer be confirmed." }, { status: 400 });
+    if (!driverId) return Response.json({ message: "Choose an approved driver partner so they can receive the member details after payment." }, { status: 400 });
+    const driver = await supabase.from("profiles").select("id, first_name, last_name, phone, account_type, partner_role, verification_status").eq("id", driverId).maybeSingle();
+    if (driver.error || !driver.data || driver.data.account_type !== "partner" || driver.data.verification_status !== "approved") return Response.json({ message: "Choose an approved driver." }, { status: 400 });
+    driverName = [driver.data.first_name, driver.data.last_name].filter(Boolean).join(" ") || driverName;
+    driverPhone = driver.data.phone || driverPhone;
+    if (driverName.length < 2 || driverPhone.length < 5) return Response.json({ message: "Add the driver name and phone number." }, { status: 400 });
+    const details = current.data.details && typeof current.data.details === "object" && !Array.isArray(current.data.details) ? current.data.details as Record<string, unknown> : {};
+    const updated = await supabase.from("service_requests").update({
+      status: "awaiting_payment",
+      details: { ...details, pricePence: String(pricePence), price: `£${(pricePence / 100).toFixed(2)}`, driverId, driverName, driverPhone },
+      replied_at: new Date().toISOString(),
+    }).eq("id", id).select("id").maybeSingle();
+    if (updated.error || !updated.data) return Response.json({ message: updated.error?.message || "That removals request could not be confirmed." }, { status: 400 });
+    if (current.data.user_id) {
+      await saveAccountNotice(supabase, {
+        accountId: current.data.user_id,
+        title: "Removals request confirmed",
+        body: `Your removals request is confirmed. Pay £${(pricePence / 100).toFixed(2)} to get the driver contact.`,
+        category: "System Update",
+        href: "/removals",
+      });
+    }
+    if (current.data.email) await sendPartnerMail(current.data.email, "Removals request confirmed", `Your removals request is confirmed. Pay £${(pricePence / 100).toFixed(2)} to get the driver contact.`);
+    return Response.json({ ok: true, message: "Request confirmed. The member can pay now." });
   }
   if (body?.action === "assign") {
     const assignee = body.assignee?.trim().slice(0, 120) ?? "";

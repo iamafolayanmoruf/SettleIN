@@ -2,6 +2,7 @@ import { listMyAccommodationRequests } from "@/lib/accommodation/service";
 import { withDriverPhotos } from "@/lib/pickup/photos";
 import { getBooking } from "@/lib/pickup/store";
 import { buildRequestDetail } from "@/lib/requests/detail";
+import { hideRemovalsDriverContact } from "@/lib/removals/workflow";
 import { fromServiceRow } from "@/lib/requests/store";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
@@ -21,7 +22,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (error) return Response.json({ message: error.message }, { status: 500 });
 
   if (data && (!data.user_id || data.user_id === user.id)) {
-    const request = fromServiceRow(data);
+    const request = hideRemovalsDriverContact(fromServiceRow(data));
     const accommodation = request.kind === "accommodation"
       ? (await listMyAccommodationRequests(user.id, user.email)).find((item) => item.id === id) ?? null
       : null;
