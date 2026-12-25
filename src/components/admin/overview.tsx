@@ -21,7 +21,7 @@ export function AdminOverview({ overview }: { overview: AdminOverviewData }) {
             { href: "/admin/driving", label: "Driver lessons", value: overview.services.find((item) => item.label === "Lessons")?.value ?? 0 },
             { href: "/admin/assistance", label: "Personal assistant", value: overview.services.find((item) => item.label === "Assist")?.value ?? 0 },
             { href: "/admin/removals", label: "Removals", value: overview.services.find((item) => item.label === "Removals")?.value ?? 0 },
-            { href: "/admin/translation", label: "Document Translation", value: overview.services.find((item) => item.label === "Translation")?.value ?? 0 },
+            { href: "/admin/translation", label: "Document Translation Requests", value: overview.services.find((item) => item.label === "Translation")?.value ?? 0 },
             { href: "/admin/cleaning", label: "Cleaning Services", value: overview.services.find((item) => item.label === "Cleaning")?.value ?? 0 },
             { href: "/admin/remote-software", label: "Remote Software Engineer", value: overview.services.find((item) => item.label === "Remote software")?.value ?? 0 },
             { href: "/admin/sponsorship-update", label: "Sponsorship Update", value: overview.services.find((item) => item.label === "Remote software")?.value ?? 0 },

@@ -21,7 +21,7 @@ const quickActions = [
   { href: "/driving-lessons", title: "Driving Lesson Assistant", body: "Theory test and practical lessons", icon: "/dashboard/icons/6001e314a802771e.svg", tint: "bg-[#eaf2ff]" },
   { href: "/dashboard/assistant", title: "SettlingAI", body: "Ask a question", icon: "/dashboard/icons/0a814c521e69ad13.svg", tint: "bg-[#f1ecff]" },
   { href: "/removals", title: "Removals and Relocation Van Services", body: "Book a van for your move", icon: "/dashboard/icons/removals-van.svg", tint: "bg-[#eaf2ff]" },
-  { href: "/document-translation", title: "Document Translation", body: "Translate official papers", icon: "/dashboard/icons/document-translation.svg", tint: "bg-[#f1ecff]" },
+  { href: "/document-translation", title: "Document Translation & Explanation", body: "Translate or explain a document", icon: "/dashboard/icons/document-translation.svg", tint: "bg-[#f1ecff]" },
   { href: "/assistance", title: "Personal Assistant", body: "Get tailored support", icon: "/dashboard/icons/765cdce5b3de1988.svg", tint: "bg-[#fdeef0]" },
   { href: "/cleaning", title: "Cleaning Services", body: "Book a cleaner", icon: "/dashboard/icons/cleaning-services.svg", tint: "bg-[#e8f8f1]" },
   { href: "/remote-software-engineer", title: "Remote Software Engineer", body: "Premium sponsorship updates", icon: "/dashboard/icons/remote-software.svg", tint: "bg-[#eaf2ff]" },
@@ -164,6 +164,7 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
           <div className="flex flex-wrap gap-3">
             <Link href="/skills-development/requests" className="text-xs font-semibold text-[#2463eb]">My Skills Development Requests</Link>
             <Link href="/uk-cv-assistant/requests" className="text-xs font-semibold text-[#2463eb]">My CV Requests</Link>
+            <Link href="/document-translation/requests" className="text-xs font-semibold text-[#2463eb]">My Document Requests</Link>
             <Link href="/dashboard/bookings" className="text-xs font-semibold text-[#2463eb]">View all requests →</Link>
           </div>
         </div>

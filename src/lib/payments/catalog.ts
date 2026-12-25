@@ -14,6 +14,7 @@ export const paymentStatuses = [
 
 export const paymentServices = [
   { id: "uk_cv_assistant", label: "UK CV Assistant", href: "/uk-cv-assistant/requests" },
+  { id: "document_translation", label: "Document Translation & Document Explanation", href: "/document-translation/requests" },
   { id: "airport_pickup", label: "Airport Pickup", href: "/dashboard/bookings" },
   { id: "accommodation", label: "Accommodation Services", href: "/dashboard/bookings" },
   { id: "sponsorship", label: "Sponsorship Update", href: "/sponsorship-update" },

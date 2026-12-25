@@ -145,10 +145,10 @@ export const categoryCatalog: Record<RequestCategory, RequestCategoryConfig> = {
   },
   translation: {
     kind: "translation",
-    label: "Document Translation",
-    historyLabel: "Translation history",
+    label: "Document Translation & Document Explanation",
+    historyLabel: "Document request history",
     desk: "/admin/translation",
-    deskTitle: "Translation Requests",
+    deskTitle: "Document Translation Requests",
     startHref: "/document-translation",
     tint: "bg-[#f1ecff]",
     icon: "/dashboard/icons/document-translation.svg",
