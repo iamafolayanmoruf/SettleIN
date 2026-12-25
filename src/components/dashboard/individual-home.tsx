@@ -310,7 +310,6 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
       <section>
         <div className="mb-4 flex items-end justify-between gap-3">
           <div><h2 className="text-[19px] font-bold">Latest updates</h2><p className="mt-1 text-[13px] text-[#6d7f96]">What&apos;s happening across your journey.</p></div>
-          <Link href="/dashboard/notifications" className="text-xs font-semibold text-[#2463eb]">View notifications →</Link>
         </div>
         <ul className="grid gap-3 rounded-2xl border border-[#e6ecf3] bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
           {notices.slice(0, 4).map((notice, index) => (

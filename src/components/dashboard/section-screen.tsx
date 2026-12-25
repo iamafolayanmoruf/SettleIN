@@ -26,7 +26,7 @@ import {
 } from "./views";
 
 const individualOnly = new Set(["bookings", "checklist", "services", "assistant", "accommodation", "career", "support"]);
-const partnerOnly = new Set(["requests", "earnings", "calendar", "reviews", "verification", "payouts"]);
+const partnerOnly = new Set(["requests", "earnings", "calendar", "reviews", "verification", "payouts", "notifications"]);
 
 export function SectionScreen({ section }: { section: string }) {
   return (
