@@ -34,8 +34,6 @@ const memberNav: { href: string; label: string; icon: string }[] = [
   { href: "/dashboard/bookings", label: "My Requests", icon: "/dashboard/icons/aea24a6928eef684.svg" },
   { href: "/knowledge", label: "Knowledge Centre", icon: "/dashboard/icons/5fc0ebfd62db854d.svg" },
   { href: "/dashboard/assistant", label: "SettlingAI", icon: "/dashboard/icons/02860081195e5cff.svg" },
-  { href: "/blog", label: "Community", icon: "/dashboard/icons/2de408b6937ddf4c.svg" },
-  { href: "/dashboard/support", label: "Messages", icon: "/dashboard/icons/ffc7bc4645e9c565.svg" },
   { href: "/dashboard/career", label: "Saved Items", icon: "/dashboard/icons/462af97bc26a839e.svg" },
   { href: "/dashboard/profile", label: "My Documents", icon: "/dashboard/icons/5fc0ebfd62db854d.svg" },
   { href: "/dashboard/notifications", label: "Notifications", icon: "/dashboard/icons/e1a93200c41ff10d.svg" },
@@ -274,7 +272,6 @@ function MemberShell({
             <img src="/dashboard/icons/486366d6e0fb65cb.svg" alt="" width={20} height={20} />
             {unread ? <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-[#2463eb]" /> : null}
           </button>
-          <Link href="/dashboard/support" aria-label="Messages" className="grid h-10 w-10 place-items-center"><img src="/dashboard/icons/cf2c47cd83e0d072.svg" alt="" width={20} height={20} /></Link>
           {noticeOpen ? (
             <div className="absolute top-[76px] right-4 z-30 w-80 rounded-2xl border border-[#e6ecf3] bg-white p-4 shadow-xl">
               <p className="font-semibold">Notifications</p>

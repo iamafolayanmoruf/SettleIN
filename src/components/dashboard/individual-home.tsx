@@ -24,7 +24,6 @@ const quickActions = [
   { href: "/driving-lessons", title: "Driving Licence Assistant", body: "Get road-ready", icon: "/dashboard/icons/6001e314a802771e.svg", tint: "bg-[#eaf2ff]" },
   { href: "/assistance", title: "Personal Assistant", body: "Get tailored support", icon: "/dashboard/icons/765cdce5b3de1988.svg", tint: "bg-[#fdeef0]" },
   { href: "/knowledge/bills-and-council-tax", title: "Utilities Setup", body: "Make your house a home", icon: "/dashboard/icons/a65e6466f045b253.svg", tint: "bg-[#fff3e5]" },
-  { href: "/blog", title: "Community", body: "Find your people", icon: "/dashboard/icons/3b5d943aa521724f.svg", tint: "bg-[#e8f8f1]" },
 ];
 
 const guides = [
@@ -36,7 +35,6 @@ const guides = [
   { href: "/knowledge/groceries", title: "Grocery Guide", body: "Make your first shop easier", tint: "bg-[#fff3e5]", icon: "/dashboard/icons/2666d76969272fde.svg" },
   { href: "/knowledge/bills-and-council-tax", title: "Utilities", body: "Set up your home", tint: "bg-[#eaf2ff]", icon: "/dashboard/icons/42bea928a11ed5a4.svg" },
   { href: "/knowledge/career-growth", title: "Career Growth", body: "Build your future at work", tint: "bg-[#e8f8f1]", icon: "/dashboard/icons/4e010e056037374f.svg" },
-  { href: "/knowledge/community", title: "Community", body: "Connect and feel at home", tint: "bg-[#fff3e5]", icon: "/dashboard/icons/2666d76969272fde.svg" },
 ];
 
 const partnerOffers = [
@@ -46,14 +44,6 @@ const partnerOffers = [
   { id: "personal_assistant", label: "Personal assistants" },
   { id: "driving_instructor", label: "Driving instructors" },
   { id: "other", label: "Moving companies" },
-];
-
-const communities = [
-  { href: "/knowledge/community", label: "Local Communities" },
-  { href: "/blog", label: "Student Groups" },
-  { href: "/blog", label: "Volunteer Opportunities" },
-  { href: "/blog", label: "Faith Groups" },
-  { href: "/knowledge/career-growth", label: "Networking Events" },
 ];
 
 export function IndividualHome({ account }: { account: AccountProfile }) {
@@ -214,8 +204,8 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
 
       <section>
         <h2 className="text-[19px] font-bold">Your support network</h2>
-        <p className="mt-1 text-[13px] text-[#6d7f96]">Helpful answers and welcoming connections.</p>
-        <div className="mt-4 grid gap-4 xl:grid-cols-[1.9fr_1fr]">
+        <p className="mt-1 text-[13px] text-[#6d7f96]">Helpful answers when you need them.</p>
+        <div className="mt-4">
           <div className="overflow-hidden rounded-2xl border border-[#e6ecf3] bg-white">
             <div className="flex items-center gap-3 border-b border-[#e6ecf3] px-4 py-4">
               <span className="grid h-[38px] w-[38px] place-items-center rounded-[11px] bg-[#2463eb]"><img src="/dashboard/icons/162b2a682861b6eb.svg" alt="" width={20} height={20} /></span>
@@ -248,20 +238,6 @@ export function IndividualHome({ account }: { account: AccountProfile }) {
                 </form>
               </div>
             </div>
-          </div>
-          <div className="rounded-2xl border border-[#e6ecf3] bg-white p-4">
-            <div className="flex items-center gap-3">
-              <span className="grid h-[38px] w-[38px] place-items-center rounded-[11px] bg-[#e8f8f1]"><img src="/dashboard/icons/3b5d943aa521724f.svg" alt="" width={20} height={20} /></span>
-              <span><span className="block text-[15px] font-bold">Find your community</span><span className="block text-[11px] text-[#6d7f96]">Connect with people who understand.</span></span>
-            </div>
-            <ul className="mt-4">
-              {communities.map((item) => (
-                <li key={item.label} className="border-b border-[#eef2f7] last:border-0">
-                  <Link href={item.href} className="flex items-center justify-between py-3 text-xs font-medium">{item.label}<span className="text-[#2463eb]">→</span></Link>
-                </li>
-              ))}
-            </ul>
-            <Link href="/blog" className="mt-3 inline-flex text-[11px] font-semibold text-[#2463eb]">Explore community →</Link>
           </div>
         </div>
       </section>
