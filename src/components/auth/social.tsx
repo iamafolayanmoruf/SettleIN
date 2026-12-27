@@ -10,7 +10,7 @@ const providers: { id: SocialProvider; label: string }[] = [
   { id: "azure", label: "Microsoft" },
 ];
 
-export function SocialSignIn({ intent = "login" }: { intent?: "login" | "signup" }) {
+export function SocialSignIn({ intent = "login", hideGoogle = false }: { intent?: "login" | "signup"; hideGoogle?: boolean }) {
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState<SocialProvider | null>(null);
 
@@ -21,8 +21,8 @@ export function SocialSignIn({ intent = "login" }: { intent?: "login" | "signup"
         Or continue with
         <span className="h-px flex-1 bg-border" />
       </div>
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        {providers.map((provider) => (
+      <div className={`mt-4 grid gap-2 ${hideGoogle ? "grid-cols-2" : "grid-cols-3"}`}>
+        {providers.filter((provider) => !(hideGoogle && provider.id === "google")).map((provider) => (
           <button
             key={provider.id}
             type="button"
@@ -51,7 +51,7 @@ export function SocialSignIn({ intent = "login" }: { intent?: "login" | "signup"
   );
 }
 
-function Mark({ id }: { id: SocialProvider }) {
+export function Mark({ id }: { id: SocialProvider }) {
   if (id === "google") {
     return (
       <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">

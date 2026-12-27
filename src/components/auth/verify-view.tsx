@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/marketing/logo";
 import { ThemeToggle } from "@/components/marketing/theme";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { changePendingEmail, currentAccount, pendingEmail, resendVerification } from "@/lib/auth/client";
+import { changePendingEmail, currentAccount, currentSessionIsSocial, pendingEmail, resendVerification } from "@/lib/auth/client";
 import { useSearchParams } from "next/navigation";
 import { changeEmailSchema } from "@/lib/auth/schema";
 import { EmailArtwork } from "./artwork";
@@ -28,6 +28,10 @@ export function VerifyEmailView() {
     async function look() {
       const account = await currentAccount();
       if (stopped || !account?.emailVerified) return;
+      if (await currentSessionIsSocial()) {
+        window.location.assign("/dashboard");
+        return;
+      }
       setConfirmedNext("/login?confirmed=1");
     }
     void look();
