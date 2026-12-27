@@ -87,10 +87,13 @@ export async function updateSession(request: NextRequest) {
     if (partnerLocked) return redirectTo("/partner/onboarding");
     if (partnerStatus === "expired" || partnerStatus === "more_info") return redirectTo("/dashboard/verification");
     const requested = safeReturnPath(request.nextUrl.searchParams.get("next"));
-    return redirectTo(requested ?? "/dashboard");
+    return redirectTo(requested?.startsWith("/dashboard") ? requested : "/dashboard");
   }
-  if (verified && path === "/get-started" && await opensAdmin(supabase, user?.email)) {
-    return redirectTo("/admin");
+  if (verified && (path === "/" || path === "/get-started")) {
+    if (await opensAdmin(supabase, user?.email)) return redirectTo("/admin");
+    if (partnerLocked) return redirectTo("/partner/onboarding");
+    if (partnerStatus === "expired" || partnerStatus === "more_info") return redirectTo("/dashboard/verification");
+    return redirectTo("/dashboard");
   }
   if (verified && accountType) {
     const destination = audienceRedirect(path, accountType);

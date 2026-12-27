@@ -64,7 +64,7 @@ export function SiteHeader() {
   return (
     <header className={cn("sticky top-0 z-50 transition-colors duration-300", solid ? "border-b border-border bg-background/90 backdrop-blur-md" : "bg-transparent")}>
       <div className="mx-auto flex h-[4.75rem] max-w-7xl items-center justify-between gap-3 px-4 md:px-8">
-        <LogoMark href={accountType === "partner" ? "/business" : "/"} />
+        <LogoMark href={account ? "/dashboard" : "/"} />
         <nav aria-label="Primary" className="hidden items-center gap-1 xl:flex">
           {visible.map((item) =>
             item.menu ? (
