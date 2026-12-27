@@ -3,7 +3,6 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { EmailOtpType, User } from "@supabase/supabase-js";
 import { isPlatformAdminEmail } from "@/lib/admin/access";
-import { safeReturnPath } from "@/lib/auth/return-path";
 import { sendWelcomeEmail } from "@/lib/auth/welcome-mail";
 import { saveAccountNotice } from "@/lib/notifications/save";
 import { grantAdminSession } from "@/lib/pickup/admin-auth";
@@ -107,9 +106,6 @@ export async function finishAuthCallback(request: Request) {
     },
     { onConflict: "id" },
   );
-  const { data: profile } = await supabase.from("profiles").select("account_type, onboarding_complete").eq("id", user.id).maybeSingle();
-  const accountType = profile?.account_type === "partner" || metadata.account_type === "partner" ? "partner" : "individual";
-  const ready = accountType === "partner" || profile?.onboarding_complete === true;
   const emailConfirmation = !social && (type === "signup" || type === "email" || type === "email_change" || provider === "email");
   if (emailConfirmation) {
     await saveAccountNotice(supabase, { accountId: user.id, title: "Email verified", body: "Your email address is confirmed. You can sign in and continue settling in.", category: "Account", href: "/dashboard" });
@@ -122,10 +118,9 @@ export async function finishAuthCallback(request: Request) {
     const sent = await sendWelcomeEmail({ name: firstName, email: user.email });
     if (sent.sent) await supabase.auth.updateUser({ data: { welcome_sent: true } });
   }
-  const requested = social ? null : accountType === "individual" ? safeReturnPath(text("return_to")) : null;
   const staff = user.email ? await supabase.from("admin_staff").select("status").eq("email", user.email.trim().toLowerCase()).maybeSingle() : { data: null };
   const dashboardAdmin = isPlatformAdminEmail(user.email) || staff.data?.status === "active";
-  const next = dashboardAdmin ? "/admin" : social ? "/dashboard" : (requested ?? (ready ? "/dashboard" : "/get-started"));
+  const next = dashboardAdmin ? "/admin" : "/dashboard";
   const redirect = redirectTo(next);
   return dashboardAdmin ? grantAdminSession(redirect) : redirect;
 }

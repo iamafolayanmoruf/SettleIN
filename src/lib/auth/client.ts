@@ -95,9 +95,8 @@ export function membershipLabel(createdAt: string) {
   return Date.now() >= veteranAt.getTime() ? "Veteran" : "Newcomer";
 }
 
-export function pathAfterConfirmation(account: AccountProfile) {
-  if (account.accountType === "partner" || account.onboardingComplete) return "/dashboard";
-  return "/get-started";
+export function pathAfterConfirmation() {
+  return "/dashboard";
 }
 
 export async function currentAccount(): Promise<AccountProfile | null> {

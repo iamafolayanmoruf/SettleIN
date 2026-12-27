@@ -14,7 +14,8 @@ import { SocialSignIn } from "./social";
 export function SignInForm() {
   const router = useRouter();
   const search = useSearchParams();
-  const next = safeReturnPath(search.get("next")) || "/dashboard";
+  const requested = safeReturnPath(search.get("next"));
+  const next = requested?.startsWith("/dashboard") ? requested : "/dashboard";
   const justConfirmed = search.get("confirmed") === "1";
   const justReset = search.get("reset") === "1";
   const justDeleted = search.get("deleted") === "1";
