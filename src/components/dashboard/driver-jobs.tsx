@@ -288,8 +288,8 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
                 <dl className="mt-3 grid gap-1 text-sm">
                   <p>Booking reference: {job.reference}</p>
                   <p>Country travelling from: {job.country}</p>
-                  <p>Airline: {job.airline || "Not added"}</p>
-                  <p>Flight number: {job.flightNumber || "Not added"}</p>
+                  {job.airline ? <p>Airline: {job.airline}</p> : null}
+                  {job.flightNumber ? <p>Flight number: {job.flightNumber}</p> : null}
                   <p>Arrival: {job.arrivalDate} {job.arrivalTime}</p>
                   <p>Pickup airport: {job.airport}</p>
                   <p>Destination address: {job.address}</p>

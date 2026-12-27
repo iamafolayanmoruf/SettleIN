@@ -92,8 +92,6 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
           <Item label="Phone" value={booking.passenger.phone} />
           <Item label="Country of departure" value={booking.flight.departureCountry} />
           <Item label="Airport" value={booking.flight.airportLabel} />
-          <Item label="Airline" value={booking.flight.airline || "Not provided yet"} />
-          <Item label="Flight number" value={booking.flight.flightNumber || "Not provided yet"} />
           <Item label="Arrival" value={`${booking.flight.arrivalDate} ${booking.flight.arrivalTime}`} />
           <Item label="Passengers" value={String(booking.flight.passengers)} />
           <Item label="Luggage" value={String(booking.flight.largeBags)} />
