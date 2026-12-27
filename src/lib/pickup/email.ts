@@ -27,8 +27,8 @@ export function bookingEmail(booking: PickupBooking) {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:24px;padding:32px;">
           <tr><td>
             <p style="margin:0;font-family:Arial,sans-serif;font-size:14px;font-weight:700;letter-spacing:0.04em;color:#0b63f3;">SETTLINGIN</p>
-            <h1 style="margin:16px 0 8px;font-size:28px;line-height:1.2;">Your airport pickup is booked.</h1>
-            <p style="margin:0 0 24px;font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#516175;">Hello ${escapeHtml(name)}, payment has been received. A driver will be assigned before you land, and this reference is the one to keep.</p>
+            <h1 style="margin:16px 0 8px;font-size:28px;line-height:1.2;">Your Airport Pickup has been successfully booked.</h1>
+            <p style="margin:0 0 24px;font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#516175;">Hello ${escapeHtml(name)}, payment has been received. Our Operations Team will assign a professional driver before your scheduled arrival. You will receive your driver's details in the SettlingIn app as soon as a driver has been assigned or accepts your booking.</p>
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-family:Arial,sans-serif;font-size:14px;">
               ${rows.map(([label, value]) => `<tr><td style="padding:8px 0;color:#516175;">${label}</td><td style="padding:8px 0;text-align:right;font-weight:700;">${escapeHtml(value)}</td></tr>`).join("")}
             </table>

@@ -8,7 +8,7 @@ export const quoteInputSchema = z.object({
   arrivalDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   arrivalTime: z.string().regex(/^\d{2}:\d{2}$/),
   passengers: z.number().int().min(1).max(8),
-  largeBags: z.number().int().min(0).max(12),
+  largeBags: z.number().int().min(1).max(12),
   cabinBags: z.number().int().min(0).max(12),
   promoCode: z.string().trim().max(32).optional().default(""),
 });

@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { broadcastPaidBooking, notifyCustomer } from "./dispatch";
 import { sendBookingEmail } from "./email";
 import { deleteHold, getBooking, getHold, listBookings, nextBookingReference, nextPaymentReference, saveBooking } from "./store";
 import type { PickupBooking } from "./types";
@@ -36,5 +37,11 @@ export async function markPaid(id: string, sessionId: string | null, method: str
   paid.email = await sendBookingEmail(paid);
   await saveBooking(paid);
   await deleteHold(id);
+  await notifyCustomer(
+    paid,
+    "Your Airport Pickup has been successfully booked.",
+    "Our Operations Team will assign a professional driver before your scheduled arrival. You will receive your driver's details in the SettlingIn app as soon as a driver has been assigned or accepts your booking.",
+  );
+  await broadcastPaidBooking(paid);
   return paid;
 }

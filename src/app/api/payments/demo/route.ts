@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   }
   const method = demoPaymentMethods.find((item) => item.id === body?.method);
   if (!method) return Response.json({ message: "Choose a payment method." }, { status: 400 });
-  const origin = new URL(request.url).origin;
+  const origin = requestOrigin(request);
   const next = safeReturn(body?.successUrl ?? null, origin) ?? "/dashboard/payments";
   if (payment.status === "paid") return Response.json({ ok: true, url: next });
   await updatePayment(payment.id, { provider: "demo" });
@@ -62,4 +62,12 @@ export async function POST(request: Request) {
   );
   if (!confirmed.ok) return Response.json({ message: confirmed.message }, { status: 400 });
   return Response.json({ ok: true, url: next, method: method.label });
+}
+
+function requestOrigin(request: Request) {
+  const url = new URL(request.url);
+  const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const proto = request.headers.get("x-forwarded-proto") || url.protocol.replace(":", "");
+  if (host) return `${proto}://${host}`;
+  return url.origin;
 }

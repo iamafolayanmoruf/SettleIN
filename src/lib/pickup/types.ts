@@ -9,6 +9,7 @@ export type VehicleConfig = {
   perMilePence: number;
   perMinutePence: number;
   multiplier: number;
+  comfort?: string;
 };
 
 export type AddonConfig = {
@@ -37,6 +38,7 @@ export type PricingConfig = {
   holidays: string[];
   discounts: { code: string; label: string; percentOff: number; active: boolean }[];
   offers: { id: string; label: string; percentOff: number; active: boolean }[];
+  assignmentMinutes?: number;
 };
 
 export type Destination = {
@@ -98,13 +100,46 @@ export type DriverProfile = {
   carPhotoPath?: string;
   photoUrl?: string;
   carPhotoUrl?: string;
+  email?: string;
+  company?: string;
+};
+
+export type PickupStatus =
+  | "awaiting_payment"
+  | "pending_driver"
+  | "assignment_pending"
+  | "driver_assigned"
+  | "preparing"
+  | "en_route"
+  | "picked_up"
+  | "completed"
+  | "cancelled";
+
+export type PickupAssignment = {
+  partnerId: string;
+  name: string;
+  assignedAt: string;
+  expiresAt: string | null;
+  assignedBy: "admin" | "driver";
+  adminEmail?: string;
+};
+
+export type PickupAuditEntry = {
+  id: string;
+  bookingId: string;
+  reference: string;
+  driverName: string;
+  adminEmail: string;
+  action: "Assigned" | "Accepted" | "Declined" | "Cancelled" | "Reassigned" | "Expired" | "Broadcast" | "Ignored" | "Override";
+  reason: string;
+  createdAt: string;
 };
 
 export type PickupBooking = {
   id: string;
   createdAt: string;
   paidAt: string | null;
-  status: "awaiting_payment" | "pending_driver" | "driver_assigned" | "en_route" | "picked_up" | "completed" | "cancelled";
+  status: PickupStatus;
   reference: string;
   paymentReference: string;
   paymentMethod: string | null;
@@ -141,4 +176,6 @@ export type PickupBooking = {
   trackingActive?: boolean;
   lastLocationAt?: string;
   closedByAdmin?: boolean;
+  assignment?: PickupAssignment | null;
+  ignoredDriverIds?: string[];
 };

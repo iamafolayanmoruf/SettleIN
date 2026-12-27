@@ -22,6 +22,22 @@ type Job = {
   email?: string;
   status: string;
   mine: boolean;
+  assignmentPending?: boolean;
+  reference?: string;
+  airport?: string;
+  city?: string;
+  arrivalDate?: string;
+  arrivalTime?: string;
+  vehicle?: string;
+  miles?: string;
+  farePence?: string;
+  airline?: string;
+  flightNumber?: string;
+  country?: string;
+  address?: string;
+  passengers?: string;
+  luggage?: string;
+  expiresAt?: string;
   pickup?: TripStop | null;
   dropoff?: TripStop | null;
 };
@@ -118,23 +134,28 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
     }, () => undefined, { enableHighAccuracy: true, maximumAge: 15_000 });
   }
 
-  async function accept(id: string) {
+  async function act(id: string, action: string, fallback: string) {
     setPending(id);
     setMessage("");
     const response = await fetch("/api/partner/jobs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, action: "accept" }),
+      body: JSON.stringify({ id, action }),
     });
     const body = (await response.json().catch(() => null)) as { message?: string } | null;
     setPending("");
     if (!response.ok) {
-      setMessage(body?.message || "Another driver accepted this request.");
+      setMessage(body?.message || fallback);
       await load();
-      return;
+      return false;
     }
-    setAcceptNotice(id);
     await load();
+    return true;
+  }
+
+  async function accept(id: string) {
+    const ok = await act(id, "accept", "This booking has already been accepted by another driver.");
+    if (ok) setAcceptNotice(id);
   }
 
   async function startTrip(id: string) {
@@ -193,44 +214,106 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
     await load();
   }
 
-  const open = jobs.filter((job) => !job.mine);
-  const mine = jobs.filter((job) => job.mine);
+  const open = jobs.filter((job) => !job.mine && !job.assignmentPending);
+  const assigned = jobs.filter((job) => job.assignmentPending);
+  const mine = jobs.filter((job) => job.mine && !job.assignmentPending);
 
   return (
     <div className="grid gap-6">
       {embedded ? null : (
         <header>
           <h1 className="text-3xl font-semibold tracking-[-0.04em]">Ride requests</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Airport pickups and driving requests go to every driver at the same time. The first driver to accept takes the ride, and it leaves every other dashboard.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Paid airport pickups go to every online driver at the same time. The first driver to accept takes the ride, and it leaves every other dashboard. Go online from your dashboard to receive new requests.</p>
         </header>
       )}
       {message ? <p className="text-sm font-semibold">{message}</p> : null}
       <section className="grid gap-3">
-        <h2 className="text-lg font-semibold">Open requests</h2>
-        {open.length === 0 ? <p className="rounded-[1.35rem] border border-border bg-surface px-5 py-8 text-sm text-muted">No open rides right now. A new request shows up here for every driver until someone accepts it.</p> : open.map((job) => (
+        <h2 className="text-lg font-semibold">Available Airport Pickups</h2>
+        {open.length === 0 ? <p className="rounded-[1.35rem] border border-border bg-surface px-5 py-8 text-sm text-muted">No open rides right now. A new request shows up here for every online driver until someone accepts it.</p> : open.map((job) => (
           <article key={job.id} className="rounded-[1.35rem] border border-border bg-surface p-5">
             <p className="text-xs font-semibold text-primary">{job.title}</p>
-            <h3 className="mt-1 text-lg font-semibold">{job.passenger || "Member"}</h3>
-            <p className="mt-1 text-sm text-muted">{job.summary}</p>
-            {job.when ? <p className="mt-1 text-sm">{job.when}</p> : null}
-            <button type="button" disabled={pending === job.id} onClick={() => void accept(job.id)} className="mt-4 min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Accepting…" : "Accept request"}</button>
+            {job.kind === "pickup" ? (
+              <dl className="mt-3 grid gap-1 text-sm">
+                <p><span className="text-muted">Booking reference:</span> {job.reference || "Pending"}</p>
+                <p><span className="text-muted">Pickup airport:</span> {job.airport || job.summary}</p>
+                <p><span className="text-muted">Destination city:</span> {job.city || "Shown after you accept"}</p>
+                <p><span className="text-muted">Arrival date:</span> {job.arrivalDate || job.when}</p>
+                <p><span className="text-muted">Arrival time:</span> {job.arrivalTime || ""}</p>
+                <p><span className="text-muted">Vehicle required:</span> {job.vehicle || "Airport pickup"}</p>
+                <p><span className="text-muted">Estimated distance:</span> {job.miles ? `${Number(job.miles).toFixed(1)} miles` : "—"}</p>
+                <p><span className="text-muted">Estimated fare:</span> {job.farePence ? `£${(Number(job.farePence) / 100).toFixed(2)}` : "—"}</p>
+              </dl>
+            ) : (
+              <>
+                <h3 className="mt-1 text-lg font-semibold">{job.passenger || "Member"}</h3>
+                <p className="mt-1 text-sm text-muted">{job.summary}</p>
+                {job.when ? <p className="mt-1 text-sm">{job.when}</p> : null}
+              </>
+            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" disabled={pending === job.id} onClick={() => void accept(job.id)} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Accepting…" : job.kind === "pickup" ? "Accept Ride" : "Accept request"}</button>
+              {job.kind === "pickup" ? <button type="button" disabled={pending === job.id} onClick={() => void act(job.id, "ignore", "That request could not be ignored.")} className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold">Ignore</button> : null}
+            </div>
           </article>
         ))}
       </section>
+      {assigned.length ? (
+        <section className="grid gap-3">
+          <h2 className="text-lg font-semibold">Assignments waiting for you</h2>
+          {assigned.map((job) => (
+            <article key={job.id} className="rounded-[1.35rem] border border-border bg-surface p-5">
+              <p className="text-xs font-semibold text-primary">Admin assignment</p>
+              <p className="mt-2 text-sm">Booking reference: {job.reference}</p>
+              <p className="text-sm">Pickup airport: {job.airport}</p>
+              <p className="text-sm">Destination city: {job.city}</p>
+              <p className="text-sm">Arrival: {job.arrivalDate} {job.arrivalTime}</p>
+              {job.expiresAt ? <p className="mt-1 text-sm text-muted">Respond before {new Date(job.expiresAt).toLocaleString("en-GB", { timeZone: "Europe/London" })}</p> : null}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" disabled={pending === job.id} onClick={() => void accept(job.id)} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Accept Assignment</button>
+                <button type="button" disabled={pending === job.id} onClick={() => void act(job.id, "decline", "This assignment could not be declined.")} className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold">Decline Assignment</button>
+              </div>
+            </article>
+          ))}
+        </section>
+      ) : null}
       <section className="grid gap-3">
-        <h2 className="text-lg font-semibold">Accepted by you</h2>
+        <h2 className="text-lg font-semibold">My Assigned Jobs</h2>
         {mine.length === 0 ? <p className="text-sm text-muted">Accepted requests will stay here so you can call and chat.</p> : mine.map((job) => (
           <article key={job.id} id={`trip-${job.id}`} className="grid gap-4 rounded-[1.35rem] border border-border bg-surface p-5">
             <div>
               <p className="text-xs font-semibold text-primary">{job.title}</p>
               <h3 className="mt-1 font-semibold">{job.passenger || "Member"}</h3>
               <p className="text-sm text-muted">{job.summary}</p>
+              {job.kind === "pickup" ? (
+                <dl className="mt-3 grid gap-1 text-sm">
+                  <p>Booking reference: {job.reference}</p>
+                  <p>Country travelling from: {job.country}</p>
+                  <p>Airline: {job.airline || "Not added"}</p>
+                  <p>Flight number: {job.flightNumber || "Not added"}</p>
+                  <p>Arrival: {job.arrivalDate} {job.arrivalTime}</p>
+                  <p>Pickup airport: {job.airport}</p>
+                  <p>Destination address: {job.address}</p>
+                  <p>Passengers: {job.passengers}</p>
+                  <p>Luggage: {job.luggage}</p>
+                  <p>Vehicle category: {job.vehicle}</p>
+                </dl>
+              ) : null}
               {job.when ? <p className="mt-1 text-sm">{job.when}</p> : null}
               {job.phone ? <a href={`tel:${job.phone}`} className="mt-2 inline-flex text-sm font-semibold text-primary">Call {job.phone}</a> : null}
               {job.kind === "removals" && job.email ? <p className="mt-1 text-sm">{job.email}</p> : null}
               {rideLabel(job.status) ? <p className="mt-3 text-sm font-semibold">{rideLabel(job.status)}</p> : null}
               {job.kind === "pickup" && job.status === "driver_assigned" ? (
-                <button type="button" disabled={pending === job.id} onClick={() => void startTrip(job.id)} className="mt-4 min-h-12 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Starting…" : "Start Trip"}</button>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" disabled={pending === job.id} onClick={() => void act(job.id, "prepare", "Preparation could not be started.")} className="min-h-12 rounded-full border border-border px-5 text-sm font-semibold">Preparing for pickup</button>
+                  <button type="button" disabled={pending === job.id} onClick={() => void startTrip(job.id)} className="min-h-12 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Starting…" : "Start Trip"}</button>
+                  <button type="button" disabled={pending === job.id} onClick={() => void act(job.id, "cancel", "This booking could not be cancelled.")} className="min-h-12 rounded-full border border-border px-5 text-sm font-semibold">Cancel assignment</button>
+                </div>
+              ) : null}
+              {job.kind === "pickup" && job.status === "preparing" ? (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" disabled={pending === job.id} onClick={() => void startTrip(job.id)} className="min-h-12 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Starting…" : "Start Trip"}</button>
+                  <button type="button" disabled={pending === job.id} onClick={() => void act(job.id, "cancel", "This booking could not be cancelled.")} className="min-h-12 rounded-full border border-border px-5 text-sm font-semibold">Cancel assignment</button>
+                </div>
               ) : null}
               {job.kind === "pickup" && job.status === "en_route" ? (
                 <button type="button" disabled={pending === job.id} onClick={() => setCompleteJob(job.id)} className="mt-4 min-h-12 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60">Complete Trip</button>

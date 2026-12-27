@@ -12,6 +12,8 @@ export async function GET() {
       passengers: vehicle.passengers,
       largeBags: vehicle.largeBags,
       cabinBags: vehicle.cabinBags,
+      comfort: vehicle.comfort,
+      multiplier: vehicle.multiplier,
     })),
     addons: pricing.addons,
   });

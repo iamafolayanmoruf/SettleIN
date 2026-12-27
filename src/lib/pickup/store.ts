@@ -35,11 +35,30 @@ function queue<T>(task: () => Promise<T>) {
 }
 
 export async function readPricing(): Promise<PricingConfig> {
+  const fallback = defaults as PricingConfig;
   try {
     const raw = await readFile(await pricingPath(), "utf8");
-    return JSON.parse(raw) as PricingConfig;
+    const parsed = JSON.parse(raw) as PricingConfig;
+    const hasNewVehicles = parsed.vehicles?.some((vehicle) => vehicle.id === "small");
+    if (!hasNewVehicles) {
+      return {
+        ...fallback,
+        ...parsed,
+        vehicles: fallback.vehicles,
+        assignmentMinutes: parsed.assignmentMinutes ?? fallback.assignmentMinutes ?? 30,
+      };
+    }
+    return {
+      ...fallback,
+      ...parsed,
+      vehicles: parsed.vehicles.map((vehicle) => {
+        const match = fallback.vehicles.find((item) => item.id === vehicle.id);
+        return { ...match, ...vehicle, multiplier: vehicle.multiplier || match?.multiplier || 1 };
+      }),
+      assignmentMinutes: parsed.assignmentMinutes ?? fallback.assignmentMinutes ?? 30,
+    };
   } catch {
-    return defaults as PricingConfig;
+    return fallback;
   }
 }
 

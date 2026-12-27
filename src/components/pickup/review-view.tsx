@@ -21,14 +21,13 @@ export function ReviewView() {
 
   if (!draft) return <p className="px-5 py-16 text-center text-muted">Opening your booking summary…</p>;
   const fare = draft.quote.fares.find((item) => item.vehicleId === draft.vehicleId);
-  const addons = draft.quote.addons.filter((addon) => draft.addonIds.includes(addon.id));
 
   return (
     <motion.div className="mx-auto grid max-w-3xl gap-6 px-5 py-12" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
       <header>
-        <p className="text-sm font-semibold text-primary">Step 2 of 3</p>
-        <h1 className="mt-2 text-4xl font-extrabold tracking-[-0.04em]">Review your pickup.</h1>
-        <p className="mt-3 text-muted">Nothing is booked until payment succeeds. Check the journey, then continue.</p>
+        <p className="text-sm font-semibold text-primary">Payment</p>
+        <h1 className="mt-2 text-4xl font-extrabold tracking-[-0.04em]">Review and pay for your pickup.</h1>
+        <p className="mt-3 text-muted">Nothing is booked until payment succeeds. The fare below stays fixed after payment.</p>
       </header>
       <section className="rounded-[1.5rem] border border-border bg-surface p-6">
         <h2 className="text-lg font-semibold">Journey</h2>
@@ -41,9 +40,8 @@ export function ReviewView() {
           <Item label="Arrival time" value={draft.arrivalTime} />
           <Item label="Destination" value={draft.quote.destination.address} />
           <Item label="Passengers" value={String(draft.passengers)} />
-          <Item label="Luggage" value={`${draft.largeBags} large · ${draft.cabinBags} cabin`} />
+          <Item label="Luggage" value={String(draft.largeBags)} />
           <Item label="Vehicle" value={draft.vehicleName} />
-          <Item label="Add-ons" value={addons.length ? addons.map((addon) => addon.name).join(", ") : "None"} />
           <Item label="Estimated distance" value={`${draft.quote.miles.toFixed(1)} miles`} />
           <Item label="Estimated travel time" value={formatMinutes(draft.quote.minutes)} />
         </dl>
@@ -51,15 +49,11 @@ export function ReviewView() {
       <section className="rounded-[1.5rem] border border-border bg-surface p-6">
         <h2 className="text-lg font-semibold">Fare</h2>
         <dl className="mt-4 grid gap-3 text-sm">
-          {fare ? <Item label="Base fare" value={formatPence(fare.basePence)} /> : null}
-          {fare ? <Item label="Distance" value={formatPence(fare.distancePence)} /> : null}
-          {fare ? <Item label="Time" value={formatPence(fare.timePence)} /> : null}
-          {fare ? <Item label="Airport fee" value={formatPence(fare.airportPence)} /> : null}
+          {fare ? <Item label="Small fare" value={formatPence(Math.round(fare.farePence / (fare.multiplier || 1)))} /> : null}
+          {fare ? <Item label="Vehicle" value={draft.vehicleName} /> : null}
+          {fare ? <Item label="Vehicle multiplier" value={`${fare.multiplier.toFixed(2)}×`} /> : null}
           {fare?.surchargePence ? <Item label={fare.surchargeLabel || "Surcharge"} value={formatPence(fare.surchargePence)} /> : null}
           {fare?.discountPence ? <Item label={fare.discountLabel || "Discount"} value={`−${formatPence(fare.discountPence)}`} /> : null}
-          {addons.map((addon) => (
-            <Item key={addon.id} label={addon.name} value={formatPence(addon.pricePence)} />
-          ))}
           <Item label="Taxes" value="£0.00" />
         </dl>
         <p className="mt-2 text-xs text-muted">No extra tax is added. The fare below is the amount payable.</p>

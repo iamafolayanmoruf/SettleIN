@@ -45,6 +45,10 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
 
   useEffect(() => {
     setOnline(loadFlag(account.email, "online"));
+    void fetch("/api/partner/availability").then(async (response) => {
+      const body = (await response.json().catch(() => null)) as { online?: boolean } | null;
+      if (response.ok && typeof body?.online === "boolean") setOnline(body.online);
+    });
     void Promise.all([currentAccount(), loadDriverDocuments(account.id), loadVerificationState(), loadPartnerApplication(account)]).then(([profile, rows, live, application]) => {
       const docs: Record<string, { fileName: string; previewUrl: string }> = {};
       for (const row of rows) docs[row.kind] = { fileName: row.fileName, previewUrl: row.previewUrl };
@@ -59,6 +63,11 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
     const next = !online;
     setOnline(next);
     saveFlag(account.email, "online", next);
+    void fetch("/api/partner/availability", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ online: next }),
+    });
   }
 
   return (
