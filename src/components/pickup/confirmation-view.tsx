@@ -68,7 +68,7 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
       <header>
         <motion.p className="text-sm font-semibold text-primary" initial={reduce ? false : { scale: 0.8 }} animate={{ scale: 1 }}>Payment successful</motion.p>
         <h1 className="mt-2 text-4xl font-extrabold tracking-[-0.04em]">Your Airport Pickup has been successfully booked.</h1>
-        <p className="mt-3 text-muted">Our Operations Team will assign a professional driver before your scheduled arrival. You will receive your driver's details in the SettlingIn app as soon as a driver has been assigned or accepts your booking.</p>
+        <p className="mt-3 text-muted">Our Operations Team will assign a professional driver before your scheduled arrival. You will receive your driver&apos;s details in the SettlingIn app as soon as a driver has been assigned or accepts your booking.</p>
       </header>
       <MapPreview
         path={booking.quote.path}
