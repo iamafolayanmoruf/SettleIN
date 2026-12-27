@@ -391,6 +391,7 @@ html.dark [data-app-shell] .border-\[\#eef2f7\] {
   box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.22);
 }
 
+.settle-pin-user .settle-pin-mark,
 .settle-pin-pickup .settle-pin-mark {
   background: #0b63f3;
 }

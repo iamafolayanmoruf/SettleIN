@@ -175,6 +175,9 @@ export type PickupBooking = {
   tripCompletedAt?: string;
   trackingActive?: boolean;
   lastLocationAt?: string;
+  lastLatitude?: number;
+  lastLongitude?: number;
+  passengerLocation?: { lat: number; lng: number; at: string };
   closedByAdmin?: boolean;
   assignment?: PickupAssignment | null;
   ignoredDriverIds?: string[];
