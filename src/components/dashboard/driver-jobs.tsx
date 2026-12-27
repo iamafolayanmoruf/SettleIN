@@ -118,7 +118,7 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
     let lastSent = 0;
     watchers.current[id] = navigator.geolocation.watchPosition((position) => {
       const now = Date.now();
-      if (now - lastSent < 30_000) return;
+      if (now - lastSent < 8_000) return;
       lastSent = now;
       void fetch("/api/partner/trip-location", {
         method: "POST",
