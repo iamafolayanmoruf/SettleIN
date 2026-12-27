@@ -2,8 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { PhoneField } from "@/components/auth/fields";
 import { currentAccount } from "@/lib/auth/client";
+import { detectCountryIso, findCountry, splitInternationalPhone } from "@/lib/auth/countries";
 import { pickupAirports } from "@/lib/pickup/airports";
 import { savePickupDraft } from "@/lib/pickup/draft";
 import { formatMinutes, formatPence } from "@/lib/pickup/money";
@@ -40,6 +42,10 @@ export function BookingFlow() {
   const [step, setStep] = useState<"form" | "vehicles">("form");
   const [fullName, setFullName] = useState("");
   const [passenger, setPassenger] = useState<Passenger>({ firstName: "", lastName: "", email: "", phone: "" });
+  const [phoneCountry, setPhoneCountry] = useState("GB");
+  const [phoneNational, setPhoneNational] = useState("");
+  const phoneIso = useRef(phoneCountry);
+  const phoneLocal = useRef(phoneNational);
   const [departureCountry, setDepartureCountry] = useState("");
   const [airportId, setAirportId] = useState("LHR");
   const [arrivalDate, setArrivalDate] = useState("");
@@ -65,15 +71,23 @@ export function BookingFlow() {
     next.setDate(next.getDate() + 1);
     setArrivalDate(next.toISOString().slice(0, 10));
     setArrivalTime("14:30");
+    setPhoneCountry(detectCountryIso());
     void currentAccount().then((account) => {
       if (!account) return;
       const name = `${account.firstName} ${account.lastName}`.trim();
       setFullName(name);
+      if (account.phone) {
+        const saved = splitInternationalPhone(account.phone);
+        phoneIso.current = saved.iso;
+        phoneLocal.current = saved.national;
+        setPhoneCountry(saved.iso);
+        setPhoneNational(saved.national);
+      }
       setPassenger({
         firstName: account.firstName,
         lastName: account.lastName || account.firstName,
         email: account.email,
-        phone: "",
+        phone: account.phone || "",
       });
     });
   }, []);
@@ -152,6 +166,15 @@ export function BookingFlow() {
   const vehicleList = catalog.data?.vehicles ?? [];
   const vehicleName = vehicleList.find((vehicle) => vehicle.id === vehicleId)?.name ?? "Vehicle";
   const suggestions = places.data ?? [];
+
+  function savePhone(iso: string, national: string) {
+    phoneIso.current = iso;
+    phoneLocal.current = national;
+    setPhoneCountry(iso);
+    setPhoneNational(national);
+    const dial = findCountry(iso).dial;
+    setPassenger((current) => ({ ...current, phone: national.trim() ? `${dial} ${national.trim()}` : "" }));
+  }
 
   function applyName(value: string) {
     setFullName(value);
@@ -293,10 +316,13 @@ export function BookingFlow() {
                 Email address
                 <input className={field} type="email" value={passenger.email} onChange={(event) => setPassenger({ ...passenger, email: event.target.value })} autoComplete="email" />
               </label>
-              <label className="grid gap-2 text-sm font-medium">
-                Phone number
-                <input className={field} type="tel" value={passenger.phone} onChange={(event) => setPassenger({ ...passenger, phone: event.target.value })} autoComplete="tel" placeholder="Include the country code if you have one" />
-              </label>
+              <PhoneField
+                countryIso={phoneCountry}
+                phone={phoneNational}
+                onCountry={(iso) => savePhone(iso, phoneLocal.current)}
+                onPhone={(value) => savePhone(phoneIso.current, value)}
+                onBlur={() => undefined}
+              />
             </section>
 
             <section className="grid gap-4 rounded-[1.5rem] border border-border bg-surface p-5">
@@ -409,7 +435,7 @@ export function BookingFlow() {
                     />
                   </label>
                   {open && canSearchAddress(query.trim()) && !destinationId ? (
-                    <ul id={`${listId}-list`} role="listbox" className="max-h-72 overflow-auto rounded-2xl border border-border">
+                    <ul id={`${listId}-list`} role="listbox" className="max-h-80 overflow-auto rounded-2xl border border-border">
                       {places.isFetching || query.trim() !== debounced ? <li className="px-4 py-3 text-sm text-muted">Searching addresses…</li> : null}
                       {!places.isFetching && query.trim() === debounced && suggestions.length === 0 ? (
                         <li className="px-4 py-3 text-sm text-muted">We couldn&apos;t find that address. Please check the postcode or continue typing.</li>
