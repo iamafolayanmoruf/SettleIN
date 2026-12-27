@@ -4,7 +4,8 @@ import { ChevronDown, LayoutDashboard, LogOut, Menu, Search, X } from "lucide-re
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { currentAccount, signOut } from "@/lib/auth/client";
+import { currentAccount, signInWithSocial, signOut } from "@/lib/auth/client";
+import { rememberedAuthMethod } from "@/lib/auth/social-account";
 import { ThemeToggle } from "@/components/marketing/theme";
 import { NotificationBell } from "@/components/notifications/bell";
 import type { AccountProfile } from "@/lib/auth/types";
@@ -147,7 +148,16 @@ function AccountLinks({ account, mobile = false, onNavigate }: { account: Accoun
   if (!account) {
     return (
       <div className={mobile ? "grid gap-2 px-1 pt-2" : "hidden items-center gap-2 xl:flex"}>
-        <Link href="/login" onClick={onNavigate} className={mobile ? "rounded-full border border-border px-4 py-3 text-center font-semibold" : "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold"}>
+        <Link
+          href="/login"
+          onClick={(event) => {
+            onNavigate?.();
+            if (rememberedAuthMethod() !== "google") return;
+            event.preventDefault();
+            void signInWithSocial("google", "login");
+          }}
+          className={mobile ? "rounded-full border border-border px-4 py-3 text-center font-semibold" : "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold"}
+        >
           Sign In
         </Link>
         <Link href="/create-account" onClick={onNavigate} className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">

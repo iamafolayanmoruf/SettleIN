@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { currentAccount, rememberReturnPath, signIn, signOut } from "@/lib/auth/client";
+import { currentAccount, rememberReturnPath, signIn, signInWithSocial, signOut } from "@/lib/auth/client";
 import { safeReturnPath } from "@/lib/auth/return-path";
 import { fieldErrors, signInSchema } from "@/lib/auth/schema";
 import { FieldLabel, FieldMessage, PasswordField, textFieldClass } from "./fields";
@@ -18,11 +18,13 @@ export function SignInForm() {
   const justConfirmed = search.get("confirmed") === "1";
   const justReset = search.get("reset") === "1";
   const justDeleted = search.get("deleted") === "1";
+  const googleReturn = search.get("google") === "1";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
+  const [googlePending, setGooglePending] = useState(false);
   const [formError, setFormError] = useState("");
 
   useEffect(() => {
@@ -40,11 +42,32 @@ export function SignInForm() {
       }
       router.replace(next);
     });
-  }, [justConfirmed, justDeleted, justReset, next, router, search]);
+  }, [googleReturn, justConfirmed, justDeleted, justReset, next, router, search]);
+
+  useEffect(() => {
+    if (!googleReturn || justConfirmed || justDeleted || justReset) return;
+    setGooglePending(true);
+    void signInWithSocial("google", "login").then((result) => {
+      if (!result.ok) {
+        setGooglePending(false);
+        setFormError(result.message);
+      }
+    });
+  }, [googleReturn, justConfirmed, justDeleted, justReset]);
 
   const parsed = signInSchema.safeParse({ email, password });
   const errors = parsed.success ? {} : fieldErrors(parsed.error);
   const show = (name: "email" | "password") => (touched[name] || submitted ? errors[name] : undefined);
+
+  async function continueWithGoogle() {
+    setGooglePending(true);
+    setFormError("");
+    const result = await signInWithSocial("google", "login");
+    if (!result.ok) {
+      setGooglePending(false);
+      setFormError(result.message);
+    }
+  }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -80,6 +103,13 @@ export function SignInForm() {
       {search.get("error") && search.get("error") !== "google" ? <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm leading-6 text-danger">{search.get("error")}</p> : null}
       {justDeleted ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Your account has been deleted, along with the profile, documents, and requests stored for it.</p> : null}
       {search.get("suspended") === "1" ? <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm leading-6 text-danger">This account is suspended.</p> : null}
+      <div className="mt-8 grid gap-3">
+        <p className="text-sm leading-6 text-muted">If you created your account with Google, sign in with Google. You do not need a password.</p>
+        <Button type="button" className="min-h-14 w-full text-base" disabled={googlePending || pending} onClick={() => void continueWithGoogle()}>
+          {googlePending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+          {googlePending ? "Opening Google" : "Sign in with Google"}
+        </Button>
+      </div>
       <form className="mt-8 grid gap-5" onSubmit={onSubmit} noValidate>
         <div>
           <FieldLabel htmlFor="sign-in-email">Email address</FieldLabel>
@@ -120,12 +150,12 @@ export function SignInForm() {
             {formError}
           </p>
         ) : null}
-        <Button type="submit" className="min-h-14 w-full text-base" disabled={!parsed.success || pending}>
+        <Button type="submit" className="min-h-14 w-full text-base" disabled={pending || googlePending || !parsed.success}>
           {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
           {pending ? "Signing in" : "Sign in"}
         </Button>
       </form>
-      <SocialSignIn />
+      <SocialSignIn hideGoogle />
       <p className="mt-6 text-center text-sm text-muted">
         New to SettlingIN?{" "}
         <Link href={next === "/dashboard" ? "/create-account" : `/create-account?next=${encodeURIComponent(next)}`} className="font-semibold text-primary">

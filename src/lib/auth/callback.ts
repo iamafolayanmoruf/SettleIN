@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import type { EmailOtpType, User } from "@supabase/supabase-js";
 import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { safeReturnPath } from "@/lib/auth/return-path";
+import { isSocialAccount } from "@/lib/auth/social-account";
 import { sendWelcomeEmail } from "@/lib/auth/welcome-mail";
 import { saveAccountNotice } from "@/lib/notifications/save";
 import { grantAdminSession } from "@/lib/pickup/admin-auth";
@@ -78,10 +79,11 @@ export async function finishAuthCallback(request: Request) {
   const user = data.user;
   if (!user) return redirectTo("/login");
   const provider = typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : "email";
-  const social = provider === "google" || provider.startsWith("custom:");
   const intent = googleIntent(request);
-  const createdNow = social && isFreshAccount(user);
-  if (social && intent !== "signup" && createdNow) {
+  const googleCreated = provider === "google" || provider.startsWith("custom:");
+  const social = isSocialAccount(user) || (Boolean(code) && intent !== null);
+  const createdNow = googleCreated && isFreshAccount(user);
+  if (googleCreated && intent !== "signup" && createdNow) {
     await supabase.rpc("rollback_new_google_account");
     await supabase.auth.signOut();
     return redirectTo("/create-account?notice=google");
@@ -130,11 +132,12 @@ export async function finishAuthCallback(request: Request) {
   return dashboardAdmin ? grantAdminSession(redirect) : redirect;
 }
 
-function googleIntent(request: Request): "login" | "signup" {
+function googleIntent(request: Request): "login" | "signup" | null {
   const query = new URL(request.url).searchParams.get("intent");
   if (query === "signup" || query === "login") return query;
   const match = (request.headers.get("cookie") ?? "").match(/(?:^|; )settlingin_google_intent=(signup|login)(?:;|$)/);
-  return match?.[1] === "signup" ? "signup" : "login";
+  if (match?.[1] === "signup" || match?.[1] === "login") return match[1];
+  return null;
 }
 
 function isFreshAccount(user: User) {
