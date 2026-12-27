@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown, Eye, EyeOff } from "lucide-react";
 import { useId, useState } from "react";
-import { countries, findCountry, flagEmoji } from "@/lib/auth/countries";
+import { countries, countryFromTypedNumber, findCountry, flagEmoji } from "@/lib/auth/countries";
 import { passwordStrength } from "@/lib/auth/schema";
 import { cn } from "@/lib/utils";
 
@@ -147,11 +147,14 @@ export function PhoneField({
   const [query, setQuery] = useState("");
   const country = findCountry(countryIso);
   const messageId = `${id}-message`;
-  const filtered = countries.filter((item) => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return true;
-    return `${item.name} ${item.dial} ${item.iso}`.toLowerCase().includes(needle);
-  });
+  const filtered = countries
+    .filter((item) => {
+      const needle = query.trim().toLowerCase();
+      if (!needle) return true;
+      return `${item.name} ${item.dial} ${item.iso}`.toLowerCase().includes(needle);
+    })
+    .slice()
+    .sort((left, right) => left.name.localeCompare(right.name));
   const state = error ? "error" : success ? "success" : "idle";
 
   return (
@@ -178,14 +181,22 @@ export function PhoneField({
           value={phone}
           aria-invalid={Boolean(error)}
           aria-describedby={error || success ? messageId : undefined}
-          onChange={(event) => onPhone(event.target.value)}
+          onChange={(event) => {
+            const typed = countryFromTypedNumber(event.target.value, countryIso);
+            if (typed) {
+              onCountry(typed.iso);
+              onPhone(typed.national);
+              return;
+            }
+            onPhone(event.target.value.replace(/^\s+/, ""));
+          }}
           onBlur={onBlur}
           className="min-h-14 w-full bg-transparent px-4 text-base outline-none"
         />
       </div>
       {open ? (
-        <div className="relative">
-          <div className="absolute z-20 mt-2 w-full rounded-2xl border border-border bg-surface p-2 shadow-[0_20px_50px_-28px_rgba(16,35,58,0.45)]">
+        <div className="relative z-30">
+          <div className="mt-2 w-full rounded-2xl border border-border bg-surface p-2 shadow-[0_20px_50px_-28px_rgba(16,35,58,0.45)]">
             <input
               autoFocus
               value={query}

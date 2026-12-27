@@ -20,7 +20,7 @@ export const bookingInputSchema = quoteInputSchema.extend({
     firstName: z.string().trim().min(1).max(60),
     lastName: z.string().trim().min(1).max(60),
     email: z.string().trim().email().max(120),
-    phone: z.string().trim().min(8).max(24),
+    phone: z.string().trim().min(8).max(40),
   }),
   departureCountry: z.string().trim().refine(isDepartureCountry, "Choose the country you are flying from."),
   airline: z.string().trim().max(60).optional().default(""),

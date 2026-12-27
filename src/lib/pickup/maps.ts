@@ -47,6 +47,10 @@ export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
   if (q.length < 3 && !/^[A-Za-z]{1,2}\d/.test(q)) return [];
   const cached = recall<PlaceSuggestion[]>(`search:${q.toLowerCase()}`);
   if (cached) return cached;
+  if (fullPostcode.test(q.replace(/\s+/g, ""))) {
+    const addresses = await postcodeAddressSuggestions(q);
+    if (addresses.length) return remember(`search:${q.toLowerCase()}`, addresses, 10 * 60 * 1000);
+  }
   if (googleKey()) {
     try {
       const google = await googleAutocomplete(q);
@@ -84,6 +88,16 @@ export async function lookupDestination(id: string): Promise<Destination | null>
   if (id.startsWith("google:") && googleKey()) {
     const destination = await googleDetails(id.slice("google:".length));
     return destination ? remember(`place:${id}`, destination) : null;
+  }
+  if (id.startsWith("ideal:")) {
+    try {
+      const parsed = JSON.parse(decodeURIComponent(id.slice("ideal:".length))) as Partial<Destination>;
+      if (parsed.lat == null || parsed.lng == null || !parsed.postcode) return null;
+      const destination = place(id, parsed.label || parsed.address || parsed.postcode, parsed.address || parsed.label || parsed.postcode, parsed.city || "", parsed.county || "", parsed.postcode, parsed.lat, parsed.lng);
+      return remember(`place:${id}`, destination);
+    } catch {
+      return null;
+    }
   }
   if (id.startsWith("postcode:")) {
     const destination = await postcodeDestination(id.slice("postcode:".length));
@@ -195,6 +209,122 @@ function isUkDestination(destination: Destination) {
 }
 
 const fullPostcode = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i;
+
+type IdealAddress = {
+  line_1?: string;
+  line_2?: string;
+  line_3?: string;
+  post_town?: string;
+  postcode?: string;
+  county?: string;
+  latitude?: number;
+  longitude?: number;
+  organisation_name?: string;
+};
+
+async function postcodeAddressSuggestions(query: string): Promise<PlaceSuggestion[]> {
+  const compact = query.toUpperCase().replace(/\s+/g, "");
+  try {
+    const licensed = await idealPostcodeAddresses(compact);
+    if (licensed.length) return licensed;
+  } catch {
+    /* Use the open address sources below. */
+  }
+  const [open, sold] = await Promise.all([overpassAddresses(compact), landRegistryAddresses(compact)]);
+  return uniqueSuggestions([...open, ...sold]);
+}
+
+async function idealPostcodeAddresses(compact: string): Promise<PlaceSuggestion[]> {
+  const key = process.env.IDEAL_POSTCODES_API_KEY?.trim() || "ak_test";
+  const collected: IdealAddress[] = [];
+  let page = 0;
+  let total = 1;
+  while (collected.length < total && page < 4) {
+    const url = new URL(`https://api.ideal-postcodes.co.uk/v1/postcodes/${encodeURIComponent(compact)}`);
+    url.searchParams.set("api_key", key);
+    url.searchParams.set("page", String(page));
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return [];
+    const body = (await response.json()) as { result?: IdealAddress[]; total?: number };
+    const pageRows = body.result ?? [];
+    total = body.total ?? pageRows.length;
+    collected.push(...pageRows);
+    if (!pageRows.length) break;
+    page += 1;
+  }
+  return collected
+    .map((row) => idealSuggestion(row))
+    .filter((item): item is PlaceSuggestion => Boolean(item))
+    .sort((left, right) => left.label.localeCompare(right.label, "en", { numeric: true }));
+}
+
+function idealSuggestion(row: IdealAddress): PlaceSuggestion | null {
+  if (row.latitude == null || row.longitude == null || !row.postcode) return null;
+  const lines = [row.line_1, row.line_2, row.line_3].filter((line): line is string => Boolean(line && !line.includes(row.postcode || "")));
+  const label = lines.join(", ") || row.organisation_name || row.postcode;
+  const city = row.post_town || "";
+  const destination = place("ideal", label, [label, city, row.postcode].filter(Boolean).join(", "), city, row.county || "", row.postcode, row.latitude, row.longitude);
+  const id = `ideal:${encodeURIComponent(JSON.stringify({ label: destination.label, address: destination.address, city, county: destination.county, postcode: destination.postcode, lat: destination.lat, lng: destination.lng }))}`;
+  return { id, label, secondary: [city, row.postcode].filter(Boolean).join(", ") };
+}
+
+async function overpassAddresses(compact: string): Promise<PlaceSuggestion[]> {
+  const spaced = compact.replace(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/, "$1 $2");
+  const query = `[out:json][timeout:20];(node["addr:postcode"="${spaced}"];way["addr:postcode"="${spaced}"];);out center tags;`;
+  const response = await fetch("https://overpass.kumi.systems/api/interpreter", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "SettlingIN/1.0 (hello@settlingin.uk)" },
+    body: `data=${encodeURIComponent(query)}`,
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) return [];
+  const body = (await response.json()) as {
+    elements?: { type?: string; id?: number; lat?: number; lon?: number; center?: { lat?: number; lon?: number }; tags?: Record<string, string> }[];
+  };
+  const suggestions: PlaceSuggestion[] = [];
+  for (const element of body.elements ?? []) {
+    const tags = element.tags ?? {};
+    const lat = element.lat ?? element.center?.lat;
+    const lng = element.lon ?? element.center?.lon;
+    if (lat == null || lng == null) continue;
+    const premise = [tags["addr:unit"], tags["addr:flats"], tags["addr:housename"], tags["addr:housenumber"], tags.name].filter(Boolean);
+    const street = tags["addr:street"] || "";
+    const label = [...new Set([...premise, street])].filter(Boolean).join(", ");
+    if (!label) continue;
+    const city = tags["addr:city"] || tags["addr:town"] || "";
+    const destination = place("ideal", label, [label, city, spaced].filter(Boolean).join(", "), city, "", spaced, lat, lng);
+    suggestions.push({
+      id: `ideal:${encodeURIComponent(JSON.stringify({ label, address: destination.address, city, county: "", postcode: spaced, lat, lng }))}`,
+      label,
+      secondary: [city, spaced].filter(Boolean).join(", "),
+    });
+  }
+  return suggestions.sort((left, right) => left.label.localeCompare(right.label, "en", { numeric: true }));
+}
+
+async function landRegistryAddresses(compact: string): Promise<PlaceSuggestion[]> {
+  const spaced = compact.replace(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/, "$1 $2");
+  const sparql = `PREFIX lrcommon: <http://landregistry.data.gov.uk/def/common/> SELECT DISTINCT ?paon ?saon ?street ?town WHERE { ?addr lrcommon:postcode "${spaced}" . OPTIONAL { ?addr lrcommon:paon ?paon } OPTIONAL { ?addr lrcommon:saon ?saon } OPTIONAL { ?addr lrcommon:street ?street } OPTIONAL { ?addr lrcommon:town ?town } } LIMIT 200`;
+  const url = new URL("https://landregistry.data.gov.uk/landregistry/query");
+  url.searchParams.set("query", sparql);
+  const response = await fetch(url, { headers: { Accept: "application/sparql-results+json" }, signal: AbortSignal.timeout(8000) });
+  if (!response.ok) return [];
+  const body = (await response.json()) as { results?: { bindings?: Record<string, { value?: string }>[] } };
+  const centre = await postcodeDestination(compact);
+  if (!centre) return [];
+  return (body.results?.bindings ?? []).flatMap((row) => {
+    const value = (key: string) => row[key]?.value?.trim() || "";
+    const label = [value("saon"), value("paon"), value("street")].filter(Boolean).join(", ");
+    if (!label) return [];
+    const city = value("town");
+    const destination = place("ideal", label, [label, city, spaced].filter(Boolean).join(", "), city, centre.county, spaced, centre.lat, centre.lng);
+    return [{
+      id: `ideal:${encodeURIComponent(JSON.stringify({ label, address: destination.address, city, county: centre.county, postcode: spaced, lat: centre.lat, lng: centre.lng }))}`,
+      label,
+      secondary: [city, spaced].filter(Boolean).join(", "),
+    }];
+  });
+}
 
 async function postcodeSuggestions(query: string): Promise<PlaceSuggestion[]> {
   const spaced = query.trim().toUpperCase().replace(/\s+/g, " ");
