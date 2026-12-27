@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { currentAccount, rememberReturnPath, signIn, signOut } from "@/lib/auth/client";
+import { currentAccount, rememberReturnPath, signIn, signInWithSocial, signOut } from "@/lib/auth/client";
 import { safeReturnPath } from "@/lib/auth/return-path";
 import { fieldErrors, signInSchema } from "@/lib/auth/schema";
 import { FieldLabel, FieldMessage, PasswordField, textFieldClass } from "./fields";
-import { SocialSignIn } from "./social";
+import { Mark, SocialSignIn } from "./social";
 
 export function SignInForm() {
   const router = useRouter();
@@ -24,6 +24,7 @@ export function SignInForm() {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
+  const [googlePending, setGooglePending] = useState(false);
   const [formError, setFormError] = useState("");
 
   useEffect(() => {
@@ -46,6 +47,16 @@ export function SignInForm() {
   const parsed = signInSchema.safeParse({ email, password });
   const errors = parsed.success ? {} : fieldErrors(parsed.error);
   const show = (name: "email" | "password") => (touched[name] || submitted ? errors[name] : undefined);
+
+  async function continueWithGoogle() {
+    setGooglePending(true);
+    setFormError("");
+    const result = await signInWithSocial("google", "login");
+    if (!result.ok) {
+      setGooglePending(false);
+      setFormError(result.message);
+    }
+  }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -81,6 +92,18 @@ export function SignInForm() {
       {search.get("error") && search.get("error") !== "google" ? <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm leading-6 text-danger">{search.get("error")}</p> : null}
       {justDeleted ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Your account has been deleted, along with the profile, documents, and requests stored for it.</p> : null}
       {search.get("suspended") === "1" ? <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm leading-6 text-danger">This account is suspended.</p> : null}
+      <div className="mt-8 grid gap-3">
+        <p className="text-sm leading-6 text-muted">If you created your account with Google, continue with Google. You do not need a password.</p>
+        <button
+          type="button"
+          disabled={googlePending || pending}
+          onClick={() => void continueWithGoogle()}
+          className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-border bg-surface px-4 text-base font-semibold transition hover:-translate-y-0.5 hover:bg-card disabled:opacity-60"
+        >
+          {googlePending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Mark id="google" />}
+          {googlePending ? "Opening Google" : "Google"}
+        </button>
+      </div>
       <form className="mt-8 grid gap-5" onSubmit={onSubmit} noValidate>
         <div>
           <FieldLabel htmlFor="sign-in-email">Email address</FieldLabel>
@@ -121,12 +144,12 @@ export function SignInForm() {
             {formError}
           </p>
         ) : null}
-        <Button type="submit" className="min-h-14 w-full text-base" disabled={!parsed.success || pending}>
+        <Button type="submit" className="min-h-14 w-full text-base" disabled={pending || googlePending || !parsed.success}>
           {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
           {pending ? "Signing in" : "Sign in"}
         </Button>
       </form>
-      <SocialSignIn />
+      <SocialSignIn hideGoogle />
       <p className="mt-6 text-center text-sm text-muted">
         New to SettlingIN?{" "}
         <Link href={next === "/dashboard" ? "/create-account" : `/create-account?next=${encodeURIComponent(next)}`} className="font-semibold text-primary">

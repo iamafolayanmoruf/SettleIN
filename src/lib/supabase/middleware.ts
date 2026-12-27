@@ -4,6 +4,7 @@ import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { sendPartnerMail } from "@/lib/partner/mail";
 import { audienceRedirect } from "@/lib/auth/audience";
 import { safeReturnPath } from "@/lib/auth/return-path";
+import { isSocialAccount } from "@/lib/auth/social-account";
 import type { AccountType } from "@/lib/auth/types";
 
 export async function updateSession(request: NextRequest) {
@@ -33,7 +34,7 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getUser();
   const user = data.user;
   const path = request.nextUrl.pathname;
-  const verified = Boolean(user?.email_confirmed_at);
+  const verified = Boolean(user?.email_confirmed_at) || isSocialAccount(user);
   const accountType = user ? await accountKind(supabase, user) : null;
   const isProtected = path.startsWith("/dashboard") || path.startsWith("/accommodation") || path.startsWith("/recruitment") || path.startsWith("/airport-pickup") || path.startsWith("/assistance") || path.startsWith("/driving-lessons") || path.startsWith("/uk-cv-assistant") || path.startsWith("/pay");
   const isAuthPage = path === "/login" || path === "/create-account";

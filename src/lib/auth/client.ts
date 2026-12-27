@@ -3,6 +3,7 @@ import { findCountry } from "./countries";
 import { safeReturnPath } from "./return-path";
 import type { RegisterInput } from "./schema";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { isSocialAccount, rememberAuthMethod } from "./social-account";
 import type { AccountProfile, AccountType, AuthResult, SocialProvider } from "./types";
 
 const PENDING_KEY = "settlingin.pendingEmail";
@@ -60,7 +61,7 @@ function text(metadata: Record<string, unknown>, key: string) {
   return typeof metadata[key] === "string" ? metadata[key] : "";
 }
 
-function profileFrom(user: { id: string; email?: string; email_confirmed_at?: string | null; created_at?: string; user_metadata: Record<string, unknown> }, row: ProfileRow | null): AccountProfile {
+function profileFrom(user: { id: string; email?: string; email_confirmed_at?: string | null; created_at?: string; user_metadata: Record<string, unknown>; app_metadata?: Record<string, unknown>; identities?: { provider?: string | null }[] | null }, row: ProfileRow | null): AccountProfile {
   const metadata = user.user_metadata ?? {};
   const accountType: AccountType = row?.account_type === "partner" || metadata.account_type === "partner" ? "partner" : "individual";
   return {
@@ -72,7 +73,7 @@ function profileFrom(user: { id: string; email?: string; email_confirmed_at?: st
     phone: row?.phone || text(metadata, "phone"),
     countryIso: row?.country_iso || text(metadata, "country_iso") || "GB",
     marketing: row?.marketing ?? metadata.marketing === true,
-    emailVerified: Boolean(user.email_confirmed_at),
+    emailVerified: Boolean(user.email_confirmed_at) || isSocialAccount(user),
     accountType,
     partnerRole: row?.partner_role || text(metadata, "partner_role"),
     onboardingComplete: row?.onboarding_complete === true,
@@ -172,6 +173,7 @@ export async function signIn(emailInput: string, password: string): Promise<Auth
     return { ok: false, message: "This account is suspended. Contact SettlingIN support.", code: "invalid" };
   }
   rememberEmail(email);
+  rememberAuthMethod("password");
   return { ok: true };
 }
 
@@ -179,6 +181,7 @@ export async function signInWithSocial(provider: SocialProvider, intent: "login"
   const supabase = getSupabase();
   if (!supabase || !isSupabaseConfigured()) return { ok: false, message: missing };
   const providerId = provider === "google" ? "custom:google" : provider;
+  if (provider === "google") rememberAuthMethod("google");
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   document.cookie = `settlingin_google_intent=${intent}; Max-Age=900; Path=/; SameSite=Lax${secure}`;
   const { error } = await supabase.auth.signInWithOAuth({
@@ -200,6 +203,13 @@ export async function hasSignedInSession() {
   if (!supabase) return false;
   const { data } = await supabase.auth.getUser();
   return Boolean(data.user);
+}
+
+export async function currentSessionIsSocial() {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+  const { data } = await supabase.auth.getUser();
+  return isSocialAccount(data.user);
 }
 
 export async function sendPasswordReset(emailInput: string): Promise<AuthResult> {

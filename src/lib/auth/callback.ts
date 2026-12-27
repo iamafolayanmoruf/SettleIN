@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { EmailOtpType, User } from "@supabase/supabase-js";
 import { isPlatformAdminEmail } from "@/lib/admin/access";
+import { googleReturn, isSocialAccount } from "@/lib/auth/social-account";
 import { sendWelcomeEmail } from "@/lib/auth/welcome-mail";
 import { saveAccountNotice } from "@/lib/notifications/save";
 import { grantAdminSession } from "@/lib/pickup/admin-auth";
@@ -57,9 +58,12 @@ export async function finishAuthCallback(request: Request) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-      const retry = /code verifier|flow state/i.test(error.message);
-      if (retry) return redirectTo("/login?error=google");
-      return redirectTo(`/login?error=${encodeURIComponent(error.message)}`);
+      const existing = await supabase.auth.getUser();
+      if (!existing.data.user) {
+        const retry = /code verifier|flow state|already been used/i.test(error.message);
+        if (retry) return redirectTo("/login?error=google");
+        return redirectTo(`/login?error=${encodeURIComponent(error.message)}`);
+      }
     }
   } else if (tokenHash && type && otpTypes.includes(type as EmailOtpType)) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as EmailOtpType });
@@ -77,10 +81,10 @@ export async function finishAuthCallback(request: Request) {
   const user = data.user;
   if (!user) return redirectTo("/login");
   const provider = typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : "email";
-  const social = provider === "google" || provider.startsWith("custom:");
+  const social = isSocialAccount(user) || googleReturn(request);
   const intent = googleIntent(request);
   const createdNow = social && isFreshAccount(user);
-  if (social && intent !== "signup" && createdNow) {
+  if (social && intent !== "signup" && createdNow && !user.email_confirmed_at) {
     await supabase.rpc("rollback_new_google_account");
     await supabase.auth.signOut();
     return redirectTo("/create-account?notice=google");
