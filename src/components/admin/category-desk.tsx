@@ -14,7 +14,7 @@ function when(value: string) {
 
 function labelFor(status: string, kind: RequestCategory) {
   if (status === "driver_assigned") return "Driver accepted";
-  if (status === "pending_driver") return "Finding a driver";
+  if (status === "pending_driver" || status === "assignment_pending") return "Waiting for Driver";
   if (status === "en_route") return "Ride started";
   if (status === "picked_up") return "Driver completed";
   if (kind === "removals" && (status === "completed" || status === "closed")) return "Completed";

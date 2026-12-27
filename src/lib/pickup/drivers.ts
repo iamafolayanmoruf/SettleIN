@@ -13,7 +13,7 @@ export function verifiedDrivers() {
 
 export function assignDriver(bookingId: string, vehicleId: string): DriverProfile {
   const index = [...bookingId].reduce((sum, char) => sum + char.charCodeAt(0), 0) % pool.length;
-  const preferred = vehicleId === "van" ? pool[3] : vehicleId === "family" ? pool[2] : vehicleId === "executive" ? pool[1] : pool[index % 2];
+  const preferred = vehicleId === "xxl" ? pool[3] : vehicleId === "xl" ? pool[2] : vehicleId === "large" ? pool[1] : pool[index % 2];
   const eta = 12 + (index % 8);
   return { ...preferred, etaMinutes: eta };
 }

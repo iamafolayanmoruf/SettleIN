@@ -19,7 +19,7 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
   const bookingQuery = useQuery({
     queryKey: ["pickup-booking", bookingId, ready],
     enabled: ready,
-    refetchInterval: (query) => (["pending_driver", "driver_assigned", "en_route", "picked_up"].includes(query.state.data?.status || "") ? 8000 : false),
+    refetchInterval: (query) => (["pending_driver", "assignment_pending", "driver_assigned", "preparing", "en_route", "picked_up"].includes(query.state.data?.status || "") ? 8000 : false),
     queryFn: async () => {
       const response = await fetch(`/api/pickup/bookings/${bookingId}`);
       const body = await response.json();
@@ -67,8 +67,8 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
     <motion.div className="mx-auto grid max-w-3xl gap-6 px-5 py-12" initial={reduce ? false : { opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} id="receipt">
       <header>
         <motion.p className="text-sm font-semibold text-primary" initial={reduce ? false : { scale: 0.8 }} animate={{ scale: 1 }}>Payment successful</motion.p>
-        <h1 className="mt-2 text-4xl font-extrabold tracking-[-0.04em]">Your pickup is booked.</h1>
-        <p className="mt-3 text-muted">Your payment has been verified. The booking details are below.</p>
+        <h1 className="mt-2 text-4xl font-extrabold tracking-[-0.04em]">Your Airport Pickup has been successfully booked.</h1>
+        <p className="mt-3 text-muted">Our Operations Team will assign a professional driver before your scheduled arrival. You will receive your driver's details in the SettlingIn app as soon as a driver has been assigned or accepts your booking.</p>
       </header>
       <MapPreview
         path={booking.quote.path}
@@ -96,15 +96,16 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
           <Item label="Flight number" value={booking.flight.flightNumber || "Not provided yet"} />
           <Item label="Arrival" value={`${booking.flight.arrivalDate} ${booking.flight.arrivalTime}`} />
           <Item label="Passengers" value={String(booking.flight.passengers)} />
-          <Item label="Luggage" value={`${booking.flight.largeBags} large · ${booking.flight.cabinBags} cabin`} />
+          <Item label="Luggage" value={String(booking.flight.largeBags)} />
+          <Item label="Booking status" value={customerPickupStatus(booking.status)} />
           <Item label="Destination" value={booking.destination.address || booking.destination.label} />
           <Item label="Vehicle" value={booking.vehicleName} />
           <Item label="Distance" value={`${booking.quote.miles.toFixed(1)} miles`} />
           <Item label="Driver time" value={formatMinutes(booking.quote.minutes)} />
-          <Item label="Driver" value={booking.driver ? booking.driver.name : "Waiting for a driver to accept"} />
+          <Item label="Driver" value={booking.driver ? booking.driver.name : "Waiting for Driver"} />
         </dl>
       </section>
-      {booking.driver ? <DriverCard driver={booking.driver} /> : <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm text-muted">A driver partner can accept this pickup. You will see their photo, name, car colour, plate number, and phone number here.</p>}
+      {booking.driver ? <DriverCard driver={booking.driver} /> : <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm text-muted">Waiting for Driver. Driver details appear here after a partner accepts the booking or an administrator assigns a driver who confirms.</p>}
       {booking.status === "en_route" ? <p className="rounded-[1.5rem] border border-border bg-lavender px-5 py-4 text-sm font-semibold">Your ride has started. The Support Team can see this update.</p> : null}
       {booking.status === "picked_up" ? (
         <section className="rounded-[1.5rem] border border-border bg-surface p-6">
@@ -156,6 +157,17 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
       ) : null}
     </motion.div>
   );
+}
+
+function customerPickupStatus(status: PickupBooking["status"]) {
+  if (status === "pending_driver" || status === "assignment_pending") return "Waiting for Driver";
+  if (status === "driver_assigned") return "Driver Assigned";
+  if (status === "preparing") return "Driver Preparing for Pickup";
+  if (status === "en_route") return "Journey in Progress";
+  if (status === "picked_up") return "Passenger Picked Up";
+  if (status === "completed") return "Trip Completed";
+  if (status === "cancelled") return "Cancelled";
+  return "Booking Confirmed";
 }
 
 function Item({ label, value }: { label: string; value: string }) {

@@ -40,7 +40,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return Response.json({ booking: next ?? confirmed.data });
   }
   if (body?.action !== "cancel") return Response.json({ message: "Nothing to update." }, { status: 400 });
-  if (booking.status !== "pending_driver" && booking.status !== "driver_assigned") {
+  if (booking.status !== "pending_driver" && booking.status !== "assignment_pending" && booking.status !== "driver_assigned" && booking.status !== "preparing") {
     return Response.json({ message: "This ride can no longer be cancelled here." }, { status: 409 });
   }
   const next = { ...booking, status: "cancelled" as const, driver: null };

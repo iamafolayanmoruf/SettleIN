@@ -1,35 +1,64 @@
 import { requirePermission } from "@/lib/admin/permissions";
 import { adminToken } from "@/lib/pickup/admin-auth";
+import { adminDrivers, assignDriverByAdmin, expireAssignments, listAudit, saveAssignmentMinutes } from "@/lib/pickup/assignment";
+import { assignmentMinutes } from "@/lib/pickup/dispatch";
 import { createSupabaseServer } from "@/lib/supabase/server";
-import { verifiedDrivers } from "@/lib/pickup/drivers";
 import { listBookings, saveBooking } from "@/lib/pickup/store";
 import type { PickupBooking } from "@/lib/pickup/types";
 
 export const dynamic = "force-dynamic";
 
-const statuses = ["pending_driver", "driver_assigned", "en_route", "picked_up", "completed", "cancelled"] as const;
+const statuses = ["pending_driver", "assignment_pending", "driver_assigned", "preparing", "en_route", "picked_up", "completed", "cancelled"] as const;
 
 export async function GET() {
   const gate = await requirePermission("bookings");
   if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
+  await expireAssignments();
   const bookings = (await listBookings()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return Response.json({ bookings, drivers: verifiedDrivers() });
+  return Response.json({
+    bookings,
+    drivers: await adminDrivers(),
+    audit: await listAudit(),
+    assignmentMinutes: await assignmentMinutes(),
+  });
 }
 
 export async function POST(request: Request) {
   const gate = await requirePermission("bookings");
   if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
-  const body = (await request.json().catch(() => null)) as { id?: string; driverName?: string; status?: PickupBooking["status"] } | null;
+  const body = (await request.json().catch(() => null)) as {
+    id?: string;
+    partnerId?: string;
+    status?: PickupBooking["status"];
+    reason?: string;
+    override?: boolean;
+    assignmentMinutes?: number;
+  } | null;
+  if (typeof body?.assignmentMinutes === "number") {
+    const minutes = await saveAssignmentMinutes(body.assignmentMinutes);
+    return Response.json({ assignmentMinutes: minutes });
+  }
+  await expireAssignments();
   const bookings = await listBookings();
   const current = bookings.find((booking) => booking.id === body?.id);
   if (!current) return Response.json({ message: "That booking could not be found." }, { status: 404 });
-  const driver = body?.driverName ? verifiedDrivers().find((item) => item.name === body.driverName) : null;
-  if (body?.driverName && !driver) return Response.json({ message: "Choose a verified driver." }, { status: 422 });
-  const status = body?.status && statuses.includes(body.status as (typeof statuses)[number]) ? body.status : driver ? "driver_assigned" : current.status;
+  if (body?.partnerId) {
+    const assigned = await assignDriverByAdmin({
+      bookingId: current.id,
+      partnerId: body.partnerId,
+      adminEmail: gate.access.email,
+      reason: body.reason,
+      override: body.override,
+    });
+    if (!assigned.ok) return Response.json({ message: assigned.message }, { status: 422 });
+    return Response.json({ booking: assigned.booking });
+  }
+  const status = body?.status && statuses.includes(body.status as (typeof statuses)[number]) ? body.status : current.status;
   const next: PickupBooking = {
     ...current,
     status,
-    driver: driver ? { ...driver, etaMinutes: 15 } : status === "pending_driver" || status === "cancelled" ? null : current.driver,
+    driver: status === "pending_driver" || status === "cancelled" ? null : current.driver,
+    assignment: status === "pending_driver" || status === "cancelled" ? null : current.assignment,
   };
   await saveBooking(next);
   if (status === "completed" || status === "cancelled") {

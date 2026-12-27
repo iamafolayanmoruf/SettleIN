@@ -278,9 +278,9 @@ function presentRide(detail: RequestDetail, accepted: boolean): RequestDetail {
     return {
       ...detail,
       status: "submitted",
-      statusLabel: "Finding a driver",
-      bannerTitle: "Finding a driver",
-      bannerBody: "This request is already with every driver partner. The first driver to accept it takes the ride.",
+      statusLabel: "Waiting for Driver",
+      bannerTitle: "Waiting for Driver",
+      bannerBody: "This paid booking is with every online driver partner. The first driver to accept it takes the ride.",
       nextStep: "Stay on this page. Their photo, name, car colour, number plate, and phone number show up as soon as a driver accepts.",
       timeline: [
         { title: "Ride requested", at: detail.createdAt, actor: "You", body: "Your request went straight to driver partners.", state: "done" },

@@ -25,7 +25,7 @@ export function CountryField({ value, onChange }: { value: string; onChange: (va
   return (
     <div className="relative">
       <label className="grid gap-2 text-sm font-medium" htmlFor={listId}>
-        Country of departure
+        Which country are you travelling from?
         <input
           id={listId}
           className={field}

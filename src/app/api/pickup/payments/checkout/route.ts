@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     if (!booking || booking.status !== "awaiting_payment") {
       return Response.json({ message: "This booking is not waiting for payment." }, { status: 404 });
     }
-    const origin = new URL(request.url).origin;
+    const origin = requestOrigin(request);
     const checkout = await startPlatformCheckout({
       userId: user.id,
       email: booking.passenger.email || user.email,
@@ -43,4 +43,12 @@ export async function POST(request: Request) {
     const detail = error instanceof Error ? error.message : "Try the payment again.";
     return Response.json({ message: `We could not start payment. ${detail}` }, { status: 500 });
   }
+}
+
+function requestOrigin(request: Request) {
+  const url = new URL(request.url);
+  const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const proto = request.headers.get("x-forwarded-proto") || url.protocol.replace(":", "");
+  if (host) return `${proto}://${host}`;
+  return url.origin;
 }
