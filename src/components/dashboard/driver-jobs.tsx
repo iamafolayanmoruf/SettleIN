@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AccountProfile } from "@/lib/auth/types";
 import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
 import { currentAccount } from "@/lib/auth/client";
@@ -25,6 +25,7 @@ type Job = {
   status: string;
   mine: boolean;
   assignmentPending?: boolean;
+  assignedByAdmin?: boolean;
   reference?: string;
   airport?: string;
   city?: string;
@@ -33,10 +34,12 @@ type Job = {
   vehicle?: string;
   miles?: string;
   farePence?: string;
+  paymentStatus?: string;
   airline?: string;
   flightNumber?: string;
   country?: string;
   address?: string;
+  postcode?: string;
   passengers?: string;
   luggage?: string;
   expiresAt?: string;
@@ -45,12 +48,40 @@ type Job = {
 };
 
 type Fix = { latitude: number; longitude: number; speed: number | null; accuracy: number | null };
+type Tab = "new" | "assigned" | "past";
+
+const pastStatuses = new Set(["completed", "cancelled", "closed"]);
+
+function statusLabel(status: string) {
+  if (status === "pending_driver") return "New request";
+  if (status === "assignment_pending") return "Assigned by Admin";
+  if (status === "driver_assigned") return "Driver assigned";
+  if (status === "preparing") return "Preparing for pickup";
+  if (status === "en_route") return "Trip started";
+  if (status === "picked_up") return "Passenger picked up";
+  if (status === "completed") return "Completed";
+  if (status === "cancelled") return "Cancelled";
+  return status.replaceAll("_", " ");
+}
+
+function statusTone(status: string) {
+  if (status === "completed") return "bg-emerald-100 text-emerald-950";
+  if (status === "cancelled" || status === "closed") return "bg-rose-100 text-rose-950";
+  if (status === "en_route" || status === "picked_up") return "bg-sky-100 text-sky-950";
+  if (status === "assignment_pending" || status === "pending_driver") return "bg-amber-100 text-amber-950";
+  return "bg-lavender text-primary";
+}
 
 function rideLabel(status: string) {
   if (status === "en_route") return "Trip Started. Location tracking is on for this airport pickup.";
   if (status === "picked_up") return "You marked this ride as completed. Waiting for the member to confirm.";
   if (status === "completed") return "This trip is completed. Location tracking has stopped.";
   return "";
+}
+
+function money(pence?: string) {
+  const value = Number(pence);
+  return Number.isFinite(value) && value > 0 ? `£${(value / 100).toFixed(2)}` : "—";
 }
 
 function readFix(): Promise<Fix> {
@@ -72,6 +103,12 @@ function readFix(): Promise<Fix> {
   });
 }
 
+function tabFor(job: Job): Tab {
+  if (pastStatuses.has(job.status) && job.mine && !job.assignmentPending) return "past";
+  if (job.mine && !job.assignmentPending) return "assigned";
+  return "new";
+}
+
 export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [message, setMessage] = useState("");
@@ -81,6 +118,10 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
   const [completeJob, setCompleteJob] = useState("");
   const [verified, setVerified] = useState(false);
   const [driverName, setDriverName] = useState("");
+  const [tab, setTab] = useState<Tab>("new");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("date");
+  const [openId, setOpenId] = useState("");
   const watchers = useRef<Record<string, number>>({});
 
   async function load() {
@@ -163,7 +204,10 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
 
   async function accept(id: string) {
     const ok = await act(id, "accept", "This booking has already been accepted by another driver.");
-    if (ok) setAcceptNotice(id);
+    if (ok) {
+      setAcceptNotice(id);
+      setTab("assigned");
+    }
   }
 
   async function startTrip(id: string) {
@@ -218,145 +262,152 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
       return;
     }
     stopWatch(id);
-    setMessage("Trip completed. Location tracking has stopped.");
+    setMessage("Passenger picked up. Waiting for the member to confirm the trip.");
     await load();
   }
 
-  const open = jobs.filter((job) => !job.mine && !job.assignmentPending);
-  const assigned = jobs.filter((job) => job.assignmentPending);
-  const mine = jobs.filter((job) => job.mine && !job.assignmentPending);
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const rows = jobs.filter((job) => {
+      if (tabFor(job) !== tab) return false;
+      if (!needle) return true;
+      return `${job.reference || ""} ${job.airport || ""} ${job.city || ""} ${job.vehicle || ""} ${job.status} ${job.passenger || ""} ${job.title}`.toLowerCase().includes(needle);
+    });
+    rows.sort((a, b) => {
+      if (sort === "status") return a.status.localeCompare(b.status);
+      if (sort === "airport") return (a.airport || a.title).localeCompare(b.airport || b.title);
+      return `${a.arrivalDate || ""} ${a.arrivalTime || ""} ${a.when}`.localeCompare(`${b.arrivalDate || ""} ${b.arrivalTime || ""} ${b.when}`);
+    });
+    return rows;
+  }, [jobs, query, sort, tab]);
+
+  const selected = jobs.find((job) => job.id === openId) ?? null;
+  const counts = {
+    new: jobs.filter((job) => tabFor(job) === "new").length,
+    assigned: jobs.filter((job) => tabFor(job) === "assigned").length,
+    past: jobs.filter((job) => tabFor(job) === "past").length,
+  };
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-5">
       {embedded ? null : (
         <header>
-          <h1 className="text-3xl font-semibold tracking-[-0.04em]">Ride requests</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Paid airport pickups go to every online driver at the same time. The first driver to accept takes the ride, and it leaves every other dashboard. Go online from your dashboard to receive new requests.</p>
+          <h1 className="text-3xl font-semibold tracking-[-0.04em]">Booking Requests</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Open a card to see the booking. New paid airport pickups reach every online driver, and the first driver to accept takes the ride.</p>
         </header>
       )}
+      {driverName ? <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{driverName}{verified ? <VerifiedPartnerBadge /> : null}</p> : null}
       {message ? <p className="text-sm font-semibold">{message}</p> : null}
-      <section className="grid gap-3">
-        <h2 className="text-lg font-semibold">Available Airport Pickups</h2>
-        {open.length === 0 ? <p className="rounded-[1.35rem] border border-border bg-surface px-5 py-8 text-sm text-muted">No open rides right now. A new request shows up here for every online driver until someone accepts it.</p> : open.map((job) => (
-          <article key={job.id} className="rounded-[1.35rem] border border-border bg-surface p-5">
-            <p className="text-xs font-semibold text-primary">{job.title}</p>
-            {job.kind === "pickup" ? (
-              <dl className="mt-3 grid gap-1 text-sm">
-                <p><span className="text-muted">Booking reference:</span> {job.reference || "Pending"}</p>
-                <p><span className="text-muted">Pickup airport:</span> {job.airport || job.summary}</p>
-                <p><span className="text-muted">Destination city:</span> {job.city || "Shown after you accept"}</p>
-                <p><span className="text-muted">Arrival date:</span> {job.arrivalDate || job.when}</p>
-                <p><span className="text-muted">Arrival time:</span> {job.arrivalTime || ""}</p>
-                <p><span className="text-muted">Vehicle required:</span> {job.vehicle || "Airport pickup"}</p>
-                <p><span className="text-muted">Estimated distance:</span> {job.miles ? `${Number(job.miles).toFixed(1)} miles` : "—"}</p>
-                <p><span className="text-muted">Estimated fare:</span> {job.farePence ? `£${(Number(job.farePence) / 100).toFixed(2)}` : "—"}</p>
-              </dl>
-            ) : (
-              <>
-                <h3 className="mt-1 text-lg font-semibold">{job.passenger || "Member"}</h3>
-                <p className="mt-1 text-sm text-muted">{job.summary}</p>
-                {job.when ? <p className="mt-1 text-sm">{job.when}</p> : null}
-              </>
-            )}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" disabled={pending === job.id} onClick={() => void accept(job.id)} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Accepting…" : job.kind === "pickup" ? "Accept Ride" : "Accept request"}</button>
-              {job.kind === "pickup" ? <button type="button" disabled={pending === job.id} onClick={() => void act(job.id, "ignore", "That request could not be ignored.")} className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold">Ignore</button> : null}
-            </div>
-          </article>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Booking requests">
+        {([["new", "New Requests"], ["assigned", "Assigned"], ["past", "Past Requests"]] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-11 rounded-full px-4 text-sm font-semibold ${tab === id ? "bg-primary text-primary-foreground" : "border border-border bg-surface"}`}>
+            {label} · {counts[id]}
+          </button>
         ))}
-      </section>
-      {assigned.length ? (
-        <section className="grid gap-3">
-          <h2 className="text-lg font-semibold">Assignments waiting for you</h2>
-          {assigned.map((job) => (
-            <article key={job.id} className="rounded-[1.35rem] border border-border bg-surface p-5">
-              <p className="text-xs font-semibold text-primary">Admin assignment</p>
-              <p className="mt-2 text-sm">Booking reference: {job.reference}</p>
-              <p className="text-sm">Pickup airport: {job.airport}</p>
-              <p className="text-sm">Destination city: {job.city}</p>
-              <p className="text-sm">Arrival: {job.arrivalDate} {job.arrivalTime}</p>
-              {job.expiresAt ? <p className="mt-1 text-sm text-muted">Respond before {new Date(job.expiresAt).toLocaleString("en-GB", { timeZone: "Europe/London" })}</p> : null}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" disabled={pending === job.id} onClick={() => void accept(job.id)} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Accept Assignment</button>
-                <button type="button" disabled={pending === job.id} onClick={() => void act(job.id, "decline", "This assignment could not be declined.")} className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold">Decline Assignment</button>
+      </div>
+      <div className="grid gap-3 min-[768px]:grid-cols-[minmax(0,1fr)_12rem]">
+        <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search booking requests" placeholder="Search reference, airport, city, or status" className="min-h-12 rounded-2xl border border-border bg-surface px-4 text-sm" />
+        <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort booking requests" className="min-h-12 rounded-2xl border border-border bg-surface px-4 text-sm">
+          <option value="date">Sort by date</option>
+          <option value="status">Sort by status</option>
+          <option value="airport">Sort by airport</option>
+        </select>
+      </div>
+      {visible.length === 0 ? (
+        <p className="rounded-2xl border border-border bg-surface px-5 py-10 text-center text-sm text-muted">{tab === "new" ? "No new requests right now." : tab === "assigned" ? "No assigned bookings right now." : "No past requests yet."}</p>
+      ) : (
+        <ul className="grid grid-cols-1 items-stretch gap-4 min-[768px]:grid-cols-2 min-[992px]:grid-cols-3 min-[1200px]:grid-cols-4">
+          {visible.map((job) => (
+            <li key={job.id} id={`trip-${job.id}`} className="flex h-full flex-col rounded-2xl border border-border bg-surface p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-sm font-semibold">{job.reference || job.title}</p>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusTone(job.status)}`}>{statusLabel(job.status)}</span>
               </div>
-            </article>
+              {job.assignedByAdmin || job.assignmentPending ? <p className="mt-2 text-xs font-semibold text-primary">⭐ Assigned by Admin</p> : null}
+              <dl className="mt-3 grid gap-1 text-sm">
+                <div className="flex justify-between gap-2"><dt className="text-muted">Airport</dt><dd className="text-right font-medium">{job.airport || "—"}</dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-muted">Destination City</dt><dd className="text-right font-medium">{job.city || "—"}</dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-muted">Pickup Date</dt><dd className="text-right font-medium">{job.arrivalDate || job.when || "—"}</dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-muted">Pickup Time</dt><dd className="text-right font-medium">{job.arrivalTime || "—"}</dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-muted">Vehicle Category</dt><dd className="text-right font-medium">{job.vehicle || job.title}</dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-muted">Booking Status</dt><dd className="text-right font-medium">{statusLabel(job.status)}</dd></div>
+              </dl>
+              <button type="button" onClick={() => setOpenId(job.id)} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">View Details</button>
+            </li>
           ))}
-        </section>
-      ) : null}
-      <section className="grid gap-3">
-        <h2 className="text-lg font-semibold">My Assigned Jobs</h2>
-        {mine.length === 0 ? <p className="text-sm text-muted">Accepted requests will stay here so you can call and chat.</p> : mine.map((job) => (
-          <article key={job.id} id={`trip-${job.id}`} className="grid gap-4 rounded-[1.35rem] border border-border bg-surface p-5">
-            <div>
-              {driverName ? <p className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold">{driverName}{verified ? <VerifiedPartnerBadge /> : null}</p> : null}
-              <p className="text-xs font-semibold text-primary">{job.title}</p>
-              <h3 className="mt-1 font-semibold">{job.passenger || "Member"}</h3>
-              <p className="text-sm text-muted">{job.summary}</p>
-              {job.kind === "pickup" ? (
-                <dl className="mt-3 grid gap-1 text-sm">
-                  <p>Booking reference: {job.reference}</p>
-                  <p>Country travelling from: {job.country}</p>
-                  {job.airline ? <p>Airline: {job.airline}</p> : null}
-                  {job.flightNumber ? <p>Flight number: {job.flightNumber}</p> : null}
-                  <p>Arrival: {job.arrivalDate} {job.arrivalTime}</p>
-                  <p>Pickup airport: {job.airport}</p>
-                  <p>Destination address: {job.address}</p>
-                  <p>Passengers: {job.passengers}</p>
-                  <p>Luggage: {job.luggage}</p>
-                  <p>Vehicle category: {job.vehicle}</p>
-                </dl>
-              ) : null}
-              {job.when ? <p className="mt-1 text-sm">{job.when}</p> : null}
-              {job.phone ? <a href={`tel:${job.phone}`} className="mt-2 inline-flex text-sm font-semibold text-primary">Call {job.phone}</a> : null}
-              {job.kind === "removals" && job.email ? <p className="mt-1 text-sm">{job.email}</p> : null}
-              {rideLabel(job.status) ? <p className="mt-3 text-sm font-semibold">{rideLabel(job.status)}</p> : null}
-              {job.kind === "pickup" && job.status === "driver_assigned" ? (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button type="button" disabled={pending === job.id} onClick={() => void act(job.id, "prepare", "Preparation could not be started.")} className="min-h-12 rounded-full border border-border px-5 text-sm font-semibold">Preparing for pickup</button>
-                  <button type="button" disabled={pending === job.id} onClick={() => void startTrip(job.id)} className="min-h-12 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Starting…" : "Start Trip"}</button>
-                  <button type="button" disabled={pending === job.id} onClick={() => void act(job.id, "cancel", "This booking could not be cancelled.")} className="min-h-12 rounded-full border border-border px-5 text-sm font-semibold">Cancel assignment</button>
-                </div>
-              ) : null}
-              {job.kind === "pickup" && job.status === "preparing" ? (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button type="button" disabled={pending === job.id} onClick={() => void startTrip(job.id)} className="min-h-12 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Starting…" : "Start Trip"}</button>
-                  <button type="button" disabled={pending === job.id} onClick={() => void act(job.id, "cancel", "This booking could not be cancelled.")} className="min-h-12 rounded-full border border-border px-5 text-sm font-semibold">Cancel assignment</button>
-                </div>
-              ) : null}
-              {job.kind === "pickup" && job.status === "en_route" ? (
-                <button type="button" disabled={pending === job.id} onClick={() => setCompleteJob(job.id)} className="mt-4 min-h-12 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60">Complete Trip</button>
-              ) : null}
-              {job.kind === "pickup" && job.status === "en_route" ? (
-                <div className="mt-4">
-                  <DriverTripNav jobId={job.id} pickup={asTripStop(job.pickup, "Airport pickup")} dropoff={asTripStop(job.dropoff, "Drop-off")} />
-                </div>
-              ) : null}
-              {job.kind !== "pickup" && job.kind !== "removals" && job.status !== "completed" ? (
-                <button type="button" disabled={pending === job.id} onClick={() => void completeTrip(job.id)} className="mt-4 min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending === job.id ? "Saving…" : "Mark as delivered"}</button>
-              ) : null}
+        </ul>
+      )}
+
+      {selected ? (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40" role="presentation" onClick={() => setOpenId("")}>
+          <aside role="dialog" aria-modal="true" aria-labelledby="booking-detail-title" className="flex h-full w-full max-w-xl flex-col overflow-y-auto bg-surface shadow-xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+              <div>
+                <p className="text-sm font-semibold text-primary">{selected.reference || selected.title}</p>
+                <h2 id="booking-detail-title" className="text-xl font-semibold">Booking details</h2>
+              </div>
+              <button type="button" className="min-h-10 rounded-full border border-border px-3 text-sm font-semibold" onClick={() => setOpenId("")}>Close</button>
             </div>
-            <RideChat jobId={job.id} />
-          </article>
-        ))}
-      </section>
+            <div className="grid gap-5 px-5 py-5">
+              {selected.assignedByAdmin || selected.assignmentPending ? <p className="text-sm font-semibold text-primary">⭐ Assigned by Admin</p> : null}
+              <DetailGroup title="Customer Information" rows={[
+                ["Full Name", selected.mine && !selected.assignmentPending ? selected.passenger || "—" : "Shown after you accept"],
+                ["Phone Number", selected.mine && !selected.assignmentPending ? selected.phone || "—" : "Shown after you accept"],
+                ["Country Travelling From", selected.mine && !selected.assignmentPending ? selected.country || "—" : "Shown after you accept"],
+              ]} />
+              <DetailGroup title="Journey Details" rows={[
+                ["Airport", selected.airport || "—"],
+                ["Destination Address", selected.mine && !selected.assignmentPending ? selected.address || "—" : "Shown after you accept"],
+                ["Postcode", selected.mine && !selected.assignmentPending ? selected.postcode || "—" : "Shown after you accept"],
+                ["Pickup Date", selected.arrivalDate || selected.when || "—"],
+                ["Pickup Time", selected.arrivalTime || "—"],
+              ]} />
+              <DetailGroup title="Vehicle" rows={[["Vehicle Category", selected.vehicle || selected.title]]} />
+              <DetailGroup title="Payment" rows={[
+                ["Payment Status", selected.paymentStatus || (selected.farePence ? "Paid" : "—")],
+                ["Total Paid", money(selected.farePence)],
+              ]} />
+              {rideLabel(selected.status) ? <p className="text-sm font-semibold">{rideLabel(selected.status)}</p> : null}
+              {selected.phone && selected.mine && !selected.assignmentPending ? <a href={`tel:${selected.phone}`} className="text-sm font-semibold text-primary">Call {selected.phone}</a> : null}
+              <div className="flex flex-wrap gap-2">
+                {!selected.mine || selected.assignmentPending ? (
+                  <button type="button" disabled={pending === selected.id} onClick={() => void accept(selected.id)} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{selected.assignmentPending ? "Accept Booking" : "Accept Booking"}</button>
+                ) : null}
+                {!selected.mine && selected.kind === "pickup" ? <button type="button" disabled={pending === selected.id} onClick={() => void act(selected.id, "ignore", "That request could not be ignored.")} className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold">Ignore</button> : null}
+                {selected.assignmentPending ? <button type="button" disabled={pending === selected.id} onClick={() => void act(selected.id, "decline", "This assignment could not be declined.")} className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold">Decline</button> : null}
+                {selected.kind === "pickup" && selected.mine && !selected.assignmentPending && (selected.status === "driver_assigned" || selected.status === "preparing") ? (
+                  <>
+                    {selected.status === "driver_assigned" ? <button type="button" disabled={pending === selected.id} onClick={() => void act(selected.id, "prepare", "Preparation could not be started.")} className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold">Mark Arrived</button> : null}
+                    <button type="button" disabled={pending === selected.id} onClick={() => void startTrip(selected.id)} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">Start Trip</button>
+                    <button type="button" disabled={pending === selected.id} onClick={() => void act(selected.id, "cancel", "This booking could not be cancelled.")} className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold">Cancel assignment</button>
+                  </>
+                ) : null}
+                {selected.kind === "pickup" && selected.status === "en_route" ? <button type="button" disabled={pending === selected.id} onClick={() => setCompleteJob(selected.id)} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Passenger Picked Up</button> : null}
+                {selected.kind !== "pickup" && selected.kind !== "removals" && selected.mine && selected.status !== "completed" ? <button type="button" disabled={pending === selected.id} onClick={() => void completeTrip(selected.id)} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Complete Trip</button> : null}
+              </div>
+              {selected.kind === "pickup" && selected.status === "en_route" ? <DriverTripNav jobId={selected.id} pickup={asTripStop(selected.pickup, "Airport pickup")} dropoff={asTripStop(selected.dropoff, "Drop-off")} /> : null}
+              {selected.mine && !selected.assignmentPending && !pastStatuses.has(selected.status) ? <RideChat jobId={selected.id} /> : null}
+            </div>
+          </aside>
+        </div>
+      ) : null}
 
       {acceptNotice ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-5">
-          <div className="grid max-w-lg gap-4 rounded-[1.5rem] bg-surface p-6">
+        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 px-5">
+          <div className="grid max-w-lg gap-4 rounded-2xl bg-surface p-6 shadow-lg">
             <h2 className="text-xl font-semibold">Important Before You Travel</h2>
             <p className="text-sm leading-6">Before travelling to pick up the customer, you must open the SettlingIn Driver App and tap Start Trip. Starting the trip enables secure location tracking so our Operations Team can monitor your progress and verify that the airport pickup has been completed successfully.</p>
             <div className="flex flex-wrap gap-3">
               <button type="button" className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => setAcceptNotice("")}>Start Trip Later</button>
-              <button type="button" className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => { const id = acceptNotice; setAcceptNotice(""); document.getElementById(`trip-${id}`)?.scrollIntoView({ behavior: "smooth" }); }}>Go to Start Trip</button>
+              <button type="button" className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => { const id = acceptNotice; setAcceptNotice(""); setOpenId(id); }}>Go to Start Trip</button>
             </div>
           </div>
         </div>
       ) : null}
 
       {locationJob ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-5">
-          <div className="grid max-w-lg gap-4 rounded-[1.5rem] bg-surface p-6">
+        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 px-5">
+          <div className="grid max-w-lg gap-4 rounded-2xl bg-surface p-6 shadow-lg">
             <h2 className="text-xl font-semibold">Location Access Required</h2>
             <p className="text-sm leading-6">Live location is required while completing airport pickup bookings. Please enable location services to begin your trip.</p>
             <div className="flex flex-wrap gap-3">
@@ -368,16 +419,32 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
       ) : null}
 
       {completeJob ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-5">
-          <div className="grid max-w-lg gap-4 rounded-[1.5rem] bg-surface p-6">
-            <h2 className="text-xl font-semibold">Have you successfully completed this airport transfer?</h2>
+        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 px-5">
+          <div className="grid max-w-lg gap-4 rounded-2xl bg-surface p-6 shadow-lg">
+            <h2 className="text-xl font-semibold">Has the passenger been picked up and the airport transfer completed?</h2>
             <div className="flex flex-wrap gap-3">
-              <button type="button" className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => void completeTrip(completeJob)}>Complete Trip</button>
+              <button type="button" className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => void completeTrip(completeJob)}>Passenger Picked Up</button>
               <button type="button" className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => setCompleteJob("")}>Cancel</button>
             </div>
           </div>
         </div>
       ) : null}
     </div>
+  );
+}
+
+function DetailGroup({ title, rows }: { title: string; rows: [string, string][] }) {
+  return (
+    <section className="rounded-2xl border border-border bg-card p-4">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      <dl className="mt-3 grid gap-2 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-3">
+            <dt className="text-muted">{label}</dt>
+            <dd className="text-right font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

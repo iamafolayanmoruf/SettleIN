@@ -119,6 +119,25 @@ export async function loadTripReview(bookingId: string, userId: string) {
   return { rating: Number(data.rating), comment: String(data.comment ?? ""), tipPence: Number(data.tip_pence ?? 0), tipStatus: String(data.tip_status ?? "") };
 }
 
+export async function loadTripReviewSkip(bookingId: string, userId: string) {
+  const supabase = await createSupabaseServer();
+  if (!supabase) return false;
+  const { data } = await supabase.from("pickup_trip_review_skips").select("booking_id").eq("booking_id", bookingId).eq("user_id", userId).maybeSingle();
+  return Boolean(data);
+}
+
+export async function skipTripReview(bookingId: string, userId: string) {
+  const booking = await getBooking(bookingId);
+  if (!booking || booking.status !== "completed") return { ok: false as const, message: "You can skip a review after the trip has been completed." };
+  const supabase = await db();
+  if (!supabase) return { ok: false as const, message: "The review could not be skipped." };
+  const existing = await supabase.from("pickup_trip_review_skips").select("booking_id").eq("booking_id", bookingId).eq("user_id", userId).maybeSingle();
+  if (existing.data) return { ok: true as const };
+  const { error } = await supabase.from("pickup_trip_review_skips").insert({ booking_id: bookingId, user_id: userId });
+  if (error && error.code !== "23505") return { ok: false as const, message: error.message };
+  return { ok: true as const };
+}
+
 export async function saveTripReview(input: { bookingId: string; userId: string; rating: number; comment: string; tipPence: number }) {
   const booking = await getBooking(input.bookingId);
   if (!booking || booking.status !== "completed") return { ok: false as const, message: "Review this trip after it has been completed." };

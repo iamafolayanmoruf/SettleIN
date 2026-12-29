@@ -2,7 +2,6 @@
 
 import {
   Bell,
-  CalendarDays,
   CircleHelp,
   ClipboardList,
   LayoutDashboard,
@@ -47,7 +46,6 @@ const partnerNav: Item[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dashboard/requests", label: "Booking Requests", icon: ClipboardList },
   { href: "/dashboard/earnings", label: "Earnings", icon: Wallet },
-  { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/dashboard/reviews", label: "Reviews", icon: Star },
   { href: "/dashboard/verification", label: "Verification", icon: UserRound },
   { href: "/dashboard/payouts", label: "Payouts", icon: Wallet },

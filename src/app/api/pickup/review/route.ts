@@ -1,7 +1,7 @@
 import { signedInCvUser } from "@/lib/cv/auth";
 import { startPlatformCheckout } from "@/lib/payments/engine";
 import { getBooking } from "@/lib/pickup/store";
-import { loadTripReview, saveTripReview } from "@/lib/pickup/tracking";
+import { loadTripReview, loadTripReviewSkip, saveTripReview, skipTripReview } from "@/lib/pickup/tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -11,16 +11,21 @@ export async function GET(request: Request) {
   const bookingId = new URL(request.url).searchParams.get("bookingId")?.trim() ?? "";
   const booking = await getBooking(bookingId);
   if (!booking || booking.passenger.email.toLowerCase() !== user.email.toLowerCase()) return Response.json({ message: "That booking could not be found." }, { status: 404 });
-  return Response.json({ review: await loadTripReview(bookingId, user.id), completed: booking.status === "completed" });
+  return Response.json({ review: await loadTripReview(bookingId, user.id), skipped: await loadTripReviewSkip(bookingId, user.id), completed: booking.status === "completed" });
 }
 
 export async function POST(request: Request) {
   const user = await signedInCvUser();
   if (!user) return Response.json({ message: "Sign in to review this trip." }, { status: 401 });
-  const body = (await request.json().catch(() => null)) as { bookingId?: string; rating?: number; comment?: string; tipPence?: number } | null;
+  const body = (await request.json().catch(() => null)) as { bookingId?: string; rating?: number; comment?: string; tipPence?: number; skip?: boolean } | null;
   const bookingId = body?.bookingId?.trim() ?? "";
   const booking = await getBooking(bookingId);
   if (!booking || booking.passenger.email.toLowerCase() !== user.email.toLowerCase()) return Response.json({ message: "That booking could not be found." }, { status: 404 });
+  if (body?.skip) {
+    const skipped = await skipTripReview(bookingId, user.id);
+    if (!skipped.ok) return Response.json({ message: skipped.message }, { status: 400 });
+    return Response.json({ ok: true, skipped: true });
+  }
   const rating = Math.round(Number(body?.rating));
   if (rating < 1 || rating > 5) return Response.json({ message: "Choose a rating from 1 to 5." }, { status: 400 });
   const tipPence = Math.max(0, Math.round(Number(body?.tipPence) || 0));

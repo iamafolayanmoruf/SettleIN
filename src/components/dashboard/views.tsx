@@ -13,6 +13,7 @@ import { DriverVerification } from "@/components/dashboard/driver-verification";
 import { DriverBalances } from "@/components/dashboard/driver-balances";
 import { PartnerBankForm } from "@/components/dashboard/partner-bank";
 import { DriverJobs, isRidePartner } from "@/components/dashboard/driver-jobs";
+import { PartnerReviews } from "@/components/dashboard/partner-reviews";
 import { CleanerJobs } from "@/components/cleaning/cleaner-jobs";
 import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
 import { VerificationBanner } from "@/components/partner/verification-banner";
@@ -224,18 +225,7 @@ export function CalendarView() {
 }
 
 export function ReviewsView() {
-  return (
-    <PageTitle title="Reviews" lead="What customers said after the job.">
-      <div className="rounded-[1.75rem] border border-border bg-surface p-6">
-        <p className="text-4xl font-semibold">—</p>
-        <p className="mt-2 text-sm text-muted">Average rating · 0 reviews</p>
-        <div className="mt-6 text-center">
-          <EmptyMark />
-          <p className="mt-3 text-sm text-muted">Reviews appear after a completed booking.</p>
-        </div>
-      </div>
-    </PageTitle>
-  );
+  return <PartnerReviews />;
 }
 
 export function VerificationView({ account }: { account: AccountProfile }) {

@@ -103,6 +103,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Email marked as confirmed." });
   }
 
+  if (action === "verify-member" || action === "remove-member-badge") {
+    const verified = action === "verify-member";
+    const { error } = await db.from("profiles").update({
+      member_verified: verified,
+      member_verified_at: verified ? new Date().toISOString() : null,
+      member_verified_by: verified ? actor : "",
+    }).eq("id", userId);
+    await audit(action, verified ? "unverified" : "verified", verified ? "verified" : "unverified", error ? "blocked" : "ok");
+    if (error) return NextResponse.json({ message: "The verification badge could not be updated." }, { status: 500 });
+    return NextResponse.json({ message: verified ? "Verification badge granted." : "Verification badge removed." });
+  }
+
   if (action === "verify-phone") {
     const { error } = await db.from("profiles").update({ phone_verified: true }).eq("id", userId);
     await audit("verify-phone", "unverified", "verified", error ? "blocked" : "ok");
