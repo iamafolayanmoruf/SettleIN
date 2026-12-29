@@ -16,7 +16,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   headers.set("X-SettlingIn-Client", "mobile");
   headers.set("X-SettlingIn-App", APP_VARIANT);
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (init.body && typeof init.body === "string" && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   const response = await fetch(`${API_URL}${path}`, { ...init, headers });
   const body = (await response.json().catch(() => null)) as (T & { message?: string }) | null;
   if (!response.ok) throw new ApiError(body?.message || "That request could not be completed.", response.status);
