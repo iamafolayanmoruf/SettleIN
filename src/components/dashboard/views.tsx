@@ -14,6 +14,7 @@ import { DriverBalances } from "@/components/dashboard/driver-balances";
 import { PartnerBankForm } from "@/components/dashboard/partner-bank";
 import { DriverJobs, isRidePartner } from "@/components/dashboard/driver-jobs";
 import { CleanerJobs } from "@/components/cleaning/cleaner-jobs";
+import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
 import { VerificationBanner } from "@/components/partner/verification-banner";
 import { NotificationCenter } from "@/components/notifications/center";
 import { individualTasks, loadBookings, loadChecklist, percent, saveChecklist, setBookingStatus, syncBookings, type ChecklistItem } from "@/lib/dashboard/model";
@@ -312,7 +313,10 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
     <div className="grid gap-6">
       {message ? <p role="status" className="text-sm font-semibold">{message}</p> : null}
       <form onSubmit={saveProfile} className="grid gap-3 rounded-[1.75rem] border border-border bg-surface p-6">
-        <h2 className="text-lg font-semibold">Personal information</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold">Personal information</h2>
+          {account.accountType === "partner" && account.partnerVerified ? <VerifiedPartnerBadge /> : null}
+        </div>
         <label className="grid gap-2 text-sm font-medium">
           Profile photo
           <span className="flex items-center gap-4">

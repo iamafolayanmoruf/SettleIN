@@ -5,6 +5,7 @@ import { assignmentMinutes, notifyCustomer, notifyDriver } from "@/lib/pickup/di
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { listBookings, saveBooking } from "@/lib/pickup/store";
 import type { PickupBooking } from "@/lib/pickup/types";
+import { withLiveDriverBadge } from "@/lib/pickup/verification";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,10 @@ export async function GET() {
   const gate = await requirePermission("bookings");
   if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   await expireAssignments();
-  const bookings = (await listBookings()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const bookings = await Promise.all((await listBookings()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(async (booking) => ({
+    ...booking,
+    driver: await withLiveDriverBadge(booking.driver),
+  })));
   return Response.json({
     bookings,
     drivers: await adminDrivers(),

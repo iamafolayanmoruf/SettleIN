@@ -102,6 +102,9 @@ export type DriverProfile = {
   carPhotoUrl?: string;
   email?: string;
   company?: string;
+  make?: string;
+  vehicleModel?: string;
+  verified?: boolean;
 };
 
 export type PickupStatus =

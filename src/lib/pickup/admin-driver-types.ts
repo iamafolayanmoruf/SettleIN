@@ -18,4 +18,8 @@ export type AdminPickupDriver = {
   initials: string;
   lat: number | null;
   lng: number | null;
+  verified: boolean;
+  verifiedAt: string;
+  verifiedBy: string;
+  checksApproved: boolean;
 };

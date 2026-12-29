@@ -87,6 +87,10 @@ async function driversFromRpc(): Promise<AdminPickupDriver[] | null> {
       initials: name.slice(0, 1).toUpperCase(),
       lat: Number.isFinite(lat) ? lat : null,
       lng: Number.isFinite(lng) ? lng : null,
+      verified: row.verified === true,
+      verifiedAt: text(row.verifiedAt),
+      verifiedBy: text(row.verifiedBy),
+      checksApproved: row.checksApproved !== false,
     });
   }
   return drivers;
@@ -98,7 +102,7 @@ export async function listAdminPickupDrivers(): Promise<AdminPickupDriver[]> {
   const client = await pickupAdminClient();
   if (!client) return [];
   const [{ data: profiles }, { data: applications }, { data: reviews }, { data: locations }] = await Promise.all([
-    client.from("profiles").select("id, first_name, last_name, phone, city, partner_online, partner_sms, partner_role, verification_status, account_type, avatar_url").eq("account_type", "partner").eq("verification_status", "approved"),
+    client.from("profiles").select("id, first_name, last_name, phone, city, partner_online, partner_sms, partner_role, verification_status, account_type, avatar_url, partner_verified, partner_verified_at, partner_verified_by").eq("account_type", "partner").eq("verification_status", "approved"),
     client.from("partner_applications").select("user_id, category, status, payload"),
     client.from("pickup_trip_reviews").select("driver_id, rating"),
     client.from("pickup_trip_locations").select("driver_id, latitude, longitude, recorded_at").order("recorded_at", { ascending: false }).limit(400),
@@ -168,6 +172,10 @@ export async function listAdminPickupDrivers(): Promise<AdminPickupDriver[]> {
       initials: name.slice(0, 1).toUpperCase(),
       lat: location?.lat ?? null,
       lng: location?.lng ?? null,
+      verified: profile.partner_verified === true,
+      verifiedAt: text(profile.partner_verified_at),
+      verifiedBy: text(profile.partner_verified_by),
+      checksApproved: profile.verification_status === "approved",
     });
   }
   return drivers.sort((a, b) => a.name.localeCompare(b.name));

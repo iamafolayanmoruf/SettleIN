@@ -8,6 +8,7 @@ import type { AdminPickupDriver } from "@/lib/pickup/admin-driver-types";
 import { airportById } from "@/lib/pickup/airports";
 import { formatPence } from "@/lib/pickup/money";
 import type { PickupAuditEntry, PickupBooking } from "@/lib/pickup/types";
+import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
 
 const field = "min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm";
 
@@ -70,6 +71,7 @@ export function AdminBookings() {
   const [pendingDriver, setPendingDriver] = useState<AdminPickupDriver | null>(null);
   const [showLog, setShowLog] = useState(false);
   const [minutes, setMinutes] = useState(30);
+  const [driverStatusFilter, setDriverStatusFilter] = useState("All");
 
   const bookingsQuery = useQuery({
     queryKey: ["admin-bookings"],
@@ -133,6 +135,8 @@ export function AdminBookings() {
       if (driverFilter === "Large Vehicle") return driver.vehicleSize === "large";
       if (driverFilter === "XL") return driver.vehicleSize === "xl";
       if (driverFilter === "XXL") return driver.vehicleSize === "xxl";
+      if (driverFilter === "Verified Drivers") return driver.verified;
+      if (driverFilter === "Unverified Drivers") return !driver.verified;
       return true;
     });
     if (driverFilter === "Highest Rated") return [...filtered].sort((a, b) => b.rating - a.rating);
@@ -214,6 +218,52 @@ export function AdminBookings() {
         })}
       </ul>
 
+      <section className="rounded-2xl border border-border bg-surface p-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Partner drivers</h2>
+            <p className="text-sm text-muted">Grant or remove the Verified Partner badge after the required checks are approved.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {["All", "Verified Drivers", "Unverified Drivers"].map((item) => (
+              <button key={item} type="button" onClick={() => setDriverStatusFilter(item)} className={`min-h-9 rounded-full px-3 text-xs font-semibold ${driverStatusFilter === item ? "bg-primary text-primary-foreground" : "bg-card"}`}>{item}</button>
+            ))}
+          </div>
+        </div>
+        <ul className="mt-4 grid gap-3 md:grid-cols-2">
+          {drivers.filter((driver) => driverStatusFilter === "All" || (driverStatusFilter === "Verified Drivers" ? driver.verified : !driver.verified)).map((driver) => (
+            <li key={driver.partnerId} className="rounded-2xl border border-border p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-semibold">{driver.name}</p>
+                {driver.verified ? <VerifiedPartnerBadge /> : <span className="rounded-full bg-card px-2 py-0.5 text-xs font-semibold text-muted">Unverified</span>}
+              </div>
+              <p className="mt-1 text-sm text-muted">{driver.verified ? `Verified ${driver.verifiedAt ? new Date(driver.verifiedAt).toLocaleDateString("en-GB", { timeZone: "Europe/London" }) : ""}${driver.verifiedBy ? ` by ${driver.verifiedBy}` : ""}` : "Not verified"}</p>
+              <button
+                type="button"
+                className="mt-3 min-h-10 rounded-full border border-border px-3 text-xs font-semibold"
+                onClick={() => {
+                  void fetch("/api/admin/partner-verification", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ partnerId: driver.partnerId, verified: !driver.verified }),
+                  }).then(async (response) => {
+                    const body = await response.json().catch(() => null) as { message?: string } | null;
+                    if (!response.ok) setNotice(body?.message || "Verification could not be updated.");
+                    else {
+                      setNotice(driver.verified ? "Verified Partner badge removed." : "Verified Partner badge granted.");
+                      void bookingsQuery.refetch();
+                    }
+                  });
+                }}
+              >
+                {driver.verified ? "Remove verification" : "Verify driver"}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {drivers.length === 0 ? <p className="mt-3 text-sm text-muted">No approved partner drivers are listed yet.</p> : null}
+      </section>
+
       <details className="rounded-2xl border border-border bg-surface px-4 py-3">
         <summary className="cursor-pointer text-sm font-semibold">Driver response time</summary>
         <form
@@ -276,7 +326,10 @@ export function AdminBookings() {
                     <div className="flex items-center gap-3">
                       {booking.driver.photoUrl || assignedDriver?.photoUrl ? <img src={booking.driver.photoUrl || assignedDriver?.photoUrl} alt="" className="h-14 w-14 rounded-full object-cover" /> : <span className="grid h-14 w-14 place-items-center rounded-full bg-card font-semibold">{booking.driver.initials}</span>}
                       <div>
-                        <p className="font-semibold">{booking.driver.name}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold">{booking.driver.name}</p>
+                          {booking.driver.verified ? <VerifiedPartnerBadge /> : null}
+                        </div>
                         <p className="text-sm text-muted">Rating {booking.driver.rating.toFixed(1)}</p>
                       </div>
                     </div>
@@ -346,7 +399,7 @@ export function AdminBookings() {
             <div className="grid gap-3 px-5 py-4">
               <input className={field} value={driverQuery} onChange={(event) => setDriverQuery(event.target.value)} placeholder="Search name, driver ID, city, registration or vehicle" aria-label="Search drivers" />
               <div className="flex flex-wrap gap-2">
-                {["All", "Available", "Busy", "Offline", "Small Vehicle", "Large Vehicle", "XL", "XXL", "Highest Rated", ...(locationReady ? ["Nearest to Airport"] : [])].map((item) => (
+                {["All", "Available", "Busy", "Offline", "Verified Drivers", "Unverified Drivers", "Small Vehicle", "Large Vehicle", "XL", "XXL", "Highest Rated", ...(locationReady ? ["Nearest to Airport"] : [])].map((item) => (
                   <button key={item} type="button" onClick={() => setDriverFilter(item)} className={`min-h-9 rounded-full px-3 text-xs font-semibold ${driverFilter === item ? "bg-primary text-primary-foreground" : "bg-card"}`}>{item}</button>
                 ))}
               </div>
@@ -360,8 +413,8 @@ export function AdminBookings() {
                     <button type="button" className="flex w-full gap-3 rounded-2xl border border-border p-3 text-left" onClick={() => setPendingDriver(driver)}>
                       {driver.photoUrl ? <img src={driver.photoUrl} alt="" className="h-14 w-14 rounded-full object-cover" /> : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-card font-semibold">{driver.initials}</span>}
                       <span className="min-w-0">
-                        <span className="block font-semibold">{driver.name}</span>
-                        <span className="block text-sm text-muted">Rating {driver.rating.toFixed(1)} · {driver.status}</span>
+                        <span className="flex flex-wrap items-center gap-2 font-semibold">{driver.name}{driver.verified ? <VerifiedPartnerBadge /> : null}</span>
+                        <span className="block text-sm text-muted">Rating {driver.rating.toFixed(1)} · {driver.status} · {driver.verified ? "Verified" : "Unverified"}</span>
                         <span className="block text-sm text-muted">{driver.vehicleLabel} · {driver.model}</span>
                         <span className="block text-sm text-muted">{driver.registration || "Registration not added"} · {driver.city || "City not added"}</span>
                         {distance != null ? <span className="block text-xs text-muted">{distance.toFixed(1)} miles from the airport</span> : null}

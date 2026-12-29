@@ -2,6 +2,7 @@ import { pickupAdminClient } from "./admin-client";
 import { listAdminPickupDrivers } from "./admin-drivers";
 import { assignmentMinutes, eligibleDrivers, notifyCustomer, notifyDriver, notifyDriverSms, sendDriverAssignedEmail } from "./dispatch";
 import { getBooking, saveBooking } from "./store";
+import { withLiveDriverBadge } from "./verification";
 import type { DriverProfile, PickupAuditEntry, PickupBooking } from "./types";
 
 export async function expireAssignments() {
@@ -131,12 +132,14 @@ export async function saveAssignmentMinutes(minutes: number) {
 export async function afterDriverAccepted(bookingId: string) {
   const booking = await getBooking(bookingId);
   if (!booking?.driver) return;
+  const driver = (await withLiveDriverBadge(booking.driver)) ?? booking.driver;
+  const current = { ...booking, driver };
   await notifyCustomer(
-    booking,
+    current,
     "Your airport pickup driver has been assigned.",
-    "Great news! Your Airport Pickup driver has been assigned. Tap here to view your driver's details and booking information.",
+    `Great news! Your Airport Pickup driver has been assigned. Driver: ${driver.name}${driver.verified ? " Verified Partner" : ""}. Tap here to view your driver's details and booking information.`,
   );
-  await sendDriverAssignedEmail(booking);
+  await sendDriverAssignedEmail(current);
 }
 
 export function driverFromProfile(driver: DriverProfile) {

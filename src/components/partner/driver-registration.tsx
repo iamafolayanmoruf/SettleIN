@@ -382,7 +382,7 @@ function Approved({ userId, reviewedAt }: { userId: string; reviewedAt: string }
         <div><dt className="text-muted">Partner ID</dt><dd className="font-semibold">{userId.slice(0, 8).toUpperCase()}</dd></div>
         <div><dt className="text-muted">Approval date</dt><dd className="font-semibold">{when || "Approved"}</dd></div>
         <div><dt className="text-muted">Partner status</dt><dd className="font-semibold">Approved</dd></div>
-        <div><dt className="text-muted">Verification</dt><dd className="inline-flex rounded-full bg-emerald-100 px-3 py-1 font-semibold text-emerald-950">Verified partner</dd></div>
+        <div><dt className="text-muted">Verification</dt><dd className="inline-flex rounded-full bg-emerald-100 px-3 py-1 font-semibold text-emerald-950">Checks approved</dd></div>
       </dl>
       <div className="flex flex-wrap gap-3">
         <Link href="/dashboard" className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">Go to Partner Dashboard</Link>

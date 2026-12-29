@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { rememberBooking, toDashBooking } from "@/lib/dashboard/model";
 import { formatMinutes, formatPence } from "@/lib/pickup/money";
 import type { PickupBooking } from "@/lib/pickup/types";
+import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
 import { DriverCard } from "./driver-card";
 import { LiveTripMap } from "./live-trip-map";
 import { RideChat } from "./ride-chat";
@@ -115,7 +116,13 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
           <Item label="Vehicle" value={booking.vehicleName} />
           <Item label="Distance" value={`${booking.quote.miles.toFixed(1)} miles`} />
           <Item label="Driver time" value={formatMinutes(booking.quote.minutes)} />
-          <Item label="Driver" value={booking.driver?.name || liveDriver || "Waiting for Driver"} />
+          <div className="flex items-start justify-between gap-4">
+            <dt className="text-muted">Driver</dt>
+            <dd className="flex flex-wrap items-center justify-end gap-2 text-right font-medium">
+              <span>{booking.driver?.name || liveDriver || "Waiting for Driver"}</span>
+              {booking.driver?.verified ? <VerifiedPartnerBadge /> : null}
+            </dd>
+          </div>
         </dl>
       </section>
       {booking.driver ? <DriverCard driver={booking.driver} /> : liveDriver ? <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm font-semibold">Your driver is {liveDriver}.</p> : <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm text-muted">Waiting for Driver. Driver details appear here after a partner accepts the booking or an administrator assigns a driver who confirms.</p>}

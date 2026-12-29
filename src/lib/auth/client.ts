@@ -40,6 +40,9 @@ type ProfileRow = {
   national_insurance?: string;
   verification_status?: string;
   created_at?: string;
+  partner_verified?: boolean;
+  partner_verified_at?: string | null;
+  partner_verified_by?: string;
 };
 
 const missing = "Supabase is not connected yet. Add the project URL and anon key, then restart the site.";
@@ -85,6 +88,9 @@ function profileFrom(user: { id: string; email?: string; email_confirmed_at?: st
     nationalInsurance: row?.national_insurance || "",
     verificationStatus: row?.verification_status || "not_submitted",
     createdAt: row?.created_at || user.created_at || "",
+    partnerVerified: row?.partner_verified === true,
+    partnerVerifiedAt: row?.partner_verified_at || "",
+    partnerVerifiedBy: row?.partner_verified_by || "",
   };
 }
 
