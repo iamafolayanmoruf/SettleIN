@@ -1,4 +1,5 @@
 import { saveAccountNotice } from "@/lib/notifications/save";
+import { adminToken } from "@/lib/pickup/admin-auth";
 import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import { getBooking } from "./store";
 
@@ -6,8 +7,15 @@ export type TripPoint = {
   latitude: number;
   longitude: number;
   speed: number | null;
+  heading: number | null;
   accuracy: number | null;
   recordedAt: string;
+};
+
+export type TripPlace = {
+  label: string;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 export type LiveTrip = {
@@ -26,6 +34,12 @@ export type LiveTrip = {
   rating: number | null;
   review: string;
   durationMinutes: number | null;
+  distanceMiles: number | null;
+  pickedUpAt: string;
+  startLocation: TripPlace;
+  pickupLocation: TripPlace;
+  destinationLocation: TripPlace;
+  currentSpeed: number | null;
   points: TripPoint[];
 };
 
@@ -45,23 +59,52 @@ function durationMinutes(start: string, end: string) {
   return Math.max(1, Math.round((to - from) / 60000));
 }
 
+function milesBetween(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
+  const radius = 3958.8;
+  const lat1 = (a.latitude * Math.PI) / 180;
+  const lat2 = (b.latitude * Math.PI) / 180;
+  const dLat = ((b.latitude - a.latitude) * Math.PI) / 180;
+  const dLng = ((b.longitude - a.longitude) * Math.PI) / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * radius * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+function routeMiles(points: TripPoint[]) {
+  if (points.length < 2) return points.length ? 0 : null;
+  let total = 0;
+  for (let index = 1; index < points.length; index += 1) total += milesBetween(points[index - 1], points[index]);
+  return Math.round(total * 10) / 10;
+}
+
+function place(label: string, lat: unknown, lng: unknown): TripPlace {
+  const latitude = lat == null || lat === "" ? null : Number(lat);
+  const longitude = lng == null || lng === "" ? null : Number(lng);
+  return {
+    label,
+    latitude: Number.isFinite(latitude) ? latitude : null,
+    longitude: Number.isFinite(longitude) ? longitude : null,
+  };
+}
+
 export async function purgeExpiredTripLocations() {
-  const supabase = await db();
-  if (!supabase) return;
-  await supabase.from("pickup_trip_locations").delete().lt("retain_until", new Date().toISOString());
+  return;
 }
 
 export async function listLiveTrips(includeHistory: boolean) {
   await purgeExpiredTripLocations();
   const supabase = await db();
   if (!supabase) return [] as LiveTrip[];
-  const { data } = await supabase.from("pickup_bookings").select("id, payload").order("created_at", { ascending: false });
+  const token = adminToken();
+  const listed = await supabase.rpc("admin_pickup_trip_rows", { token });
+  const remote = await supabase.from("pickup_bookings").select("id, payload").order("created_at", { ascending: false });
+  const remoteRows = (remote.data ?? []).map((row) => ({ ...(row.payload as Record<string, unknown>), id: row.id }));
+  const payloads: Record<string, unknown>[] = Array.isArray(listed.data) && listed.data.length ? listed.data as Record<string, unknown>[] : remoteRows;
   const reviews = await supabase.from("pickup_trip_reviews").select("booking_id, rating, comment, tip_pence, tip_status");
   const reviewMap = new Map((reviews.data ?? []).map((row) => [String(row.booking_id), row]));
   const trips: LiveTrip[] = [];
-  for (const row of data ?? []) {
-    const payload = (row.payload ?? {}) as Record<string, unknown>;
+  for (const payload of payloads) {
     const status = String(payload.status ?? "");
+    const bookingId = String(payload.id ?? "");
     if (includeHistory) {
       if (status !== "completed" && status !== "picked_up") continue;
     } else if (status !== "en_route") {
@@ -70,28 +113,27 @@ export async function listLiveTrips(includeHistory: boolean) {
     const flight = (payload.flight ?? {}) as { airportLabel?: string };
     const destination = (payload.destination ?? {}) as { label?: string; address?: string };
     const driver = (payload.driver ?? {}) as { name?: string };
-    const review = reviewMap.get(String(row.id));
+    const review = reviewMap.get(bookingId);
     const startedAt = String(payload.rideStartedAt ?? "");
     const completedAt = String(payload.tripCompletedAt || payload.driverCompletedAt || "");
     let points: TripPoint[] = [];
     if (includeHistory || status === "en_route") {
-      const locations = await supabase
-        .from("pickup_trip_locations")
-        .select("latitude, longitude, speed, accuracy, recorded_at")
-        .eq("booking_id", row.id)
-        .gte("retain_until", new Date().toISOString())
-        .order("recorded_at", { ascending: true });
-      points = (locations.data ?? []).map((item) => ({
+      const located = await supabase.rpc("admin_pickup_trip_points", { job_id: bookingId, token });
+      const rows = Array.isArray(located.data)
+        ? located.data as { latitude: number; longitude: number; speed: number | null; heading: number | null; accuracy: number | null; recorded_at: string }[]
+        : ((await supabase.from("pickup_trip_locations").select("latitude, longitude, speed, heading, accuracy, recorded_at").eq("booking_id", bookingId).order("recorded_at", { ascending: true })).data ?? []);
+      points = rows.map((item) => ({
         latitude: Number(item.latitude),
         longitude: Number(item.longitude),
         speed: item.speed == null ? null : Number(item.speed),
+        heading: item.heading == null ? null : Number(item.heading),
         accuracy: item.accuracy == null ? null : Number(item.accuracy),
         recordedAt: String(item.recorded_at),
       }));
     }
     trips.push({
-      id: String(row.id),
-      reference: String(payload.reference ?? row.id),
+      id: bookingId,
+      reference: String(payload.reference ?? bookingId),
       customer: customerName(payload),
       driver: String(driver.name || "Driver"),
       airport: String(flight.airportLabel || ""),
@@ -104,7 +146,13 @@ export async function listLiveTrips(includeHistory: boolean) {
       tipPence: review?.tip_status === "paid" || !review?.tip_pence ? Number(review?.tip_pence ?? 0) : 0,
       rating: review ? Number(review.rating) : null,
       review: review ? String(review.comment ?? "") : "",
-      durationMinutes: durationMinutes(startedAt, completedAt),
+      durationMinutes: durationMinutes(startedAt, completedAt || (status === "en_route" ? new Date().toISOString() : "")),
+      distanceMiles: routeMiles(points),
+      pickedUpAt: String(payload.pickedUpAt ?? ""),
+      startLocation: place("Trip start", payload.startLatitude ?? points[0]?.latitude, payload.startLongitude ?? points[0]?.longitude),
+      pickupLocation: place(String(flight.airportLabel || "Pickup"), (payload.quote as { origin?: { lat?: number; lng?: number } } | undefined)?.origin?.lat, (payload.quote as { origin?: { lat?: number; lng?: number } } | undefined)?.origin?.lng),
+      destinationLocation: place(String(destination.address || destination.label || "Destination"), (destination as { lat?: number; lng?: number }).lat, (destination as { lat?: number; lng?: number }).lng),
+      currentSpeed: payload.lastSpeed == null || payload.lastSpeed === "" ? points.at(-1)?.speed ?? null : Number(payload.lastSpeed),
       points,
     });
   }

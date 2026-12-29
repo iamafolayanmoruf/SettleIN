@@ -57,10 +57,11 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
   const [liveDriver, setLiveDriver] = useState("");
 
   useEffect(() => {
-    if (!bookingId) return;
+    const email = booking?.passenger.email ?? "";
+    if (!bookingId || !email) return;
     let cancelled = false;
     async function loadLive() {
-      const response = await fetch(`/api/pickup/bookings/${bookingId}/live`);
+      const response = await fetch(`/api/pickup/bookings/${bookingId}/live?email=${encodeURIComponent(email)}`);
       const body = (await response.json().catch(() => null)) as { status?: string; driverName?: string } | null;
       if (!cancelled && response.ok && body?.status) {
         setLiveStatus(body.status);
@@ -73,7 +74,7 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [bookingId]);
+  }, [bookingId, booking?.passenger.email]);
 
   useEffect(() => {
     if (!booking || booking.status === "awaiting_payment") return;
@@ -126,7 +127,7 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
         </dl>
       </section>
       {booking.driver ? <DriverCard driver={booking.driver} /> : liveDriver ? <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm font-semibold">Your driver is {liveDriver}.</p> : <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm text-muted">Waiting for Driver. Driver details appear here after a partner accepts the booking or an administrator assigns a driver who confirms.</p>}
-      {rideStatus === "en_route" ? <p className="rounded-[1.5rem] border border-border bg-lavender px-5 py-4 text-sm font-semibold">Your ride has started. The Support Team can see this update.</p> : null}
+      {rideStatus === "en_route" ? <p className="rounded-[1.5rem] border border-border bg-lavender px-5 py-4 text-sm font-semibold">Trip Started. Your driver is on the way, and the live map shows their progress and estimated arrival time.</p> : null}
       {rideStatus === "picked_up" ? (
         <section className="rounded-[1.5rem] border border-border bg-surface p-6">
           <h2 className="text-lg font-semibold">Confirm this ride</h2>
@@ -159,7 +160,7 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
           </button>
         </section>
       ) : null}
-      {rideStatus === "completed" ? <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm font-semibold">Your airport pickup is complete.</p> : null}
+      {rideStatus === "completed" ? <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm font-semibold">Your airport pickup is complete. Please leave a rating, a review, and an optional tip.</p> : null}
       {rideStatus === "completed" ? <TripReview bookingId={booking.id} /> : null}
       {booking.driver ? <RideChat jobId={booking.id} /> : null}
       <div className="flex flex-wrap gap-3">
@@ -183,7 +184,7 @@ function customerPickupStatus(status: PickupBooking["status"]) {
   if (status === "pending_driver" || status === "assignment_pending") return "Waiting for Driver";
   if (status === "driver_assigned") return "Driver Assigned";
   if (status === "preparing") return "Driver Preparing for Pickup";
-  if (status === "en_route") return "Journey in Progress";
+  if (status === "en_route") return "Trip Started";
   if (status === "picked_up") return "Passenger Picked Up";
   if (status === "completed") return "Trip Completed";
   if (status === "cancelled") return "Cancelled";

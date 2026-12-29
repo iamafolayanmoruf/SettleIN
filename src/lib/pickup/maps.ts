@@ -132,7 +132,8 @@ export async function lookupDestination(id: string): Promise<Destination | null>
 }
 
 export async function routeBetween(origin: { lat: number; lng: number; label: string }, destination: Destination, departure: Date | null) {
-  const key = `route:${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}:${destination.lat.toFixed(4)},${destination.lng.toFixed(4)}:${departure?.toISOString() ?? "now"}`;
+  const departureKey = departure ? departure.toISOString().slice(0, 16) : "now";
+  const key = `route:${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}:${destination.lat.toFixed(4)},${destination.lng.toFixed(4)}:${departureKey}`;
   const cached = recall<{ miles: number; minutes: number; path: { lat: number; lng: number }[]; provider: "google" | "estimate" }>(key);
   if (cached) return cached;
   if (googleKey()) {
@@ -520,14 +521,14 @@ async function googleRoute(
   matrixUrl.searchParams.set("destinations", `${destination.lat},${destination.lng}`);
   matrixUrl.searchParams.set("mode", "driving");
   matrixUrl.searchParams.set("units", "imperial");
-  if (departure && departure.getTime() > Date.now() + 60_000) matrixUrl.searchParams.set("departure_time", String(Math.floor(departure.getTime() / 1000)));
+  if (departure) matrixUrl.searchParams.set("departure_time", String(Math.floor(Math.max(departure.getTime(), Date.now()) / 1000)));
   matrixUrl.searchParams.set("key", googleKey());
 
   const directionsUrl = new URL("https://maps.googleapis.com/maps/api/directions/json");
   directionsUrl.searchParams.set("origin", `${origin.lat},${origin.lng}`);
   directionsUrl.searchParams.set("destination", `${destination.lat},${destination.lng}`);
   directionsUrl.searchParams.set("mode", "driving");
-  if (departure && departure.getTime() > Date.now() + 60_000) directionsUrl.searchParams.set("departure_time", String(Math.floor(departure.getTime() / 1000)));
+  if (departure) directionsUrl.searchParams.set("departure_time", String(Math.floor(Math.max(departure.getTime(), Date.now()) / 1000)));
   directionsUrl.searchParams.set("key", googleKey());
 
   const [matrixResponse, directionsResponse] = await Promise.all([
