@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { classifyNotification, notificationHref } from "./category";
+import { flushMobilePush } from "./push";
 
 export async function saveAccountNotice(
   client: SupabaseClient,
@@ -18,5 +19,6 @@ export async function saveAccountNotice(
     category,
     href,
   });
+  if (!error) await flushMobilePush().catch(() => undefined);
   return !error;
 }

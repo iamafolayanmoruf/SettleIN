@@ -4,6 +4,7 @@ import { withDriverPhotos } from "@/lib/pickup/photos";
 import { settleCompletedPickup } from "@/lib/pickup/finance";
 import { getBooking } from "@/lib/pickup/store";
 import type { DriverProfile } from "@/lib/pickup/types";
+import { flushMobilePush } from "@/lib/notifications/push";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -55,7 +56,20 @@ export async function POST(request: Request) {
     if (prepared.error) return Response.json({ message: prepared.error.message }, { status: 400 });
     const booking = await getBooking(id);
     if (booking) await notifyCustomer(booking, "Driver Preparing for Pickup", "Your driver is preparing for your airport pickup.");
+    await flushMobilePush().catch(() => undefined);
     return Response.json({ booking: prepared.data });
+  }
+  if (body?.action === "arrive") {
+    const arrived = await supabase.rpc("driver_arrive_pickup", { job_id: id });
+    if (arrived.error) return Response.json({ message: arrived.error.message }, { status: 400 });
+    await flushMobilePush().catch(() => undefined);
+    return Response.json({ booking: arrived.data });
+  }
+  if (body?.action === "pickup") {
+    const picked = await supabase.rpc("driver_passenger_picked_up", { job_id: id });
+    if (picked.error) return Response.json({ message: picked.error.message }, { status: 400 });
+    await flushMobilePush().catch(() => undefined);
+    return Response.json({ booking: picked.data });
   }
   if (body?.action === "start") {
     const location = body as { latitude?: number; longitude?: number; speed?: number | null; accuracy?: number | null; heading?: number | null };
@@ -81,6 +95,7 @@ export async function POST(request: Request) {
       hdg: location.heading == null || !Number.isFinite(Number(location.heading)) ? null : Number(location.heading),
     });
     if (recorded.error) return Response.json({ message: recorded.error.message }, { status: 400 });
+    await flushMobilePush().catch(() => undefined);
     return Response.json({ booking: started.data });
   }
   if (body?.action === "deliver") {
@@ -102,6 +117,7 @@ export async function POST(request: Request) {
       await settleCompletedPickup(booking.id, user.id);
       await notifyCustomer(booking, "Trip completed", "Your airport pickup has been completed. Please rate your driver and leave a review.");
     }
+    await flushMobilePush().catch(() => undefined);
     return Response.json({ earning: delivered.data });
   }
   const accepted = await supabase.rpc("accept_driver_job", { job_id: id });
