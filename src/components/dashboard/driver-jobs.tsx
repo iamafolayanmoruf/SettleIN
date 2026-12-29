@@ -47,7 +47,7 @@ type Job = {
   dropoff?: TripStop | null;
 };
 
-type Fix = { latitude: number; longitude: number; speed: number | null; accuracy: number | null };
+type Fix = { latitude: number; longitude: number; speed: number | null; accuracy: number | null; heading: number | null };
 type Tab = "new" | "assigned" | "past";
 
 const pastStatuses = new Set(["completed", "cancelled", "closed"]);
@@ -57,7 +57,7 @@ function statusLabel(status: string) {
   if (status === "assignment_pending") return "Assigned by Admin";
   if (status === "driver_assigned") return "Driver assigned";
   if (status === "preparing") return "Preparing for pickup";
-  if (status === "en_route") return "Trip started";
+  if (status === "en_route") return "Trip Started";
   if (status === "picked_up") return "Passenger picked up";
   if (status === "completed") return "Completed";
   if (status === "cancelled") return "Cancelled";
@@ -96,6 +96,7 @@ function readFix(): Promise<Fix> {
         longitude: position.coords.longitude,
         speed: position.coords.speed,
         accuracy: position.coords.accuracy,
+        heading: position.coords.heading,
       }),
       () => reject(new Error("denied")),
       { enableHighAccuracy: true, maximumAge: 15_000, timeout: 12_000 },
@@ -116,6 +117,7 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
   const [acceptNotice, setAcceptNotice] = useState("");
   const [locationJob, setLocationJob] = useState("");
   const [completeJob, setCompleteJob] = useState("");
+  const [navJob, setNavJob] = useState("");
   const [verified, setVerified] = useState(false);
   const [driverName, setDriverName] = useState("");
   const [tab, setTab] = useState<Tab>("new");
@@ -178,6 +180,7 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
           longitude: position.coords.longitude,
           speed: position.coords.speed,
           accuracy: position.coords.accuracy,
+          heading: position.coords.heading,
         }),
       });
     }, () => undefined, { enableHighAccuracy: true, maximumAge: 15_000 });
@@ -234,7 +237,8 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
       return;
     }
     setLocationJob("");
-    setMessage("Trip Started. Secure location tracking is on for this airport pickup.");
+    setMessage("Trip Started Successfully. Safe journey!");
+    setNavJob(id);
     startWatch(id);
     await load();
   }
@@ -262,7 +266,8 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
       return;
     }
     stopWatch(id);
-    setMessage("Passenger picked up. Waiting for the member to confirm the trip.");
+    setNavJob("");
+    setMessage("Trip completed. Location tracking has stopped.");
     await load();
   }
 
@@ -352,6 +357,18 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
               <button type="button" className="min-h-10 rounded-full border border-border px-3 text-sm font-semibold" onClick={() => setOpenId("")}>Close</button>
             </div>
             <div className="grid gap-5 px-5 py-5">
+              {selected.kind === "pickup" && selected.mine && !selected.assignmentPending && (selected.status === "driver_assigned" || selected.status === "preparing" || selected.status === "en_route") ? (
+                <div className="sticky top-0 z-10 -mx-5 -mt-5 border-b border-border bg-surface px-5 py-3">
+                  {selected.status === "en_route" ? (
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => setNavJob(selected.id)}>Open navigation</button>
+                      <button type="button" disabled={pending === selected.id} onClick={() => setCompleteJob(selected.id)} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Complete Trip</button>
+                    </div>
+                  ) : (
+                    <button type="button" disabled={pending === selected.id} onClick={() => void startTrip(selected.id)} className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">Start Trip</button>
+                  )}
+                </div>
+              ) : null}
               {selected.assignedByAdmin || selected.assignmentPending ? <p className="text-sm font-semibold text-primary">⭐ Assigned by Admin</p> : null}
               <DetailGroup title="Customer Information" rows={[
                 ["Full Name", selected.passenger || "—"],
@@ -381,14 +398,12 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
                 {selected.kind === "pickup" && selected.mine && !selected.assignmentPending && (selected.status === "driver_assigned" || selected.status === "preparing") ? (
                   <>
                     {selected.status === "driver_assigned" ? <button type="button" disabled={pending === selected.id} onClick={() => void act(selected.id, "prepare", "Preparation could not be started.")} className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold">Mark Arrived</button> : null}
-                    <button type="button" disabled={pending === selected.id} onClick={() => void startTrip(selected.id)} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">Start Trip</button>
                     <button type="button" disabled={pending === selected.id} onClick={() => void act(selected.id, "cancel", "This booking could not be cancelled.")} className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold">Cancel assignment</button>
                   </>
                 ) : null}
-                {selected.kind === "pickup" && selected.status === "en_route" ? <button type="button" disabled={pending === selected.id} onClick={() => setCompleteJob(selected.id)} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Passenger Picked Up</button> : null}
                 {selected.kind !== "pickup" && selected.kind !== "removals" && selected.mine && selected.status !== "completed" ? <button type="button" disabled={pending === selected.id} onClick={() => void completeTrip(selected.id)} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Complete Trip</button> : null}
               </div>
-              {selected.kind === "pickup" && selected.status === "en_route" ? <DriverTripNav jobId={selected.id} pickup={asTripStop(selected.pickup, "Airport pickup")} dropoff={asTripStop(selected.dropoff, "Drop-off")} /> : null}
+              {selected.kind === "pickup" && selected.status === "en_route" && navJob !== selected.id ? <DriverTripNav jobId={selected.id} pickup={asTripStop(selected.pickup, "Airport pickup")} dropoff={asTripStop(selected.dropoff, "Drop-off")} /> : null}
               {selected.mine && !selected.assignmentPending && !pastStatuses.has(selected.status) ? <RideChat jobId={selected.id} /> : null}
             </div>
           </aside>
@@ -421,12 +436,36 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
         </div>
       ) : null}
 
+      {navJob ? (
+        <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#f4f7fb] px-4 py-4">
+          <div className="mx-auto grid max-w-3xl gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-primary">Trip Started</p>
+                <h2 className="text-2xl font-semibold">SettlingIn navigation</h2>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="min-h-11 rounded-full border border-border bg-surface px-4 text-sm font-semibold" onClick={() => setNavJob("")}>Back to booking</button>
+                <button type="button" className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setCompleteJob(navJob)}>Complete Trip</button>
+              </div>
+            </div>
+            {message ? <p className="text-sm font-semibold">{message}</p> : null}
+            <DriverTripNav
+              jobId={navJob}
+              pickup={asTripStop(jobs.find((job) => job.id === navJob)?.pickup, "Airport pickup")}
+              dropoff={asTripStop(jobs.find((job) => job.id === navJob)?.dropoff, "Drop-off")}
+            />
+          </div>
+        </div>
+      ) : null}
+
       {completeJob ? (
         <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 px-5">
           <div className="grid max-w-lg gap-4 rounded-2xl bg-surface p-6 shadow-lg">
-            <h2 className="text-xl font-semibold">Has the passenger been picked up and the airport transfer completed?</h2>
+            <h2 className="text-xl font-semibold">Complete this trip?</h2>
+            <p className="text-sm leading-6">Complete Trip stops GPS tracking, saves the journey, and asks the customer to rate the ride.</p>
             <div className="flex flex-wrap gap-3">
-              <button type="button" className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => void completeTrip(completeJob)}>Passenger Picked Up</button>
+              <button type="button" className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => void completeTrip(completeJob)}>Complete Trip</button>
               <button type="button" className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => setCompleteJob("")}>Cancel</button>
             </div>
           </div>

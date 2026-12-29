@@ -61,6 +61,7 @@ export type GoogleMapsApi = {
   Marker: new (options: object) => { setMap: (map: null) => void; setPosition: (point: MapPoint) => void };
   Size?: new (width: number, height: number) => object;
   Point?: new (x: number, y: number) => object;
+  TrafficLayer?: new () => { setMap: (map: GoogleMapHandle | null) => void };
 };
 
 declare global {

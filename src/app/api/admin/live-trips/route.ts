@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     await writeAudit({ admin: gate.access.email, role: gate.access.roleLabel, action: "View trip location history", target: trip.reference, ip: clientIp(request), device: clientDevice(request), status: "ok" });
     return Response.json({ trip });
   }
-  return Response.json({ trips: trips.map((trip) => ({ ...trip, points: history ? trip.points : trip.points.slice(-1) })) });
+  return Response.json({ trips });
 }
 
 export async function POST(request: Request) {

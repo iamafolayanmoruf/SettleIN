@@ -19,8 +19,11 @@ type LiveBooking = {
   minutes: string | null;
   lastLatitude: string | null;
   lastLongitude: string | null;
+  lastSpeed?: string | null;
+  lastHeading?: string | null;
   passengerLocation: { lat?: number; lng?: number } | null;
   driverName?: string;
+  trackingActive?: boolean;
 };
 
 function point(lat: unknown, lng: unknown) {
@@ -65,10 +68,11 @@ async function loadLive(id: string): Promise<LiveBooking | null> {
     path: booking.quote.path,
     miles: String(booking.quote.miles),
     minutes: String(booking.quote.minutes),
-    lastLatitude: booking.lastLatitude == null ? null : String(booking.lastLatitude),
-    lastLongitude: booking.lastLongitude == null ? null : String(booking.lastLongitude),
+    lastLatitude: booking.status === "en_route" && booking.trackingActive && booking.lastLatitude != null ? String(booking.lastLatitude) : null,
+    lastLongitude: booking.status === "en_route" && booking.trackingActive && booking.lastLongitude != null ? String(booking.lastLongitude) : null,
     passengerLocation: booking.passengerLocation ?? null,
     driverName: booking.driver?.name ?? "",
+    trackingActive: booking.status === "en_route" && booking.trackingActive === true,
   };
 }
 
@@ -77,7 +81,7 @@ async function livePayload(booking: LiveBooking) {
   const user = point(booking.passengerLocation?.lat, booking.passengerLocation?.lng);
   const pickup = point(booking.pickupLat, booking.pickupLng);
   const dropoff = point(booking.dropoffLat, booking.dropoffLng);
-  const started = booking.status === "en_route";
+  const started = booking.status === "en_route" && booking.trackingActive !== false;
   const origin = driver ?? user ?? pickup;
   let path = Array.isArray(booking.path) ? booking.path : [];
   let miles = Number(booking.miles) || 0;
@@ -89,9 +93,9 @@ async function livePayload(booking: LiveBooking) {
     const headingToPickup = !driver || milesBetween(driver, pickup) > 0.25;
     next = headingToPickup ? "pickup" : "dropoff";
     const target = headingToPickup ? pickup : dropoff;
-    const first = await routeBetween({ ...origin, label: driver ? "Driver" : "User" }, asDestination(headingToPickup ? booking.pickupLabel : booking.dropoffLabel, target.lat, target.lng), null);
+    const first = await routeBetween({ ...origin, label: driver ? "Driver" : "User" }, asDestination(headingToPickup ? booking.pickupLabel : booking.dropoffLabel, target.lat, target.lng), new Date());
     if (headingToPickup) {
-      const second = await routeBetween({ ...pickup, label: booking.pickupLabel }, asDestination(booking.dropoffLabel, dropoff.lat, dropoff.lng), null);
+      const second = await routeBetween({ ...pickup, label: booking.pickupLabel }, asDestination(booking.dropoffLabel, dropoff.lat, dropoff.lng), new Date());
       path = [...first.path, ...second.path];
       miles = first.miles + second.miles;
       minutes = first.minutes + second.minutes;
@@ -119,11 +123,24 @@ async function livePayload(booking: LiveBooking) {
     instruction,
     guiding: started,
     driverName: booking.driverName || "",
+    remainingMiles: miles,
+    remainingMinutes: minutes,
+    etaAt: started ? new Date(Date.now() + Math.max(0, minutes) * 60000).toISOString() : "",
+    speed: started && booking.lastSpeed != null && booking.lastSpeed !== "" ? Number(booking.lastSpeed) : null,
+    heading: started && booking.lastHeading != null && booking.lastHeading !== "" ? Number(booking.lastHeading) : null,
   };
 }
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+async function customerBooking(id: string, email: string) {
+  const booking = await getBooking(id);
+  if (!booking || booking.passenger.email.toLowerCase() !== email.trim().toLowerCase()) return null;
+  return booking;
+}
+
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
+  const email = new URL(request.url).searchParams.get("email") ?? "";
+  if (!(await customerBooking(id, email))) return Response.json({ message: "That booking could not be found." }, { status: 404 });
   const booking = await loadLive(id);
   if (!booking) return Response.json({ message: "That booking could not be found." }, { status: 404 });
   return Response.json(await livePayload(booking));
@@ -135,6 +152,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const here = point(body?.latitude, body?.longitude);
   const email = (body?.email || "").trim().toLowerCase();
   if (!here || !email.includes("@")) return Response.json({ message: "That location could not be saved." }, { status: 400 });
+  if (!(await customerBooking(id, email))) return Response.json({ message: "That booking could not be found." }, { status: 404 });
 
   const supabase = await createSupabaseServer();
   if (!supabase) return Response.json({ message: "Location sharing is unavailable." }, { status: 503 });

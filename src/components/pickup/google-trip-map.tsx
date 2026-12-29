@@ -148,6 +148,8 @@ function drawGoogle(element: HTMLDivElement): Drawn {
   });
   let lines: { setMap: (map: null) => void }[] = [];
   let pins: { setMap: (map: null) => void }[] = [];
+  const traffic = maps.TrafficLayer ? new maps.TrafficLayer() : null;
+  traffic?.setMap(map);
   return {
     kind: "google",
     update(path, markers) {
@@ -177,6 +179,7 @@ function drawGoogle(element: HTMLDivElement): Drawn {
       }
     },
     remove() {
+      traffic?.setMap(null);
       lines.forEach((line) => line.setMap(null));
       pins.forEach((pin) => pin.setMap(null));
     },

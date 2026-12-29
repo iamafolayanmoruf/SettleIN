@@ -79,12 +79,12 @@ export async function GET(request: Request) {
   const headingToPickup = !driver || milesBetween(driver, pickup) > 0.25;
   const start = origin ?? { lat: pickup.lat, lng: pickup.lng };
   const toPickup = headingToPickup
-    ? await routeBetween({ ...start, label: driver ? "Driver" : "User" }, asDestination(pickup), null)
+    ? await routeBetween({ ...start, label: driver ? "Driver" : "User" }, asDestination(pickup), new Date())
     : null;
   const toDropoff = await routeBetween(
     headingToPickup ? { lat: pickup.lat, lng: pickup.lng, label: pickup.label } : { ...start, label: driver ? "Driver" : "User" },
     asDestination(dropoff),
-    null,
+    new Date(),
   );
   const path = [...(toPickup?.path ?? []), ...toDropoff.path];
   const next = headingToPickup ? "pickup" : "dropoff";
@@ -109,5 +109,6 @@ export async function GET(request: Request) {
     instruction,
     remainingMiles: headingToPickup ? (toPickup?.miles ?? 0) : toDropoff.miles,
     remainingMinutes: headingToPickup ? (toPickup?.minutes ?? 0) : toDropoff.minutes,
+    etaAt: new Date(Date.now() + Math.max(0, headingToPickup ? (toPickup?.minutes ?? 0) : toDropoff.minutes) * 60000).toISOString(),
   });
 }
