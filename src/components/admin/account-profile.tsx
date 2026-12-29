@@ -1,17 +1,19 @@
+"use client";
+
 import Link from "next/link";
-import type { AccountDossier } from "@/lib/admin/accounts";
+import { useMemo, useState } from "react";
+import type { AccountDossier, AccountPayment, AccountRequest } from "@/lib/admin/accounts";
 import { adminDay, adminWhen, initials, pounds } from "@/lib/admin/format";
-import { monthSeries } from "@/lib/admin/snapshot";
-import { Bars, DataTable, Empty, Panel, Stat } from "./ui";
-import { AccountControls, DocumentForm, DocumentReview, ExportAccount, MessageList, NoteEditor, NoteForm, RequestDocument } from "./account-controls";
+import { Empty, Panel } from "./ui";
+import { DocumentForm, DocumentReview, ExportAccount, RequestDocument } from "./account-controls";
 import { DocumentOpenButton } from "./document-popup";
 import { roleTitle } from "@/lib/admin/rbac";
 import { RoleAccessCard } from "./role-select";
-import { VerifiedPartnerControls } from "./verified-partner-controls";
+import { AccountActions } from "./account-actions";
 import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
 
-const userTabs = ["overview", "activity", "requests", "ai", "payments", "support", "files", "notes", "timeline", "actions"];
-const partnerTabs = ["overview", "business", "verification", "services", "bookings", "earnings", "reviews", "messages", "performance", "activity", "files", "notes", "timeline", "actions"];
+const userTabs = ["overview", "activity", "requests", "payments", "actions"];
+const partnerTabs = ["overview", "verification", "bookings", "earnings", "reviews", "performance", "activity", "actions"];
 
 export function AccountProfile({ account, tab, kind, assignRoles = false, adminRole = "", adminStatus = "" }: { account: AccountDossier; tab: string; kind: "user" | "partner"; assignRoles?: boolean; adminRole?: string; adminStatus?: string }) {
   const tabs = kind === "user" ? userTabs : partnerTabs;
@@ -19,41 +21,35 @@ export function AccountProfile({ account, tab, kind, assignRoles = false, adminR
   const base = kind === "user" ? `/admin/users/${account.summary.id}` : `/admin/partners/${account.summary.id}`;
   return (
     <div className="grid gap-5">
-      <header className="flex flex-wrap items-center gap-4">
+      <header className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-surface p-5 shadow-sm">
         <Portrait name={account.summary.name} src={account.summary.avatarUrl} large />
-        {kind === "partner" && account.summary.logoUrl.startsWith("https://") ? <Portrait name={account.businessName || account.summary.name} src={account.summary.logoUrl} large /> : null}
         <div>
-          <p className="text-sm font-semibold text-primary">{kind === "user" ? "Member" : "Partner"}</p>
+          <p className="text-sm font-semibold text-primary">{kind === "user" ? "User" : "Partner"}</p>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-3xl font-semibold tracking-[-0.04em]">{account.summary.name}</h1>
             {kind === "partner" && account.summary.partnerVerified ? <VerifiedPartnerBadge /> : null}
+            {kind === "user" && account.summary.memberVerified ? <span className="rounded-full bg-zinc-900 px-2 py-0.5 text-[11px] font-semibold text-white">Verified</span> : null}
           </div>
-          <p className="mt-1 text-sm text-muted">{account.summary.email || "No email"} · {account.summary.status} · {account.profileCompletion}% complete{adminStatus === "active" && adminRole ? ` · ${roleTitle(adminRole)}` : ""}</p>
+          <p className="mt-1 text-sm text-muted">{account.summary.email || "No email"} · {account.summary.status}{adminStatus === "active" && adminRole ? ` · ${roleTitle(adminRole)}` : ""}</p>
         </div>
         <ExportAccount account={account} />
       </header>
       <nav className="flex gap-2 overflow-x-auto" aria-label="Profile sections">
         {tabs.map((item) => (
-          <Link key={item} href={`${base}?tab=${item}`} className={item === current ? "min-h-10 shrink-0 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground inline-flex items-center" : "min-h-10 shrink-0 rounded-full border border-border px-4 text-sm font-semibold inline-flex items-center"}>
+          <Link key={item} href={`${base}?tab=${item}`} className={item === current ? "inline-flex min-h-10 shrink-0 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" : "inline-flex min-h-10 shrink-0 items-center rounded-full border border-border px-4 text-sm font-semibold"}>
             {label(item)}
           </Link>
         ))}
       </nav>
       {assignRoles ? <RoleAccessCard email={account.summary.email} name={account.summary.name} role={adminRole} status={adminStatus} /> : null}
       {current === "overview" ? <Overview account={account} kind={kind} /> : null}
-      {current === "business" ? <Business account={account} /> : null}
       {current === "activity" ? <Activity account={account} /> : null}
       {current === "requests" || current === "bookings" ? <Requests account={account} /> : null}
-      {current === "ai" || current === "messages" ? <Ai account={account} /> : null}
       {current === "payments" || current === "earnings" ? <Payments account={account} /> : null}
-      {current === "support" ? <Support account={account} /> : null}
-      {current === "files" || current === "verification" ? <Files account={account} /> : null}
-      {current === "services" ? <Services account={account} /> : null}
-      {current === "reviews" ? <Reviews /> : null}
+      {current === "verification" ? <Files account={account} /> : null}
+      {current === "reviews" ? <Reviews account={account} /> : null}
       {current === "performance" ? <Performance account={account} /> : null}
-      {current === "notes" ? <Notes account={account} /> : null}
-      {current === "timeline" ? <Timeline account={account} /> : null}
-      {current === "actions" ? <AccountControls account={account} /> : null}
+      {current === "actions" ? <AccountActions account={account} /> : null}
     </div>
   );
 }
@@ -61,93 +57,41 @@ export function AccountProfile({ account, tab, kind, assignRoles = false, adminR
 function Overview({ account, kind }: { account: AccountDossier; kind: "user" | "partner" }) {
   const rows = kind === "user"
     ? [
-      ["User ID", account.userCode],
+      ["Full Name", account.summary.name],
       ["Email", account.summary.email || "—"],
-      ["Phone", account.summary.phone || "—"],
-      ["Date of birth", account.dateOfBirth ? adminDay(account.dateOfBirth) : "Not collected"],
+      ["Phone Number", account.summary.phone || "—"],
       ["Nationality", account.summary.nationality || "Not collected"],
-      ["Address", account.address || "Not collected"],
-      ["City", account.summary.city || "—"],
-      ["Area", account.summary.area || "—"],
-      ["Postcode", account.summary.postcode || "—"],
-      ["Occupation", account.occupation || "Not collected"],
-      ["Registered", adminWhen(account.summary.registeredAt)],
-      ["Last login", adminWhen(account.summary.lastLogin)],
-      ["Account status", account.summary.status],
-      ["Email", account.summary.emailVerified ? `Verified ${adminWhen(account.emailConfirmedAt)}` : "Unverified"],
-      ["Phone verification", account.phoneVerified ? "Verified by an admin" : "Not verified"],
-      ["Referral", account.summary.referral || "Not collected"],
-      ["Support agent", account.assignedAgent || "Unassigned"],
-      ["SettlingAI", account.aiDisabled ? "Disabled" : "Allowed"],
-      ["Suspicious flag", account.suspicious ? "Flagged" : "Clear"],
+      ["Date of Birth", account.dateOfBirth ? adminDay(account.dateOfBirth) : "Not collected"],
+      ["Address", [account.address, account.summary.city, account.summary.postcode].filter(Boolean).join(", ") || "Not collected"],
+      ["Registered Date", adminWhen(account.summary.registeredAt)],
+      ["Last Login", adminWhen(account.summary.lastLogin)],
+      ["Account Status", account.summary.status],
+      ["Phone Verification Status", account.phoneVerified ? "Verified" : "Not verified"],
+      ["Referral Information", account.summary.referral || "Not collected"],
     ]
     : [
-      ["User ID", account.userCode],
-      ["Business", account.businessName || "—"],
-      ["Trading name", account.tradingName || "—"],
-      ["Category", account.summary.partnerRole || "—"],
+      ["First Name", account.firstName || "—"],
+      ["Other Name", account.otherName || "—"],
+      ["Last Name", account.lastName || "—"],
       ["Email", account.summary.email || "—"],
-      ["Phone", account.summary.phone || "—"],
-      ["City", account.summary.city || "—"],
-      ["Verification", account.summary.verification.replaceAll("_", " ")],
-      ["Listing", account.summary.hidden ? "Hidden" : account.summary.featured ? "Featured" : "Listed"],
-      ["Account manager", account.accountManager || "Unassigned"],
-      ["Registered", adminWhen(account.summary.registeredAt)],
-      ["Last login", adminWhen(account.summary.lastLogin)],
+      ["Phone Number", account.summary.phone || "—"],
+      ["Category", account.summary.partnerRole || "—"],
       ["Status", account.summary.status],
+      ["Last Login", adminWhen(account.summary.lastLogin)],
+      ["Registered Date", adminWhen(account.summary.registeredAt)],
+      ["Address", account.address || "—"],
+      ["City", account.summary.city || "—"],
+      ["Postcode", account.summary.postcode || "—"],
+      ["Service Category", account.summary.partnerRole || account.servicesOffered || "—"],
+      ["Emergency Contact", account.emergencyContact || "—"],
     ];
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Profile" value={`${account.profileCompletion}%`} />
-        <Stat label="Requests" value={String(account.summary.requests)} />
-        <Stat label="Completed" value={String(account.summary.completed)} />
-        <Stat label={kind === "partner" ? "Recorded earnings" : "AI questions"} value={kind === "partner" ? pounds(account.summary.earningsPence) : String(account.summary.aiUses)} />
-      </div>
-      {kind === "partner" ? <VerifiedPartnerControls partnerId={account.summary.id} verified={account.summary.partnerVerified} verifiedAt={account.summary.partnerVerifiedAt} verifiedBy={account.summary.partnerVerifiedBy} checksApproved={account.summary.verification === "approved"} /> : null}
-      {kind === "partner" ? (
-        <Panel title="Bank details for payout">
-          {account.bank?.accountNumber ? <p className="text-sm">{account.bank.bankName || "Bank"} · {account.bank.accountHolder || "Account"} · {account.bank.sortCode} · {account.bank.accountNumber}</p> : <Empty>This partner has not saved bank details yet.</Empty>}
-        </Panel>
-      ) : null}
-      <Panel title="Account">
-        <dl className="grid gap-3 sm:grid-cols-2">
-          {rows.map(([labelText, value]) => (
-            <div key={labelText}>
-              <dt className="text-xs font-semibold tracking-wide text-muted uppercase">{labelText}</dt>
-              <dd className="mt-1 text-sm">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </Panel>
-    </div>
-  );
-}
-
-function Business({ account }: { account: AccountDossier }) {
-  const rows = [
-    ["Business name", account.businessName],
-    ["Trading name", account.tradingName],
-    ["Company number", account.companyNumber],
-    ["VAT number", account.vatNumber],
-    ["Description", account.description],
-    ["Website", account.website],
-    ["Social links", account.socialLinks],
-    ["Full name", account.summary.name],
-    ["Date of birth", account.dateOfBirth ? adminDay(account.dateOfBirth) : ""],
-    ["Address", [account.address, account.summary.city, account.summary.area, account.summary.postcode].filter(Boolean).join(", ")],
-    ["Email", account.summary.email],
-    ["Phone", account.summary.phone],
-    ["Nationality", account.summary.nationality],
-    ["Emergency contact", account.emergencyContact],
-  ];
-  return (
-    <Panel title="Business and personal details">
-      <dl className="grid gap-3 sm:grid-cols-2">
+    <Panel title={kind === "user" ? "User Overview" : "Partner Overview"}>
+      <dl className="grid gap-4 min-[768px]:grid-cols-2 min-[1200px]:grid-cols-3">
         {rows.map(([labelText, value]) => (
-          <div key={labelText}>
+          <div key={labelText} className="rounded-2xl bg-card px-4 py-3">
             <dt className="text-xs font-semibold tracking-wide text-muted uppercase">{labelText}</dt>
-            <dd className="mt-1 text-sm">{value || "Not on file"}</dd>
+            <dd className="mt-1 text-sm font-medium">{value}</dd>
           </div>
         ))}
       </dl>
@@ -156,208 +100,15 @@ function Business({ account }: { account: AccountDossier }) {
 }
 
 function Activity({ account }: { account: AccountDossier }) {
+  const [query, setQuery] = useState("");
+  const events = account.timeline.filter((event) => !query.trim() || event.label.toLowerCase().includes(query.trim().toLowerCase()));
   return (
-    <div className="grid gap-4">
-      <Panel title="Sign-in">
-        <p className="text-sm leading-6 text-muted">Last successful sign-in: {adminWhen(account.summary.lastLogin)}. The sign-in service does not keep a history of IP addresses, devices, browsers, or failed attempts. Actions taken on this desk record the admin&apos;s IP address and browser.</p>
-      </Panel>
-      <Panel title="Recent admin actions">
-        {account.audit.length === 0 ? <Empty>No admin actions have been recorded for this account.</Empty> : (
-          <DataTable columns={["When", "Admin", "Action", "Previous", "New", "IP", "Device"]} rows={account.audit.map((entry) => [adminWhen(entry.at), entry.admin, entry.action, entry.previous || "—", entry.next || "—", entry.ip || "—", entry.device || "—"])} />
-        )}
-      </Panel>
-    </div>
-  );
-}
-
-function Requests({ account }: { account: AccountDossier }) {
-  const counts = ["Accommodation", "Airport pickup", "Job support", "Personal assistance"].map((service) => ({ label: service, value: account.requests.filter((item) => item.service === service).length }));
-  return (
-    <div className="grid gap-4">
-      <Panel title="By service">
-        <Bars series={counts} />
-        <p className="mt-3 text-sm leading-6 text-muted">Driving lessons, CV assistance, translation, and legal services have no requests stored yet.</p>
-      </Panel>
-      <Panel title="History">
-        {account.requests.length === 0 ? <Empty>This account has not submitted a request.</Empty> : (
-          <DataTable columns={["Request", "Service", "Status", "Partner", "Created", "Completed", "Customer notes", "Internal notes"]} rows={account.requests.map((item) => [item.id, item.service, item.status.replaceAll("_", " "), item.partner, adminWhen(item.createdAt), item.completedAt ? adminWhen(item.completedAt) : "—", item.customerNotes || "—", item.partnerNotes || "—"])} />
-        )}
-      </Panel>
-    </div>
-  );
-}
-
-function Ai({ account }: { account: AccountDossier }) {
-  return (
-    <Panel title="SettlingAI">
-      <p className="mb-3 text-sm leading-6 text-muted">Questions stored on the server for this account. Nothing is shown from a browser that never synced.</p>
-      <MessageList messages={account.messages} />
-    </Panel>
-  );
-}
-
-function Payments({ account }: { account: AccountDossier }) {
-  const paid = account.payments.filter((item) => item.paidAt);
-  const outstanding = account.payments.filter((item) => !item.paidAt);
-  const series = monthSeries(paid.map((item) => item.paidAt));
-  const pendingPence = account.payouts.filter((item) => item.status !== "Paid").reduce((sum, item) => sum + item.amountPence, 0);
-  const paidPence = account.payouts.filter((item) => item.status === "Paid").reduce((sum, item) => sum + item.amountPence, 0);
-  const sort = account.bank?.sortCode?.length === 6 ? `${account.bank.sortCode.slice(0, 2)}-${account.bank.sortCode.slice(2, 4)}-${account.bank.sortCode.slice(4)}` : account.bank?.sortCode || "";
-  return (
-    <div className="grid gap-4">
-      {account.summary.accountType === "partner" ? (
-        <>
-          <Panel title="Bank details for payout">
-            {account.bank?.accountNumber ? (
-              <dl className="grid gap-3 sm:grid-cols-2">
-                <div><dt className="text-xs font-semibold tracking-wide text-muted uppercase">Account name</dt><dd className="mt-1 text-sm">{account.bank.accountHolder || "—"}</dd></div>
-                <div><dt className="text-xs font-semibold tracking-wide text-muted uppercase">Bank</dt><dd className="mt-1 text-sm">{account.bank.bankName || "—"}</dd></div>
-                <div><dt className="text-xs font-semibold tracking-wide text-muted uppercase">Sort code</dt><dd className="mt-1 text-sm">{sort || "—"}</dd></div>
-                <div><dt className="text-xs font-semibold tracking-wide text-muted uppercase">Account number</dt><dd className="mt-1 text-sm">{account.bank.accountNumber}</dd></div>
-              </dl>
-            ) : <Empty>This partner has not saved bank details yet.</Empty>}
-          </Panel>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Stat label="Pending payout" value={pounds(pendingPence)} />
-            <Stat label="Paid" value={pounds(paidPence)} />
-          </div>
-          <Panel title="Partner payouts">
-            {account.payouts.length === 0 ? <Empty>No delivered trips are waiting for this partner.</Empty> : (
-              <DataTable columns={["Trip", "Status", "Amount", "Paid"]} rows={account.payouts.map((item) => [item.bookingId, item.status, pounds(item.amountPence), item.paidAt ? adminWhen(item.paidAt) : "—"])} />
-            )}
-          </Panel>
-        </>
-      ) : null}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Paid" value={pounds(paid.reduce((sum, item) => sum + item.amountPence, 0))} />
-        <Stat label="Outstanding" value={pounds(outstanding.reduce((sum, item) => sum + item.amountPence, 0))} />
-        <Stat label="Commission" value={account.commissionPercent ? `${account.commissionPercent}%` : "Not set"} />
-      </div>
-      <Panel title="Payments by month"><Bars series={series} /></Panel>
-      <Panel title="History">
-        {account.payments.length === 0 ? <Empty>No payments, refunds, receipts, or invoices are stored for this account. Airport pickup payments appear here when the passenger email matches.</Empty> : (
-          <DataTable columns={["Reference", "Description", "Status", "Amount", "Created", "Paid"]} rows={account.payments.map((item) => [item.id, item.label, item.status, pounds(item.amountPence), adminWhen(item.createdAt), adminWhen(item.paidAt)])} />
-        )}
-      </Panel>
-    </div>
-  );
-}
-
-function Support({ account }: { account: AccountDossier }) {
-  return (
-    <div className="grid gap-4">
-      <Panel title="Tickets and conversations">
-        <Empty>No support tickets, live chats, or email transcripts are stored yet.</Empty>
-      </Panel>
-      <Panel title="Notices sent from this desk">
-        {account.notices.length === 0 ? <Empty>No in-app notices yet.</Empty> : (
-          <DataTable columns={["When", "Subject", "Message"]} rows={account.notices.map((notice) => [adminWhen(notice.createdAt), notice.subject || "—", notice.body])} />
-        )}
-      </Panel>
-    </div>
-  );
-}
-
-function Files({ account }: { account: AccountDossier }) {
-  return (
-    <div className="grid gap-4">
-      <RequestDocument accountId={account.summary.id} />
-      <DocumentForm accountId={account.summary.id} />
-      <Panel title="Documents">
-        <p className="text-sm leading-6 text-muted">Approved files are saved on this profile. Open a document in the viewer. Only the Support Team can see these files.</p>
-        {account.documents.length === 0 ? <Empty>No passport, visa, CV, licence, or vehicle documents are on file.</Empty> : (
-          <div className="grid gap-4">
-            {account.documents.map((document) => (
-              <article key={document.id} className="grid gap-3 rounded-2xl border border-border p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="font-semibold">{document.kind}</p>
-                    <p className="text-sm text-muted">{document.fileName || "No file yet"} · {document.status === "approved" ? "Correct" : document.status === "rejected" ? "Not correct" : document.status === "requested" ? "Waiting for a new file" : "Waiting for review"} · {adminWhen(document.createdAt)}</p>
-                  </div>
-                  <DocumentOpenButton title={document.kind} fileName={document.fileName} url={document.fileUrl} />
-                </div>
-                {document.reviewNote ? <p className="text-sm leading-6">{document.reviewNote}</p> : null}
-                <DocumentReview accountId={account.summary.id} document={document} />
-              </article>
-            ))}
-          </div>
-        )}
-      </Panel>
-    </div>
-  );
-}
-
-function Services({ account }: { account: AccountDossier }) {
-  const rows = [
-    ["Services", account.servicesOffered],
-    ["Pricing", account.pricingNotes],
-    ["Availability", account.availability],
-    ["Working hours", account.workingHours],
-    ["Cities", account.citiesCovered],
-    ["Areas", account.areasCovered],
-    ["Postcodes", account.postcodesCovered],
-    ["Disabled services", account.disabledServices],
-  ];
-  return (
-    <Panel title="Coverage">
-      <dl className="grid gap-3 sm:grid-cols-2">
-        {rows.map(([labelText, value]) => (
-          <div key={labelText}>
-            <dt className="text-xs font-semibold tracking-wide text-muted uppercase">{labelText}</dt>
-            <dd className="mt-1 text-sm">{value || "Not set"}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-3 text-sm text-muted">Edit these from the Actions tab.</p>
-    </Panel>
-  );
-}
-
-function Reviews() {
-  return <Panel title="Reviews"><Empty>No customer reviews or complaints have been submitted. Reply, hide, and remove will appear on each review when one exists.</Empty></Panel>;
-}
-
-function Performance({ account }: { account: AccountDossier }) {
-  const total = account.requests.length;
-  const completed = account.requests.filter((item) => item.status === "completed").length;
-  const cancelled = account.requests.filter((item) => item.status === "cancelled").length;
-  return (
-    <div className="grid gap-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Requests on file" value={String(total)} />
-        <Stat label="Completed" value={total ? `${Math.round((completed / total) * 100)}%` : "—"} hint={total ? `${completed} completed` : "No assigned work yet"} />
-        <Stat label="Cancelled" value={total ? `${Math.round((cancelled / total) * 100)}%` : "—"} />
-        <Stat label="Last active" value={adminDay(account.summary.lastLogin)} />
-      </div>
-      <Panel title="What is not measured yet">
-        <Empty>Acceptance rate, average response time, repeat customers, and star ratings need bookings assigned to this partner and a review record. Those are not on file, so they are not shown as zero.</Empty>
-      </Panel>
-    </div>
-  );
-}
-
-function Notes({ account }: { account: AccountDossier }) {
-  return (
-    <div className="grid gap-4">
-      <NoteForm accountId={account.summary.id} />
-      {account.notes.length === 0 ? <Panel title="Notes"><Empty>No private notes yet. Members and partners cannot see this section.</Empty></Panel> : account.notes.map((note) => (
-        <Panel key={note.id} title={`${note.author} · ${adminWhen(note.createdAt)}`}>
-          <p className="mb-3 text-sm leading-6">{note.body}</p>
-          <p className="mb-3 text-xs text-muted">{[note.tags && `Tags: ${note.tags}`, note.followUp && `Follow-up: ${note.followUp}`].filter(Boolean).join(" · ") || "No tags"}</p>
-          <NoteEditor accountId={account.summary.id} note={note} />
-        </Panel>
-      ))}
-    </div>
-  );
-}
-
-function Timeline({ account }: { account: AccountDossier }) {
-  return (
-    <Panel title="Timeline">
-      {account.timeline.length === 0 ? <Empty>No events yet.</Empty> : (
+    <Panel title="Activity">
+      <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search activity" placeholder="Search activity" className="mb-4 min-h-11 w-full rounded-2xl border border-border bg-background px-3 text-sm" />
+      {events.length === 0 ? <Empty>No activity yet.</Empty> : (
         <ol className="grid gap-3">
-          {account.timeline.map((event, index) => (
-            <li key={`${event.at}-${index}`} className="grid grid-cols-[9rem_1fr] gap-3 text-sm">
+          {events.map((event, index) => (
+            <li key={`${event.at}-${index}`} className="grid gap-1 rounded-2xl border border-border px-4 py-3 text-sm min-[768px]:grid-cols-[12rem_1fr]">
               <span className="text-muted">{adminWhen(event.at)}</span>
               <span>{event.label}</span>
             </li>
@@ -368,8 +119,180 @@ function Timeline({ account }: { account: AccountDossier }) {
   );
 }
 
+function Requests({ account }: { account: AccountDossier }) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<AccountRequest | null>(null);
+  const rows = useMemo(() => account.requests.filter((item) => `${item.service} ${item.reference} ${item.status}`.toLowerCase().includes(query.trim().toLowerCase())), [account.requests, query]);
+  return (
+    <div className="grid gap-4">
+      <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search requests" placeholder="Search service, reference, or status" className="min-h-11 rounded-2xl border border-border bg-surface px-3 text-sm" />
+      {rows.length === 0 ? <Empty>This account has not submitted a request.</Empty> : (
+        <ul className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[992px]:grid-cols-3 min-[1200px]:grid-cols-4">
+          {rows.map((item) => (
+            <li key={`${item.service}-${item.id}`}>
+              <button type="button" onClick={() => setOpen(item)} className="grid h-full w-full gap-2 rounded-2xl border border-border bg-surface p-4 text-left shadow-sm">
+                <span className="font-semibold">{item.service}</span>
+                <span className="text-sm text-muted">{item.reference}</span>
+                <span className="text-sm">{adminWhen(item.createdAt)}</span>
+                <span className="w-fit rounded-full bg-lavender px-2 py-0.5 text-xs font-semibold text-primary">{item.status.replaceAll("_", " ")}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {open ? (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={() => setOpen(null)}>
+          <aside role="dialog" aria-modal="true" className="h-full w-full max-w-xl overflow-y-auto bg-surface p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-primary">{open.service}</p>
+                <h2 className="text-xl font-semibold">{open.reference}</h2>
+              </div>
+              <button type="button" className="min-h-10 rounded-full border border-border px-3 text-sm font-semibold" onClick={() => setOpen(null)}>Close</button>
+            </div>
+            <dl className="mt-5 grid gap-2 text-sm">
+              {open.details.map((detail) => <div key={detail.label} className="flex justify-between gap-3"><dt className="text-muted">{detail.label}</dt><dd className="text-right font-medium">{detail.value}</dd></div>)}
+              <div className="flex justify-between gap-3"><dt className="text-muted">Assigned partner</dt><dd className="font-medium">{open.partner}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Status</dt><dd className="font-medium">{open.status.replaceAll("_", " ")}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Payment</dt><dd className="font-medium">{open.paymentStatus || "—"} {open.amountPence ? pounds(open.amountPence) : ""}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Payment reference</dt><dd className="font-medium">{open.paymentReference || "—"}</dd></div>
+            </dl>
+            <h3 className="mt-5 text-sm font-semibold">Status history</h3>
+            <ol className="mt-2 grid gap-2 text-sm">
+              {open.history.map((event, index) => <li key={`${event.at}-${index}`}>{adminWhen(event.at)} · {event.label}</li>)}
+            </ol>
+            <h3 className="mt-5 text-sm font-semibold">Internal admin notes</h3>
+            <p className="mt-2 text-sm leading-6 text-muted">{open.partnerNotes || account.notes[0]?.body || "No internal notes on this request."}</p>
+          </aside>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Payments({ account }: { account: AccountDossier }) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<AccountPayment | null>(null);
+  const rows = account.payments.filter((item) => `${item.id} ${item.label} ${item.status} ${item.bookingReference}`.toLowerCase().includes(query.trim().toLowerCase()));
+  return (
+    <div className="grid gap-4">
+      <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search payments" placeholder="Search reference, service, or status" className="min-h-11 rounded-2xl border border-border bg-surface px-3 text-sm" />
+      {rows.length === 0 ? <Empty>No payments are stored for this account.</Empty> : (
+        <ul className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[992px]:grid-cols-3 min-[1200px]:grid-cols-4">
+          {rows.map((item) => (
+            <li key={item.id}>
+              <button type="button" onClick={() => setOpen(item)} className="grid h-full w-full gap-2 rounded-2xl border border-border bg-surface p-4 text-left shadow-sm">
+                <span className="font-semibold">{item.id}</span>
+                <span className="text-sm">{item.label}</span>
+                <span className="text-sm font-semibold">{pounds(item.amountPence)}</span>
+                <span className="text-sm text-muted">{item.method}</span>
+                <span className="text-sm text-muted">{item.paidAt ? adminWhen(item.paidAt) : adminWhen(item.createdAt)}</span>
+                <span className="w-fit rounded-full bg-lavender px-2 py-0.5 text-xs font-semibold text-primary">{item.status}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {open ? (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={() => setOpen(null)}>
+          <aside role="dialog" aria-modal="true" className="h-full w-full max-w-xl overflow-y-auto bg-surface p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-xl font-semibold">Transaction</h2>
+              <button type="button" className="min-h-10 rounded-full border border-border px-3 text-sm font-semibold" onClick={() => setOpen(null)}>Close</button>
+            </div>
+            <dl className="mt-5 grid gap-2 text-sm">
+              <div className="flex justify-between gap-3"><dt className="text-muted">Payment reference</dt><dd className="font-medium">{open.id}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Service purchased</dt><dd className="text-right font-medium">{open.label}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Amount</dt><dd className="font-medium">{pounds(open.amountPence)}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Payment method</dt><dd className="font-medium">{open.method}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Payment date</dt><dd className="font-medium">{open.paidAt ? adminWhen(open.paidAt) : "Not paid"}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Payment status</dt><dd className="font-medium">{open.status}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Booking reference</dt><dd className="font-medium">{open.bookingReference}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Refund history</dt><dd className="font-medium">{open.refunds}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Linked request</dt><dd className="font-medium">{open.bookingReference}</dd></div>
+            </dl>
+            <h3 className="mt-5 text-sm font-semibold">Payment breakdown</h3>
+            <dl className="mt-2 grid gap-2 text-sm">
+              {open.breakdown.map((item) => <div key={item.label} className="flex justify-between gap-3"><dt className="text-muted">{item.label}</dt><dd className="font-medium">{pounds(item.amountPence)}</dd></div>)}
+              <div className="flex justify-between gap-3"><dt className="text-muted">Total</dt><dd className="font-medium">{pounds(open.amountPence)}</dd></div>
+            </dl>
+            <p className="mt-5 text-sm leading-6 text-muted">Invoice and receipt: {open.label} · {pounds(open.amountPence)} · {open.status}.</p>
+          </aside>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Files({ account }: { account: AccountDossier }) {
+  return (
+    <div className="grid gap-4">
+      <RequestDocument accountId={account.summary.id} />
+      <DocumentForm accountId={account.summary.id} />
+      <Panel title="Verification documents">
+        {account.documents.length === 0 ? <Empty>No documents are on file.</Empty> : (
+          <div className="grid gap-4">
+            {account.documents.map((document) => (
+              <article key={document.id} className="grid gap-3 rounded-2xl border border-border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-semibold">{document.kind}</p>
+                    <p className="text-sm text-muted">{document.fileName || "No file yet"} · {document.status} · {adminWhen(document.createdAt)}</p>
+                  </div>
+                  <DocumentOpenButton title={document.kind} fileName={document.fileName} url={document.fileUrl} />
+                </div>
+                <DocumentReview accountId={account.summary.id} document={document} />
+              </article>
+            ))}
+          </div>
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+function Reviews({ account }: { account: AccountDossier }) {
+  const total = account.reviews.length;
+  const average = total ? account.reviews.reduce((sum, review) => sum + review.rating, 0) / total : 0;
+  const fiveStar = account.reviews.filter((review) => review.rating === 5).length;
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-3 min-[768px]:grid-cols-3">
+        <Panel title="Overall rating"><p className="text-3xl font-semibold">{total ? average.toFixed(1) : "—"}</p></Panel>
+        <Panel title="Total reviews"><p className="text-3xl font-semibold">{total}</p></Panel>
+        <Panel title="5-star reviews"><p className="text-3xl font-semibold">{fiveStar}</p></Panel>
+      </div>
+      {total === 0 ? <Empty>Partner reviews appear here after a customer rates a completed trip.</Empty> : (
+        <ul className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[992px]:grid-cols-3 min-[1200px]:grid-cols-4">
+          {account.reviews.map((review) => (
+            <li key={review.bookingId} className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+              <p className="font-semibold">{review.customerName}</p>
+              <p className="mt-1 text-sm font-semibold text-primary">{"★".repeat(review.rating)} · {review.rating}/5</p>
+              <p className="mt-3 text-sm leading-6">{review.comment || "No comment"}</p>
+              <p className="mt-3 text-xs text-muted">{review.reference}</p>
+              <p className="text-xs text-muted">{adminWhen(review.reviewedAt)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Performance({ account }: { account: AccountDossier }) {
+  const total = account.requests.length;
+  const completed = account.requests.filter((item) => item.status === "completed").length;
+  return (
+    <div className="grid gap-3 min-[768px]:grid-cols-3">
+      <Panel title="Requests"><p className="text-3xl font-semibold">{total}</p></Panel>
+      <Panel title="Completed"><p className="text-3xl font-semibold">{completed}</p></Panel>
+      <Panel title="Last login"><p className="text-lg font-semibold">{adminDay(account.summary.lastLogin)}</p></Panel>
+    </div>
+  );
+}
+
 function label(tab: string) {
-  const names: Record<string, string> = { ai: "AI", overview: "Overview", activity: "Activity", requests: "Requests", payments: "Payments", support: "Support", files: "Files", notes: "Notes", timeline: "Timeline", actions: "Actions", business: "Business", verification: "Verification", services: "Services", bookings: "Bookings", earnings: "Earnings", reviews: "Reviews", messages: "Messages", performance: "Performance" };
+  const names: Record<string, string> = { overview: "Overview", activity: "Activity", requests: "Requests", payments: "Payments", actions: "Actions", verification: "Verification", bookings: "Bookings", earnings: "Earnings", reviews: "Reviews", performance: "Performance" };
   return names[tab] ?? tab;
 }
 

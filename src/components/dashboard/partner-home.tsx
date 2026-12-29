@@ -119,14 +119,6 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
         )}
       </section>
 
-      <section className="rounded-[1.75rem] border border-border bg-surface p-6">
-        <h2 className="text-xl font-semibold">Upcoming jobs</h2>
-        <p className="mt-4 text-sm leading-6 text-muted">Nothing is booked yet. Accepted jobs will show on a timeline with the time and the address.</p>
-        <Link href="/dashboard/calendar" className="mt-3 inline-flex text-sm font-semibold text-primary">
-          Open calendar
-        </Link>
-      </section>
-
       <section className="grid gap-4 md:grid-cols-2">
         <div className="rounded-[1.75rem] border border-border bg-surface p-6">
           <h2 className="text-xl font-semibold">Reviews</h2>
