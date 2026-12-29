@@ -19,6 +19,7 @@ export function SignInForm() {
   const justConfirmed = search.get("confirmed") === "1";
   const justReset = search.get("reset") === "1";
   const justDeleted = search.get("deleted") === "1";
+  const googleReturn = search.get("google") === "1";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -42,7 +43,18 @@ export function SignInForm() {
       }
       router.replace(next);
     });
-  }, [justConfirmed, justDeleted, justReset, next, router, search]);
+  }, [googleReturn, justConfirmed, justDeleted, justReset, next, router, search]);
+
+  useEffect(() => {
+    if (!googleReturn || justConfirmed || justDeleted || justReset) return;
+    setGooglePending(true);
+    void signInWithSocial("google", "login").then((result) => {
+      if (!result.ok) {
+        setGooglePending(false);
+        setFormError(result.message);
+      }
+    });
+  }, [googleReturn, justConfirmed, justDeleted, justReset]);
 
   const parsed = signInSchema.safeParse({ email, password });
   const errors = parsed.success ? {} : fieldErrors(parsed.error);
@@ -93,7 +105,7 @@ export function SignInForm() {
       {justDeleted ? <p className="mt-4 rounded-2xl bg-accent px-4 py-3 text-sm leading-6 text-accent-foreground">Your account has been deleted, along with the profile, documents, and requests stored for it.</p> : null}
       {search.get("suspended") === "1" ? <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm leading-6 text-danger">This account is suspended.</p> : null}
       <div className="mt-8 grid gap-3">
-        <p className="text-sm leading-6 text-muted">If you created your account with Google, continue with Google. You do not need a password.</p>
+        <p className="text-sm leading-6 text-muted">If you created your account with Google, sign in with Google. You do not need a password.</p>
         <button
           type="button"
           disabled={googlePending || pending}
@@ -101,7 +113,7 @@ export function SignInForm() {
           className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-border bg-surface px-4 text-base font-semibold transition hover:-translate-y-0.5 hover:bg-card disabled:opacity-60"
         >
           {googlePending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Mark id="google" />}
-          {googlePending ? "Opening Google" : "Google"}
+          {googlePending ? "Opening Google" : "Sign in with Google"}
         </button>
       </div>
       <form className="mt-8 grid gap-5" onSubmit={onSubmit} noValidate>

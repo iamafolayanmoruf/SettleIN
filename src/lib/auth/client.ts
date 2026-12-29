@@ -169,7 +169,7 @@ export async function signIn(emailInput: string, password: string): Promise<Auth
     }
     return { ok: false, message: "That email and password do not match.", code: "invalid" };
   }
-  if (!data.user?.email_confirmed_at) {
+  if (!data.user?.email_confirmed_at && !isSocialAccount(data.user)) {
     rememberEmail(email);
     return { ok: false, message: "Confirm your email before signing in.", code: "unverified" };
   }

@@ -129,11 +129,12 @@ export async function finishAuthCallback(request: Request) {
   return dashboardAdmin ? grantAdminSession(redirect) : redirect;
 }
 
-function googleIntent(request: Request): "login" | "signup" {
+function googleIntent(request: Request): "login" | "signup" | null {
   const query = new URL(request.url).searchParams.get("intent");
   if (query === "signup" || query === "login") return query;
   const match = (request.headers.get("cookie") ?? "").match(/(?:^|; )settlingin_google_intent=(signup|login)(?:;|$)/);
-  return match?.[1] === "signup" ? "signup" : "login";
+  if (match?.[1] === "signup" || match?.[1] === "login") return match[1];
+  return null;
 }
 
 function isFreshAccount(user: User) {
