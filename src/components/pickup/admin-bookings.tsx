@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plane } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { AdminPickupDriver } from "@/lib/pickup/admin-driver-types";
@@ -152,7 +153,7 @@ export function AdminBookings() {
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid min-w-0 gap-5 overflow-x-hidden">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[10px] font-bold tracking-[0.14em] text-muted">OPERATIONS</p>
@@ -175,29 +176,37 @@ export function AdminBookings() {
       {notice ? <p className="text-sm font-semibold">{notice}</p> : null}
 
       {bookingsQuery.isLoading ? <p className="rounded-2xl bg-card p-4 text-sm text-muted">Loading airport bookings.</p> : null}
-      {!bookingsQuery.isLoading && visible.length === 0 ? <p className="rounded-[1.5rem] border border-dashed border-border bg-surface px-6 py-12 text-center text-sm text-muted">Airport bookings appear here as soon as a customer pays.</p> : null}
-      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      {!bookingsQuery.isLoading && visible.length === 0 ? (
+        <div className="grid justify-items-center rounded-[14px] border border-dashed border-border bg-surface px-6 py-14 text-center">
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-lavender text-primary">
+            <Plane className="h-7 w-7" aria-hidden="true" />
+          </span>
+          <p className="mt-4 text-lg font-semibold">No Airport Pickup requests found.</p>
+          <button type="button" className="mt-4 min-h-11 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground" onClick={() => void bookingsQuery.refetch()}>
+            Refresh
+          </button>
+        </div>
+      ) : null}
+      <ul className="grid min-w-0 grid-cols-1 items-stretch gap-[22px] min-[768px]:grid-cols-2 min-[992px]:grid-cols-3 min-[1200px]:grid-cols-4">
         {visible.map((item) => {
           const badge = badgeFor(item.status);
           return (
-            <li key={item.id} className="flex flex-col rounded-[1.4rem] border border-border bg-surface p-4 shadow-[0_16px_40px_-32px_rgba(16,35,58,0.55)]">
-              <div className="grid gap-2">
-                <p className="text-sm font-semibold tracking-[-0.02em]">{item.reference || "Awaiting payment"}</p>
-                <span className={`inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-semibold ${badgeClass[badge]}`}>
-                  <span className={`h-2 w-2 rounded-full ${badgeDot[badge]}`} aria-hidden="true" />
-                  {badge}
-                </span>
-              </div>
-              <p className="mt-3 text-base font-semibold">{item.passenger.firstName} {item.passenger.lastName}</p>
-              <dl className="mt-3 grid gap-1.5 text-sm">
-                <CardItem label="Airport" value={item.flight.airportLabel} />
-                <CardItem label="City" value={item.destination.city || "City not added"} />
-                <CardItem label="Pickup date" value={item.flight.arrivalDate} />
-                <CardItem label="Pickup time" value={item.flight.arrivalTime} />
-                <CardItem label="Vehicle" value={item.vehicleName} />
-                <CardItem label="Payment" value={paymentLabel(item)} />
+            <li key={item.id} className="flex h-full min-h-[220px] min-w-0 flex-col rounded-[14px] border border-border bg-surface p-4 shadow-[0_10px_28px_-18px_rgba(16,35,58,0.45)]">
+              <p className="break-words text-sm font-semibold tracking-[-0.02em]">{item.reference || "Awaiting payment"}</p>
+              <span className={`mt-1.5 inline-flex w-fit max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${badgeClass[badge]}`}>
+                <span className={`h-2 w-2 shrink-0 rounded-full ${badgeDot[badge]}`} aria-hidden="true" />
+                <span className="min-w-0">{badge}</span>
+              </span>
+              <p className="mt-1.5 break-words text-[15px] font-semibold leading-5">{item.passenger.firstName} {item.passenger.lastName}</p>
+              <dl className="mt-1.5 grid min-h-0 gap-0.5 text-[13px] leading-5">
+                <CardItem label="Arrival Airport" value={item.flight.airportLabel} />
+                <CardItem label="Destination City" value={item.destination.city || "City not added"} />
+                <CardItem label="Pickup Date" value={item.flight.arrivalDate} />
+                <CardItem label="Pickup Time" value={item.flight.arrivalTime} />
+                <CardItem label="Vehicle Type" value={item.vehicleName} />
+                <CardItem label="Payment Status" value={paymentLabel(item)} />
               </dl>
-              <button type="button" className="mt-4 min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => { setOpenId(item.id); setShowLog(false); setNotice(null); }}>
+              <button type="button" className="mt-auto min-h-9 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => { setOpenId(item.id); setShowLog(false); setNotice(null); }}>
                 View Details
               </button>
             </li>
@@ -386,9 +395,9 @@ export function AdminBookings() {
 
 function CardItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-3">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
       <dt className="text-muted">{label}</dt>
-      <dd className="text-right font-medium">{value}</dd>
+      <dd className="ml-auto text-right font-medium">{value}</dd>
     </div>
   );
 }
