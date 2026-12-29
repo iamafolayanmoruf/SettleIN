@@ -13,7 +13,9 @@ export function bookingEmail(booking: PickupBooking) {
     ["Payment status", "Paid"],
     ["Arrival airport", booking.flight.airportLabel],
     ["Country of departure", booking.flight.departureCountry],
-    ["Flight", [booking.flight.airline, booking.flight.flightNumber].filter(Boolean).join(" ") || "Not added"],
+    ...([booking.flight.airline, booking.flight.flightNumber].filter(Boolean).length
+      ? [["Flight", [booking.flight.airline, booking.flight.flightNumber].filter(Boolean).join(" ")]]
+      : []),
     ["Arrival", `${booking.flight.arrivalDate} at ${booking.flight.arrivalTime}`],
     ["Pickup destination", booking.destination.address],
     ["Vehicle", booking.vehicleName],

@@ -9,12 +9,13 @@ import { currentAccount, rememberReturnPath, signIn, signInWithSocial, signOut }
 import { safeReturnPath } from "@/lib/auth/return-path";
 import { fieldErrors, signInSchema } from "@/lib/auth/schema";
 import { FieldLabel, FieldMessage, PasswordField, textFieldClass } from "./fields";
-import { SocialSignIn } from "./social";
+import { Mark, SocialSignIn } from "./social";
 
 export function SignInForm() {
   const router = useRouter();
   const search = useSearchParams();
-  const next = safeReturnPath(search.get("next")) || "/dashboard";
+  const requested = safeReturnPath(search.get("next"));
+  const next = requested?.startsWith("/dashboard") ? requested : "/dashboard";
   const justConfirmed = search.get("confirmed") === "1";
   const justReset = search.get("reset") === "1";
   const justDeleted = search.get("deleted") === "1";
@@ -105,10 +106,15 @@ export function SignInForm() {
       {search.get("suspended") === "1" ? <p className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm leading-6 text-danger">This account is suspended.</p> : null}
       <div className="mt-8 grid gap-3">
         <p className="text-sm leading-6 text-muted">If you created your account with Google, sign in with Google. You do not need a password.</p>
-        <Button type="button" className="min-h-14 w-full text-base" disabled={googlePending || pending} onClick={() => void continueWithGoogle()}>
-          {googlePending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+        <button
+          type="button"
+          disabled={googlePending || pending}
+          onClick={() => void continueWithGoogle()}
+          className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-border bg-surface px-4 text-base font-semibold transition hover:-translate-y-0.5 hover:bg-card disabled:opacity-60"
+        >
+          {googlePending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Mark id="google" />}
           {googlePending ? "Opening Google" : "Sign in with Google"}
-        </Button>
+        </button>
       </div>
       <form className="mt-8 grid gap-5" onSubmit={onSubmit} noValidate>
         <div>

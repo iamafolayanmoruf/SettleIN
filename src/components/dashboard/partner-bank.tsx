@@ -76,7 +76,7 @@ export function PartnerBankForm({ accountId }: { accountId: string }) {
   return (
     <form onSubmit={(event) => void save(event)} className="rounded-[1.75rem] border border-border bg-surface p-6">
       <h2 className="text-xl font-semibold">Bank details for payout</h2>
-      <p className="mt-2 text-sm leading-6 text-muted">SettlingIN pays available funds to this account every Friday. The details are encrypted.</p>
+      <p className="mt-2 text-sm leading-6 text-muted">SettlingIN pays completed trips to this account. The details are encrypted.</p>
       {saved ? <p className="mt-3 text-sm font-semibold">{saved.bankName} · {saved.accountHolder} · account ending {saved.accountNumber.slice(-4)} · {sortLabel(saved.sortCode)}</p> : <p className="mt-3 text-sm text-muted">No bank account is saved yet.</p>}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-sm font-medium">Account name<input className={field} value={bank.accountHolder} autoComplete="name" onChange={(event) => setBank({ ...bank, accountHolder: event.target.value })} /></label>

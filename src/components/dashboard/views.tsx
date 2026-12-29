@@ -13,7 +13,9 @@ import { DriverVerification } from "@/components/dashboard/driver-verification";
 import { DriverBalances } from "@/components/dashboard/driver-balances";
 import { PartnerBankForm } from "@/components/dashboard/partner-bank";
 import { DriverJobs, isRidePartner } from "@/components/dashboard/driver-jobs";
+import { PartnerReviews } from "@/components/dashboard/partner-reviews";
 import { CleanerJobs } from "@/components/cleaning/cleaner-jobs";
+import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
 import { VerificationBanner } from "@/components/partner/verification-banner";
 import { NotificationCenter } from "@/components/notifications/center";
 import { individualTasks, loadBookings, loadChecklist, percent, saveChecklist, setBookingStatus, syncBookings, type ChecklistItem } from "@/lib/dashboard/model";
@@ -204,7 +206,7 @@ export function RequestsView({ account }: { account: AccountProfile }) {
 
 export function EarningsView() {
   return (
-    <PageTitle title="Earnings" lead="Pending fares stay on hold until they are confirmed. Available funds are paid every Friday.">
+    <PageTitle title="Earnings" lead="Completed trips stay pending until SettlingIN pays them. Paid amounts appear here.">
       <DriverBalances variant="earnings" />
     </PageTitle>
   );
@@ -223,18 +225,7 @@ export function CalendarView() {
 }
 
 export function ReviewsView() {
-  return (
-    <PageTitle title="Reviews" lead="What customers said after the job.">
-      <div className="rounded-[1.75rem] border border-border bg-surface p-6">
-        <p className="text-4xl font-semibold">—</p>
-        <p className="mt-2 text-sm text-muted">Average rating · 0 reviews</p>
-        <div className="mt-6 text-center">
-          <EmptyMark />
-          <p className="mt-3 text-sm text-muted">Reviews appear after a completed booking.</p>
-        </div>
-      </div>
-    </PageTitle>
-  );
+  return <PartnerReviews />;
 }
 
 export function VerificationView({ account }: { account: AccountProfile }) {
@@ -250,7 +241,7 @@ export function VerificationView({ account }: { account: AccountProfile }) {
 
 export function PayoutsView({ account }: { account: AccountProfile }) {
   return (
-    <PageTitle title="Payouts" lead="A fare stays pending until SettlingIN pays it. After payment it moves to paid, and you receive an email.">
+    <PageTitle title="Payouts" lead="A fare stays pending until SettlingIN pays it. After payment it moves to paid on this page.">
       <DriverBalances variant="payouts" />
       <PartnerBankForm accountId={account.id} />
       <AppCard audience="Payout alerts and job navigation are clearer in the app." />
@@ -312,7 +303,10 @@ function ProfileEditor({ account }: { account: AccountProfile }) {
     <div className="grid gap-6">
       {message ? <p role="status" className="text-sm font-semibold">{message}</p> : null}
       <form onSubmit={saveProfile} className="grid gap-3 rounded-[1.75rem] border border-border bg-surface p-6">
-        <h2 className="text-lg font-semibold">Personal information</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold">Personal information</h2>
+          {account.accountType === "partner" && account.partnerVerified ? <VerifiedPartnerBadge /> : null}
+        </div>
         <label className="grid gap-2 text-sm font-medium">
           Profile photo
           <span className="flex items-center gap-4">

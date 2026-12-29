@@ -8,7 +8,7 @@ export function publicOrigin() {
 }
 
 export function authCallbackUrl() {
-  return `${liveSite}/auth/callback`;
+  return `${publicOrigin()}/auth/callback`;
 }
 
 export function passwordResetRedirect() {

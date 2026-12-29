@@ -17,6 +17,7 @@ export function AccountTable({ kind, connected, accounts, statusLabel, assignRol
   const [status, setStatus] = useState("all");
   const [verified, setVerified] = useState("all");
   const [verification, setVerification] = useState("all");
+  const [badge, setBadge] = useState("all");
   const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" }>({ key: "registeredAt", dir: "desc" });
   const [page, setPage] = useState(0);
 
@@ -27,6 +28,8 @@ export function AccountTable({ kind, connected, accounts, statusLabel, assignRol
       if (verified === "verified" && !account.emailVerified) return false;
       if (verified === "unverified" && account.emailVerified) return false;
       if (kind === "partner" && verification !== "all" && account.verification !== verification) return false;
+      if (kind === "partner" && badge === "verified" && !account.partnerVerified) return false;
+      if (kind === "partner" && badge === "unverified" && account.partnerVerified) return false;
       if (!needle) return true;
       const haystack = [account.name, account.email, account.phone, account.city, account.area, account.postcode, account.nationality, account.businessName, account.partnerRole, account.referral].join(" ").toLowerCase();
       return haystack.includes(needle);
@@ -34,17 +37,11 @@ export function AccountTable({ kind, connected, accounts, statusLabel, assignRol
     const dir = sort.dir === "asc" ? 1 : -1;
     rows.sort((a, b) => dir * compare(valueOf(a, sort.key), valueOf(b, sort.key)));
     return rows;
-  }, [accounts, kind, query, sort, status, verification, verified]);
+  }, [accounts, badge, kind, query, sort, status, verification, verified]);
 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, pages - 1);
   const visible = filtered.slice(safePage * pageSize, safePage * pageSize + pageSize);
-  const columns = kind === "user" ? userColumns : partnerColumns;
-
-  function toggle(key: string) {
-    setPage(0);
-    setSort((current) => current.key === key ? { key, dir: current.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" });
-  }
 
   return (
     <div className="grid gap-4">
@@ -98,34 +95,44 @@ export function AccountTable({ kind, connected, accounts, statusLabel, assignRol
             </select>
           </label>
         ) : <div />}
+        {kind === "partner" ? (
+          <label className="grid gap-1 text-sm font-semibold">
+            Verified Partner
+            <select value={badge} onChange={(event) => { setBadge(event.target.value); setPage(0); }} className="min-h-11 rounded-2xl border border-border bg-background px-3 font-normal">
+              <option value="all">All</option>
+              <option value="verified">Verified Drivers</option>
+              <option value="unverified">Unverified Drivers</option>
+            </select>
+          </label>
+        ) : null}
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
-        {visible.length === 0 ? <p className="p-4 text-sm leading-6 text-muted">No accounts match these filters.</p> : (
-          <table className="w-full min-w-[1100px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-border text-xs tracking-wide text-muted uppercase">
-                {columns.map((column) => (
-                  <th key={column.key} className="px-3 py-3 font-semibold">
-                    <button type="button" className="inline-flex items-center gap-1" onClick={() => toggle(column.key)}>
-                      {column.label}
-                      {sort.key === column.key ? <span aria-hidden="true">{sort.dir === "asc" ? "↑" : "↓"}</span> : null}
-                    </button>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((account) => (
-                <tr key={account.id} className="border-b border-border/70 last:border-0">
-                  {columns.map((column) => (
-                    <td key={column.key} className="px-3 py-3 align-middle">{cell(kind, account, column.key, assignRoles)}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <label className="grid max-w-xs gap-1 text-sm font-semibold">
+        Sort
+        <select value={`${sort.key}:${sort.dir}`} onChange={(event) => { const [key, dir] = event.target.value.split(":"); setSort({ key, dir: dir === "asc" ? "asc" : "desc" }); }} className="min-h-11 rounded-2xl border border-border bg-background px-3 font-normal">
+          <option value="registeredAt:desc">Newest registered</option>
+          <option value="registeredAt:asc">Oldest registered</option>
+          <option value="name:asc">Name A to Z</option>
+          <option value="lastLogin:desc">Recent login</option>
+          <option value="status:asc">Status</option>
+        </select>
+      </label>
+      {visible.length === 0 ? <p className="rounded-2xl border border-border bg-surface p-4 text-sm leading-6 text-muted">No accounts match these filters.</p> : (
+        <ul className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[992px]:grid-cols-3 min-[1200px]:grid-cols-4">
+          {visible.map((account) => (
+            <li key={account.id} className="grid gap-2 rounded-2xl border border-border bg-surface p-4 shadow-sm">
+              {cell(kind, account, "name", assignRoles)}
+              <p className="text-sm text-muted">{account.email || "No email"}</p>
+              <p className="text-sm">{account.phone || "No phone"}</p>
+              <p className="text-sm">{[account.city, account.postcode].filter(Boolean).join(" · ") || "No location"}</p>
+              {kind === "partner" ? <p className="text-sm">{account.partnerRole || "Partner"} · {account.verification.replaceAll("_", " ")}</p> : <p className="text-sm">{account.nationality || "Nationality not collected"}</p>}
+              <p className="text-sm">Last login {adminWhen(account.lastLogin)}</p>
+              <span className="w-fit rounded-full bg-lavender px-2 py-0.5 text-xs font-semibold text-primary">{account.status}</span>
+              {kind === "partner" && account.partnerVerified ? <span className="w-fit rounded-full bg-zinc-900 px-2 py-0.5 text-[11px] font-semibold text-white">Verified Partner</span> : null}
+              {assignRoles ? cell(kind, account, "adminRole", assignRoles) : null}
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="flex items-center justify-between gap-3 text-sm">
         <p className="text-muted">{filtered.length} shown · page {safePage + 1} of {pages}</p>
         <div className="flex gap-2">
@@ -171,6 +178,7 @@ const partnerColumns = [
   { key: "earningsPence", label: "Earnings" },
   { key: "registeredAt", label: "Registered" },
   { key: "verification", label: "Verification" },
+  { key: "partnerVerified", label: "Verified Partner" },
   { key: "hidden", label: "Listing" },
   { key: "status", label: "Status" },
   { key: "adminRole", label: "Admin role" },
@@ -195,6 +203,7 @@ function cell(kind: Kind, account: AccountSummary, key: string, assignRoles: boo
   if (key === "actions" && kind === "partner") return <PartnerActions account={account} />;
   if (key === "partnerRole") return roleLabel(account.partnerRole);
   if (key === "verification") return verificationWord(account.verification);
+  if (key === "partnerVerified") return account.partnerVerified ? "Verified Partner" : "Unverified";
   if (key === "status") return statusWord(account.status);
   if (key === "emailVerified") return account.emailVerified ? "Verified" : "Unverified";
   if (key === "registeredAt" || key === "lastLogin") return adminWhen(String(account[key as keyof AccountSummary] ?? ""));

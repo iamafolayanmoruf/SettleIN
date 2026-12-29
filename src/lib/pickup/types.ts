@@ -102,6 +102,9 @@ export type DriverProfile = {
   carPhotoUrl?: string;
   email?: string;
   company?: string;
+  make?: string;
+  vehicleModel?: string;
+  verified?: boolean;
 };
 
 export type PickupStatus =
@@ -175,6 +178,9 @@ export type PickupBooking = {
   tripCompletedAt?: string;
   trackingActive?: boolean;
   lastLocationAt?: string;
+  lastLatitude?: number;
+  lastLongitude?: number;
+  passengerLocation?: { lat: number; lng: number; at: string };
   closedByAdmin?: boolean;
   assignment?: PickupAssignment | null;
   ignoredDriverIds?: string[];

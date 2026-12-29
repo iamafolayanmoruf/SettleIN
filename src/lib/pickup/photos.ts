@@ -1,12 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DriverProfile } from "./types";
+import { withLiveDriverBadge } from "./verification";
 
 export async function withDriverPhotos(supabase: SupabaseClient | null, driver: DriverProfile | null) {
   if (!driver) return driver;
+  const live = await withLiveDriverBadge(driver);
+  if (!live) return live;
   return {
-    ...driver,
-    photoUrl: await signPhoto(supabase, driver.photoPath, driver.photoUrl),
-    carPhotoUrl: await signPhoto(supabase, driver.carPhotoPath, driver.carPhotoUrl),
+    ...live,
+    photoUrl: await signPhoto(supabase, live.photoPath, live.photoUrl),
+    carPhotoUrl: await signPhoto(supabase, live.carPhotoPath, live.carPhotoUrl),
   };
 }
 

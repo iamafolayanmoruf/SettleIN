@@ -55,7 +55,7 @@ export type RequestDetail = {
   timeline: DetailEvent[];
   attachments: { name: string; uploadedAt: string; size: string; href: string }[];
   notesOpen: boolean;
-  contact: { name: string; role: string; email: string; phone: string; photoUrl?: string; carPhotoUrl?: string; colour?: string; plate?: string } | null;
+  contact: { name: string; role: string; email: string; phone: string; photoUrl?: string; carPhotoUrl?: string; colour?: string; plate?: string; verified?: boolean; rating?: number; make?: string; model?: string } | null;
   relatedTitle: string;
   related: { title: string; body: string; href?: string }[];
   activity: { title: string; at: string; body: string }[];
@@ -574,7 +574,7 @@ function drivingFields(request: ServiceRequest): DetailField[] {
 
 function contactFor(kind: DetailKind, request: ServiceRequest, stay: AccommodationRequest | null, pickup: PickupBooking | null) {
   if (kind === "pickup" && pickup?.driver?.name) {
-    return { name: pickup.driver.name, role: "Driver", email: "", phone: pickup.driver.phone || "", photoUrl: pickup.driver.photoUrl, carPhotoUrl: pickup.driver.carPhotoUrl, colour: pickup.driver.colour, plate: pickup.driver.registration };
+    return { name: pickup.driver.name, role: "Driver", email: "", phone: pickup.driver.phone || "", photoUrl: pickup.driver.photoUrl, carPhotoUrl: pickup.driver.carPhotoUrl, colour: pickup.driver.colour, plate: pickup.driver.registration, verified: pickup.driver.verified === true, rating: pickup.driver.rating, make: pickup.driver.make, model: pickup.driver.vehicleModel || pickup.driver.model };
   }
   if (kind === "removals" && (request.status === "paid" || request.status === "completed" || request.status === "closed") && request.details.driverName) {
     return { name: request.details.driverName, role: "Driver", email: "", phone: request.details.driverPhone || "" };

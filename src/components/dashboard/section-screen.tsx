@@ -12,7 +12,6 @@ import { DashboardGate } from "./gate";
 import {
   AssistantView,
   BookingsView,
-  CalendarView,
   ChecklistView,
   EarningsView,
   NotificationsView,
@@ -26,7 +25,7 @@ import {
 } from "./views";
 
 const individualOnly = new Set(["bookings", "checklist", "services", "assistant", "accommodation", "career", "support"]);
-const partnerOnly = new Set(["requests", "earnings", "calendar", "reviews", "verification", "payouts"]);
+const partnerOnly = new Set(["requests", "earnings", "reviews", "verification", "payouts"]);
 
 export function SectionScreen({ section }: { section: string }) {
   return (
@@ -82,7 +81,7 @@ function SectionBody({ section, account }: { section: string; account: AccountPr
     case "earnings":
       return <EarningsView />;
     case "calendar":
-      return <CalendarView />;
+      return <RequestsView account={account} />;
     case "reviews":
       return <ReviewsView />;
     case "verification":

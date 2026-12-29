@@ -2,8 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { PhoneField } from "@/components/auth/fields";
 import { currentAccount } from "@/lib/auth/client";
+import { detectCountryIso, findCountry, splitInternationalPhone } from "@/lib/auth/countries";
 import { pickupAirports } from "@/lib/pickup/airports";
 import { savePickupDraft } from "@/lib/pickup/draft";
 import { formatMinutes, formatPence } from "@/lib/pickup/money";
@@ -40,10 +42,12 @@ export function BookingFlow() {
   const [step, setStep] = useState<"form" | "vehicles">("form");
   const [fullName, setFullName] = useState("");
   const [passenger, setPassenger] = useState<Passenger>({ firstName: "", lastName: "", email: "", phone: "" });
+  const [phoneCountry, setPhoneCountry] = useState("GB");
+  const [phoneNational, setPhoneNational] = useState("");
+  const phoneIso = useRef(phoneCountry);
+  const phoneLocal = useRef(phoneNational);
   const [departureCountry, setDepartureCountry] = useState("");
   const [airportId, setAirportId] = useState("LHR");
-  const [airline, setAirline] = useState("");
-  const [flightNumber, setFlightNumber] = useState("");
   const [arrivalDate, setArrivalDate] = useState("");
   const [arrivalTime, setArrivalTime] = useState("");
   const [passengers, setPassengers] = useState(1);
@@ -54,6 +58,10 @@ export function BookingFlow() {
   const [active, setActive] = useState(0);
   const [destinationId, setDestinationId] = useState("");
   const [destinationLabel, setDestinationLabel] = useState("");
+  const [manual, setManual] = useState(false);
+  const [manualAddress, setManualAddress] = useState("");
+  const [manualCity, setManualCity] = useState("");
+  const [manualPostcode, setManualPostcode] = useState("");
   const [vehicleId, setVehicleId] = useState("small");
   const [error, setError] = useState<string | null>(null);
   const [quoting, setQuoting] = useState(false);
@@ -63,15 +71,23 @@ export function BookingFlow() {
     next.setDate(next.getDate() + 1);
     setArrivalDate(next.toISOString().slice(0, 10));
     setArrivalTime("14:30");
+    setPhoneCountry(detectCountryIso());
     void currentAccount().then((account) => {
       if (!account) return;
       const name = `${account.firstName} ${account.lastName}`.trim();
       setFullName(name);
+      if (account.phone) {
+        const saved = splitInternationalPhone(account.phone);
+        phoneIso.current = saved.iso;
+        phoneLocal.current = saved.national;
+        setPhoneCountry(saved.iso);
+        setPhoneNational(saved.national);
+      }
       setPassenger({
         firstName: account.firstName,
         lastName: account.lastName || account.firstName,
         email: account.email,
-        phone: "",
+        phone: account.phone || "",
       });
     });
   }, []);
@@ -92,7 +108,7 @@ export function BookingFlow() {
 
   const places = useQuery({
     queryKey: ["pickup-places", debounced],
-    enabled: canSearchAddress(debounced) && debounced !== destinationLabel,
+    enabled: !manual && !destinationId && canSearchAddress(debounced),
     queryFn: async () => {
       const response = await fetch(`/api/pickup/places?q=${encodeURIComponent(debounced)}`);
       const body = (await response.json()) as { suggestions?: PlaceSuggestion[] };
@@ -151,6 +167,15 @@ export function BookingFlow() {
   const vehicleName = vehicleList.find((vehicle) => vehicle.id === vehicleId)?.name ?? "Vehicle";
   const suggestions = places.data ?? [];
 
+  function savePhone(iso: string, national: string) {
+    phoneIso.current = iso;
+    phoneLocal.current = national;
+    setPhoneCountry(iso);
+    setPhoneNational(national);
+    const dial = findCountry(iso).dial;
+    setPassenger((current) => ({ ...current, phone: national.trim() ? `${dial} ${national.trim()}` : "" }));
+  }
+
   function applyName(value: string) {
     setFullName(value);
     const parts = value.trim().split(/\s+/).filter(Boolean);
@@ -161,20 +186,28 @@ export function BookingFlow() {
     }));
   }
 
-  async function acceptTypedAddress() {
-    const typed = query.trim();
-    if (typed.length < 3) return;
+  async function acceptManualAddress() {
     setError(null);
-    setOpen(false);
-    const response = await fetch(`/api/pickup/place?q=${encodeURIComponent(typed)}`);
+    if (!manualAddress.trim() || !manualCity.trim() || !manualPostcode.trim()) {
+      setError("Enter the full address, town or city, and postcode.");
+      return false;
+    }
+    const params = new URLSearchParams({
+      address: manualAddress.trim(),
+      city: manualCity.trim(),
+      postcode: manualPostcode.trim(),
+    });
+    const response = await fetch(`/api/pickup/place?${params.toString()}`);
     const body = await response.json();
     if (!response.ok || !body.destination) {
-      setError(body.message || "That UK address could not be found.");
-      return;
+      setError(body.message || "We couldn't find that address. Please check the postcode or continue typing.");
+      return false;
     }
     setDestinationId(body.destination.id);
-    setDestinationLabel(body.destination.label);
-    setQuery(body.destination.address || body.destination.label || typed);
+    setDestinationLabel(body.destination.address || body.destination.label);
+    setQuery(body.destination.address || manualAddress.trim());
+    setOpen(false);
+    return true;
   }
 
   function choosePlace(suggestion: PlaceSuggestion) {
@@ -182,6 +215,15 @@ export function BookingFlow() {
     setDestinationLabel(suggestion.label);
     setQuery(suggestion.label);
     setOpen(false);
+    setError(null);
+  }
+
+  function startManualEntry() {
+    setManual(true);
+    setOpen(false);
+    setDestinationId("");
+    setDestinationLabel("");
+    setError(null);
   }
 
   async function bookRide() {
@@ -198,12 +240,17 @@ export function BookingFlow() {
       setError("Choose the country you are travelling from.");
       return;
     }
-    if (!airline.trim() || !flightNumber.trim() || !arrivalDate || !arrivalTime) {
-      setError("Add the airline, flight number, arrival date and arrival time.");
+    if (!arrivalDate || !arrivalTime) {
+      setError("Add the arrival date and arrival time.");
       return;
     }
-    if (!destinationId) {
-      setError("Choose a destination address from the suggestions.");
+    if (manual) {
+      setQuoting(true);
+      const accepted = await acceptManualAddress();
+      setQuoting(false);
+      if (!accepted) return;
+    } else if (!destinationId) {
+      setError(query.trim() ? "We couldn't find that address. Please check the postcode or continue typing." : "Choose a destination address from the suggestions.");
       return;
     }
     setQuoting(true);
@@ -230,8 +277,8 @@ export function BookingFlow() {
       vehicleId,
       addonIds: [],
       passenger,
-      airline,
-      flightNumber,
+      airline: "",
+      flightNumber: "",
       departureCountry,
       childSeat: false,
       assistance: false,
@@ -269,10 +316,13 @@ export function BookingFlow() {
                 Email address
                 <input className={field} type="email" value={passenger.email} onChange={(event) => setPassenger({ ...passenger, email: event.target.value })} autoComplete="email" />
               </label>
-              <label className="grid gap-2 text-sm font-medium">
-                Phone number
-                <input className={field} type="tel" value={passenger.phone} onChange={(event) => setPassenger({ ...passenger, phone: event.target.value })} autoComplete="tel" placeholder="Include the country code if you have one" />
-              </label>
+              <PhoneField
+                countryIso={phoneCountry}
+                phone={phoneNational}
+                onCountry={(iso) => savePhone(iso, phoneLocal.current)}
+                onPhone={(value) => savePhone(phoneIso.current, value)}
+                onBlur={() => undefined}
+              />
             </section>
 
             <section className="grid gap-4 rounded-[1.5rem] border border-border bg-surface p-5">
@@ -289,14 +339,6 @@ export function BookingFlow() {
                 </select>
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="grid gap-2 text-sm font-medium">
-                  Airline
-                  <input className={field} value={airline} onChange={(event) => setAirline(event.target.value)} />
-                </label>
-                <label className="grid gap-2 text-sm font-medium">
-                  Flight number
-                  <input className={field} value={flightNumber} onChange={(event) => setFlightNumber(event.target.value.toUpperCase())} />
-                </label>
                 <label className="grid gap-2 text-sm font-medium">
                   Arrival date
                   <input className={field} type="date" value={arrivalDate} onChange={(event) => setArrivalDate(event.target.value)} />
@@ -328,72 +370,107 @@ export function BookingFlow() {
 
             <section className="grid gap-3 rounded-[1.5rem] border border-border bg-surface p-5">
               <h2 className="text-lg font-semibold">Destination</h2>
-              <label className="grid gap-2 text-sm font-medium" htmlFor={listId}>
-                Full address in England
-                <span className="font-normal text-muted">Search a postcode or street address and choose a match.</span>
-                <input
-                  id={listId}
-                  className={field}
-                  role="combobox"
-                  aria-expanded={open}
-                  aria-controls={`${listId}-list`}
-                  aria-autocomplete="list"
-                  placeholder="SW1A 1AA or 10 Downing Street, London"
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setDestinationId("");
-                    setOpen(true);
-                  }}
-                  onFocus={() => setOpen(true)}
-                  onKeyDown={(event) => {
-                    if (!open || suggestions.length === 0) return;
-                    if (event.key === "ArrowDown") {
-                      event.preventDefault();
-                      setActive((index) => Math.min(index + 1, suggestions.length - 1));
-                    }
-                    if (event.key === "ArrowUp") {
-                      event.preventDefault();
-                      setActive((index) => Math.max(index - 1, 0));
-                    }
-                    if (event.key === "Enter" && suggestions[active]) {
-                      event.preventDefault();
-                      choosePlace(suggestions[active]);
-                    }
-                  }}
-                />
-              </label>
-              {open && canSearchAddress(query.trim()) ? (
-                <ul id={`${listId}-list`} role="listbox" className="overflow-hidden rounded-2xl border border-border">
-                  {places.isFetching ? <li className="px-4 py-3 text-sm text-muted">Searching addresses…</li> : null}
-                  {!places.isFetching && suggestions.length === 0 ? <li className="px-4 py-3 text-sm text-muted">Nothing matched yet. You can still use what you typed.</li> : null}
-                  {suggestions.map((suggestion, index) => (
-                    <li key={suggestion.id} role="option" aria-selected={index === active}>
-                      <button
-                        type="button"
-                        className={`block w-full px-4 py-3 text-left ${index === active ? "bg-lavender" : "bg-background"}`}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => choosePlace(suggestion)}
-                      >
-                        <span className="block font-semibold">{suggestion.label}</span>
-                        <span className="block text-sm text-muted">{suggestion.secondary}</span>
-                      </button>
-                    </li>
-                  ))}
-                  <li>
-                    <button type="button" className="block w-full border-t border-border bg-background px-4 py-3 text-left text-sm font-semibold" onMouseDown={(event) => event.preventDefault()} onClick={() => void acceptTypedAddress()}>
-                      Use “{query.trim()}”
-                    </button>
-                  </li>
-                </ul>
-              ) : null}
-              {place.data ? (
-                <p className="text-sm leading-6 text-muted">
-                  {place.data.address}
-                  {place.data.city ? ` · ${place.data.city}` : ""}
-                  {place.data.postcode ? ` · ${place.data.postcode}` : ""}
-                </p>
-              ) : null}
+              {manual ? (
+                <div className="grid gap-3">
+                  <label className="grid gap-2 text-sm font-medium">
+                    Full Address
+                    <input className={field} value={manualAddress} onChange={(event) => { setManualAddress(event.target.value); setDestinationId(""); }} autoComplete="street-address" />
+                  </label>
+                  <label className="grid gap-2 text-sm font-medium">
+                    Town/City
+                    <input className={field} value={manualCity} onChange={(event) => { setManualCity(event.target.value); setDestinationId(""); }} autoComplete="address-level2" />
+                  </label>
+                  <label className="grid gap-2 text-sm font-medium">
+                    Postcode
+                    <input className={field} value={manualPostcode} onChange={(event) => { setManualPostcode(event.target.value.toUpperCase()); setDestinationId(""); }} autoComplete="postal-code" />
+                  </label>
+                  <button type="button" className="justify-self-start text-sm font-semibold text-primary" onClick={() => { setManual(false); setDestinationId(""); setError(null); }}>
+                    Search for an address instead
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <label className="relative grid gap-2 text-sm font-medium" htmlFor={listId}>
+                    Destination Address or Postcode (England)
+                    <input
+                      id={listId}
+                      className={field}
+                      role="combobox"
+                      aria-expanded={open}
+                      aria-controls={`${listId}-list`}
+                      aria-autocomplete="list"
+                      aria-activedescendant={open && suggestions[active] ? `${listId}-option-${active}` : undefined}
+                      placeholder="Enter your postcode (e.g. M1 1AE) or start typing your address..."
+                      value={query}
+                      autoComplete="off"
+                      onChange={(event) => {
+                        setQuery(event.target.value);
+                        setDestinationId("");
+                        setDestinationLabel("");
+                        setActive(0);
+                        setOpen(true);
+                        setError(null);
+                      }}
+                      onFocus={() => setOpen(true)}
+                      onBlur={() => window.setTimeout(() => setOpen(false), 120)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          setOpen(false);
+                          return;
+                        }
+                        if (!open || suggestions.length === 0) return;
+                        if (event.key === "ArrowDown") {
+                          event.preventDefault();
+                          setActive((index) => Math.min(index + 1, suggestions.length - 1));
+                        }
+                        if (event.key === "ArrowUp") {
+                          event.preventDefault();
+                          setActive((index) => Math.max(index - 1, 0));
+                        }
+                        if (event.key === "Enter" && suggestions[active]) {
+                          event.preventDefault();
+                          choosePlace(suggestions[active]);
+                        }
+                      }}
+                    />
+                  </label>
+                  {open && canSearchAddress(query.trim()) && !destinationId ? (
+                    <ul id={`${listId}-list`} role="listbox" className="max-h-80 overflow-auto rounded-2xl border border-border">
+                      {places.isFetching || query.trim() !== debounced ? <li className="px-4 py-3 text-sm text-muted">Searching addresses…</li> : null}
+                      {!places.isFetching && query.trim() === debounced && suggestions.length === 0 ? (
+                        <li className="px-4 py-3 text-sm text-muted">We couldn&apos;t find that address. Please check the postcode or continue typing.</li>
+                      ) : null}
+                      {suggestions.map((suggestion, index) => (
+                        <li key={suggestion.id} id={`${listId}-option-${index}`} role="option" aria-selected={index === active}>
+                          <button
+                            type="button"
+                            className={`block min-h-12 w-full px-4 py-3 text-left ${index === active ? "bg-lavender" : "bg-background"}`}
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => choosePlace(suggestion)}
+                          >
+                            <span className="block font-semibold">{suggestion.label}</span>
+                            <span className="block text-sm text-muted">{suggestion.secondary}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {place.isFetching && destinationId ? <p className="text-sm text-muted">Loading the selected address…</p> : null}
+                  {place.data ? (
+                    <dl className="grid gap-1 text-sm leading-6 text-muted">
+                      <div><dt className="inline font-medium text-foreground">Full Address: </dt><dd className="inline">{place.data.address}</dd></div>
+                      <div><dt className="inline font-medium text-foreground">Town/City: </dt><dd className="inline">{place.data.city || "—"}</dd></div>
+                      <div><dt className="inline font-medium text-foreground">Postcode: </dt><dd className="inline">{place.data.postcode || "—"}</dd></div>
+                    </dl>
+                  ) : null}
+                  {place.error ? <p className="text-sm text-danger">{place.error.message}</p> : null}
+                </>
+              )}
+              {manual ? null : (
+                <button type="button" className="justify-self-start text-sm font-semibold text-primary" onClick={startManualEntry}>
+                  Enter Address Manually
+                </button>
+              )}
             </section>
           </div>
           <aside className="grid h-fit gap-4 rounded-[1.5rem] border border-border bg-surface p-5 lg:sticky lg:top-24">

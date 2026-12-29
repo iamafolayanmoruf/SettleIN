@@ -34,8 +34,6 @@ export function ReviewView() {
         <dl className="mt-4 grid gap-3 text-sm">
           <Item label="Country of departure" value={draft.departureCountry} />
           <Item label="Arrival airport" value={draft.quote.origin.label} />
-          <Item label="Airline" value={draft.airline || "Not added"} />
-          <Item label="Flight number" value={draft.flightNumber || "Not added"} />
           <Item label="Arrival date" value={draft.arrivalDate} />
           <Item label="Arrival time" value={draft.arrivalTime} />
           <Item label="Destination" value={draft.quote.destination.address} />

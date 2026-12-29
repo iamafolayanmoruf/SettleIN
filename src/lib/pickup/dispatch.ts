@@ -1,6 +1,7 @@
 import { sendSettlingInMail } from "@/lib/mail/send";
 import { saveAccountNotice } from "@/lib/notifications/save";
 import { createServiceClient } from "@/lib/supabase/server";
+import { pickupAdminClient } from "./admin-client";
 import { readPricing } from "./store";
 import type { PickupBooking } from "./types";
 
@@ -37,12 +38,24 @@ export async function notifyCustomer(booking: PickupBooking, subject: string, bo
   });
 }
 
+async function driverEmail(partnerId: string) {
+  const service = createServiceClient();
+  if (service) {
+    const user = await service.auth.admin.getUserById(partnerId);
+    if (user.data.user?.email) return user.data.user.email;
+  }
+  const client = await pickupAdminClient();
+  if (!client) return "";
+  const { data } = await client.from("partner_applications").select("payload").eq("user_id", partnerId).maybeSingle();
+  const payload = (data?.payload ?? {}) as { personal?: { email?: string } };
+  return payload.personal?.email?.trim() || "";
+}
+
 export async function notifyDriver(partnerId: string, subject: string, body: string, href = "/dashboard/requests") {
-  const admin = createServiceClient();
+  const admin = await pickupAdminClient();
   if (!admin || !partnerId) return;
   await saveAccountNotice(admin, { accountId: partnerId, title: subject, body, category: "Airport pickup", href });
-  const user = await admin.auth.admin.getUserById(partnerId);
-  const email = user.data.user?.email;
+  const email = await driverEmail(partnerId);
   if (email) {
     await sendSettlingInMail({
       to: email,
@@ -53,8 +66,30 @@ export async function notifyDriver(partnerId: string, subject: string, body: str
   }
 }
 
+export async function notifyDriverSms(partnerId: string, phone: string, body: string) {
+  const client = await pickupAdminClient();
+  if (!client || !partnerId) return { sent: false as const, reason: "SMS could not be checked." };
+  const { data } = await client.from("profiles").select("partner_sms, phone").eq("id", partnerId).maybeSingle();
+  if (!data?.partner_sms) return { sent: false as const, reason: "SMS is off for this driver." };
+  const to = (phone || String(data.phone || "")).trim();
+  const account = process.env.TWILIO_ACCOUNT_SID?.trim();
+  const token = process.env.TWILIO_AUTH_TOKEN?.trim();
+  const from = process.env.TWILIO_FROM_NUMBER?.trim();
+  if (!account || !token || !from || !to) return { sent: false as const, reason: "SMS is enabled for this driver, and no SMS provider is connected." };
+  const response = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${account}/Messages.json`, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${account}:${token}`).toString("base64")}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({ To: to, From: from, Body: body }),
+    signal: AbortSignal.timeout(8000),
+  }).catch(() => null);
+  return response?.ok ? { sent: true as const, reason: "" } : { sent: false as const, reason: "The SMS could not be sent." };
+}
+
 export async function eligibleDrivers() {
-  const admin = createServiceClient();
+  const admin = await pickupAdminClient();
   if (!admin) return [] as { id: string; name: string; phone: string; online: boolean; sms: boolean }[];
   const { data } = await admin
     .from("profiles")
@@ -110,7 +145,7 @@ export async function broadcastPaidBooking(booking: PickupBooking) {
 
 export async function assignmentMinutes() {
   const pricing = await readPricing();
-  const admin = createServiceClient();
+  const admin = await pickupAdminClient();
   if (admin) {
     const { data } = await admin.from("pickup_settings").select("assignment_minutes").eq("id", "default").maybeSingle();
     if (data?.assignment_minutes) return Number(data.assignment_minutes);
@@ -119,10 +154,13 @@ export async function assignmentMinutes() {
 }
 
 export async function sendDriverAssignedEmail(booking: PickupBooking) {
+  const driverName = booking.driver?.name || "Your driver";
+  const verified = booking.driver?.verified === true;
+  const status = verified ? "Verified Partner" : "Not verified";
   await sendSettlingInMail({
     to: booking.passenger.email,
     subject: "Your Airport Pickup Driver Has Been Assigned",
-    html: `<p>A driver has been assigned to booking ${escapeHtml(booking.reference)}.</p><p>Open the SettlingIn app to view your driver's details and booking information.</p>`,
-    text: `A driver has been assigned to booking ${booking.reference}. Open the SettlingIn app to view your driver's details and booking information.`,
+    html: `<p>A driver has been assigned to booking ${escapeHtml(booking.reference)}.</p><p>Driver: ${escapeHtml(driverName)}${verified ? " Verified Partner" : ""}</p><p>Verification status: ${escapeHtml(status)}</p><p>Open the SettlingIn app to view the full driver profile and booking details.</p>`,
+    text: `A driver has been assigned to booking ${booking.reference}. Driver: ${driverName}${verified ? " Verified Partner" : ""}. Verification status: ${status}. Open the SettlingIn app to view the full driver profile and booking details.`,
   });
 }

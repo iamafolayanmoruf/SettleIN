@@ -51,7 +51,7 @@ export function SocialSignIn({ intent = "login", hideGoogle = false }: { intent?
   );
 }
 
-function Mark({ id }: { id: SocialProvider }) {
+export function Mark({ id }: { id: SocialProvider }) {
   if (id === "google") {
     return (
       <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">

@@ -42,7 +42,7 @@ export function RegisterForm() {
     rememberReturnPath(returnTo);
     setValues((current) => ({ ...current, countryIso: detectCountryIso() }));
     void currentAccount().then((account) => {
-      if (account?.emailVerified) router.replace(returnTo ?? "/dashboard");
+      if (account?.emailVerified) router.replace("/dashboard");
     });
   }, [returnTo, router]);
 
@@ -78,7 +78,7 @@ export function RegisterForm() {
       return;
     }
     rememberReturnPath(null);
-    router.push(accountType === "partner" ? "/dashboard" : (returnTo ?? "/get-started"));
+    router.push("/dashboard");
   }
 
   return (

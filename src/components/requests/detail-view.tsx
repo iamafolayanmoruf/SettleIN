@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
 import { daysUntil, formatDetailDate, type DetailEvent, type DetailStatus, type RequestDetail } from "@/lib/requests/detail";
 import type { RequestMessage } from "@/lib/requests/shared";
 
@@ -314,8 +315,10 @@ export function RequestDetailView({
               <div className="mt-4">
                 {detail.contact.photoUrl ? <img src={detail.contact.photoUrl} alt="" className="h-12 w-12 rounded-full object-cover" /> : <span className="grid h-12 w-12 place-items-center rounded-full bg-[#e7f0ff] text-sm font-bold text-[#2463eb]">{initials(detail.contact.name)}</span>}
                 <p className="mt-3 font-semibold">{detail.contact.name}</p>
+                {detail.contact.verified ? <p className="mt-2"><VerifiedPartnerBadge /></p> : null}
                 <p className="text-xs text-[#6d7f96]">{detail.contact.role}</p>
-                {detail.contact.colour || detail.contact.plate ? <p className="mt-2 text-sm">{[detail.contact.colour, detail.contact.plate].filter(Boolean).join(" · ")}</p> : null}
+                {detail.contact.rating ? <p className="mt-2 text-sm">Rating {detail.contact.rating.toFixed(1)}</p> : null}
+                {detail.contact.make || detail.contact.model || detail.contact.colour || detail.contact.plate ? <p className="mt-2 text-sm">{[detail.contact.make, detail.contact.model, detail.contact.colour, detail.contact.plate].filter(Boolean).join(" · ")}</p> : null}
                 {detail.contact.carPhotoUrl ? <img src={detail.contact.carPhotoUrl} alt="" className="mt-3 h-16 w-24 rounded-xl object-cover" /> : null}
                 <p className="mt-3 text-sm">{detail.contact.email || "Email not provided yet"}</p>
                 <p className="text-sm">{detail.contact.phone || "Phone not provided yet"}</p>

@@ -7,8 +7,9 @@ import { useEffect, useState } from "react";
 import { rememberBooking, toDashBooking } from "@/lib/dashboard/model";
 import { formatMinutes, formatPence } from "@/lib/pickup/money";
 import type { PickupBooking } from "@/lib/pickup/types";
+import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
 import { DriverCard } from "./driver-card";
-import { MapPreview } from "./map-preview";
+import { LiveTripMap } from "./live-trip-map";
 import { RideChat } from "./ride-chat";
 import { TripReview } from "./trip-review";
 
@@ -52,6 +53,27 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
   const booking = bookingQuery.data;
   const [confirming, setConfirming] = useState(false);
   const [confirmMessage, setConfirmMessage] = useState("");
+  const [liveStatus, setLiveStatus] = useState("");
+  const [liveDriver, setLiveDriver] = useState("");
+
+  useEffect(() => {
+    if (!bookingId) return;
+    let cancelled = false;
+    async function loadLive() {
+      const response = await fetch(`/api/pickup/bookings/${bookingId}/live`);
+      const body = (await response.json().catch(() => null)) as { status?: string; driverName?: string } | null;
+      if (!cancelled && response.ok && body?.status) {
+        setLiveStatus(body.status);
+        if (body.driverName) setLiveDriver(body.driverName);
+      }
+    }
+    void loadLive();
+    const timer = window.setInterval(() => void loadLive(), 8000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [bookingId]);
 
   useEffect(() => {
     if (!booking || booking.status === "awaiting_payment") return;
@@ -62,6 +84,7 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
   if (!booking || booking.status === "awaiting_payment") return <p className="px-5 py-16 text-center text-muted">{bookingQuery.error?.message || "Waiting for the payment provider to confirm this payment."}</p>;
 
   const paidAt = booking.paidAt ? new Date(booking.paidAt).toLocaleString("en-GB", { timeZone: "Europe/London" }) : "";
+  const rideStatus = (liveStatus || booking.status) as PickupBooking["status"];
 
   return (
     <motion.div className="mx-auto grid max-w-3xl gap-6 px-5 py-12" initial={reduce ? false : { opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} id="receipt">
@@ -70,14 +93,7 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
         <h1 className="mt-2 text-4xl font-extrabold tracking-[-0.04em]">Your Airport Pickup has been successfully booked.</h1>
         <p className="mt-3 text-muted">Our Operations Team will assign a professional driver before your scheduled arrival. You will receive your driver&apos;s details in the SettlingIn app as soon as a driver has been assigned or accepts your booking.</p>
       </header>
-      <MapPreview
-        path={booking.quote.path}
-        origin={booking.quote.origin.label}
-        destination={booking.destination.label}
-        miles={booking.quote.miles}
-        minutes={booking.quote.minutes}
-        loading={false}
-      />
+      <LiveTripMap bookingId={booking.id} email={booking.passenger.email} fallbackPath={booking.quote.path} />
       <section className="rounded-[1.5rem] border border-border bg-surface p-6">
         <h2 className="text-lg font-semibold">Booking details</h2>
         <dl className="mt-4 grid gap-3 text-sm">
@@ -92,22 +108,26 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
           <Item label="Phone" value={booking.passenger.phone} />
           <Item label="Country of departure" value={booking.flight.departureCountry} />
           <Item label="Airport" value={booking.flight.airportLabel} />
-          <Item label="Airline" value={booking.flight.airline || "Not provided yet"} />
-          <Item label="Flight number" value={booking.flight.flightNumber || "Not provided yet"} />
           <Item label="Arrival" value={`${booking.flight.arrivalDate} ${booking.flight.arrivalTime}`} />
           <Item label="Passengers" value={String(booking.flight.passengers)} />
           <Item label="Luggage" value={String(booking.flight.largeBags)} />
-          <Item label="Booking status" value={customerPickupStatus(booking.status)} />
+          <Item label="Booking status" value={customerPickupStatus(rideStatus)} />
           <Item label="Destination" value={booking.destination.address || booking.destination.label} />
           <Item label="Vehicle" value={booking.vehicleName} />
           <Item label="Distance" value={`${booking.quote.miles.toFixed(1)} miles`} />
           <Item label="Driver time" value={formatMinutes(booking.quote.minutes)} />
-          <Item label="Driver" value={booking.driver ? booking.driver.name : "Waiting for Driver"} />
+          <div className="flex items-start justify-between gap-4">
+            <dt className="text-muted">Driver</dt>
+            <dd className="flex flex-wrap items-center justify-end gap-2 text-right font-medium">
+              <span>{booking.driver?.name || liveDriver || "Waiting for Driver"}</span>
+              {booking.driver?.verified ? <VerifiedPartnerBadge /> : null}
+            </dd>
+          </div>
         </dl>
       </section>
-      {booking.driver ? <DriverCard driver={booking.driver} /> : <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm text-muted">Waiting for Driver. Driver details appear here after a partner accepts the booking or an administrator assigns a driver who confirms.</p>}
-      {booking.status === "en_route" ? <p className="rounded-[1.5rem] border border-border bg-lavender px-5 py-4 text-sm font-semibold">Your ride has started. The Support Team can see this update.</p> : null}
-      {booking.status === "picked_up" ? (
+      {booking.driver ? <DriverCard driver={booking.driver} /> : liveDriver ? <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm font-semibold">Your driver is {liveDriver}.</p> : <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm text-muted">Waiting for Driver. Driver details appear here after a partner accepts the booking or an administrator assigns a driver who confirms.</p>}
+      {rideStatus === "en_route" ? <p className="rounded-[1.5rem] border border-border bg-lavender px-5 py-4 text-sm font-semibold">Your ride has started. The Support Team can see this update.</p> : null}
+      {rideStatus === "picked_up" ? (
         <section className="rounded-[1.5rem] border border-border bg-surface p-6">
           <h2 className="text-lg font-semibold">Confirm this ride</h2>
           <p className="mt-2 text-sm leading-6 text-muted">Your driver marked this airport pickup as completed. Confirm it so the Support Team can see that both of you agree the ride finished.</p>
@@ -139,8 +159,8 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
           </button>
         </section>
       ) : null}
-      {booking.status === "completed" ? <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm font-semibold">Your airport pickup is complete.</p> : null}
-      {booking.status === "completed" ? <TripReview bookingId={booking.id} /> : null}
+      {rideStatus === "completed" ? <p className="rounded-[1.5rem] border border-border bg-card px-5 py-4 text-sm font-semibold">Your airport pickup is complete.</p> : null}
+      {rideStatus === "completed" ? <TripReview bookingId={booking.id} /> : null}
       {booking.driver ? <RideChat jobId={booking.id} /> : null}
       <div className="flex flex-wrap gap-3">
         <Link href="/dashboard/bookings" className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">View booking</Link>

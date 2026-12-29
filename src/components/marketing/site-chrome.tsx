@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { PresencePing } from "@/components/presence-ping";
 import { SiteFooter } from "./footer";
 import { SiteHeader } from "./header";
 import { PwaRegister } from "./pwa";
@@ -8,7 +9,7 @@ import { ScrollTop } from "./scroll-top";
 
 export function SiteChrome({ maintenance, children }: { maintenance: boolean; children: React.ReactNode }) {
   const path = usePathname();
-  if (path.startsWith("/admin")) return <>{children}</>;
+  if (path.startsWith("/admin")) return <><PresencePing />{children}</>;
   if (maintenance && !path.startsWith("/login") && !path.startsWith("/create-account") && !path.startsWith("/auth")) {
     return (
       <main id="main" className="grid min-h-dvh place-items-center px-6 text-center">
@@ -22,6 +23,7 @@ export function SiteChrome({ maintenance, children }: { maintenance: boolean; ch
   }
   return (
     <div className="flex min-h-full flex-col">
+      <PresencePing />
       <SiteHeader />
       <main id="main" className="flex-1">{children}</main>
       <SiteFooter />

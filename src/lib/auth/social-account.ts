@@ -18,6 +18,12 @@ export function isSocialAccount(user: SocialUser | null | undefined) {
   return (user.identities ?? []).some((identity) => isSocialProvider(identity.provider));
 }
 
+export function googleReturn(request: Request) {
+  const intent = new URL(request.url).searchParams.get("intent");
+  if (intent === "login" || intent === "signup") return true;
+  return /(?:^|; )settlingin_google_intent=(signup|login)(?:;|$)/.test(request.headers.get("cookie") ?? "");
+}
+
 export function rememberAuthMethod(method: "google" | "password") {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(METHOD_KEY, method);

@@ -3,8 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { EmailOtpType, User } from "@supabase/supabase-js";
 import { isPlatformAdminEmail } from "@/lib/admin/access";
-import { safeReturnPath } from "@/lib/auth/return-path";
-import { isSocialAccount } from "@/lib/auth/social-account";
+import { googleReturn, isSocialAccount } from "@/lib/auth/social-account";
 import { sendWelcomeEmail } from "@/lib/auth/welcome-mail";
 import { saveAccountNotice } from "@/lib/notifications/save";
 import { grantAdminSession } from "@/lib/pickup/admin-auth";
@@ -59,9 +58,12 @@ export async function finishAuthCallback(request: Request) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-      const retry = /code verifier|flow state/i.test(error.message);
-      if (retry) return redirectTo("/login?error=google");
-      return redirectTo(`/login?error=${encodeURIComponent(error.message)}`);
+      const existing = await supabase.auth.getUser();
+      if (!existing.data.user) {
+        const retry = /code verifier|flow state|already been used/i.test(error.message);
+        if (retry) return redirectTo("/login?error=google");
+        return redirectTo(`/login?error=${encodeURIComponent(error.message)}`);
+      }
     }
   } else if (tokenHash && type && otpTypes.includes(type as EmailOtpType)) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as EmailOtpType });
@@ -79,11 +81,10 @@ export async function finishAuthCallback(request: Request) {
   const user = data.user;
   if (!user) return redirectTo("/login");
   const provider = typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : "email";
+  const social = isSocialAccount(user) || googleReturn(request);
   const intent = googleIntent(request);
-  const googleCreated = provider === "google" || provider.startsWith("custom:");
-  const social = isSocialAccount(user) || (Boolean(code) && intent !== null);
-  const createdNow = googleCreated && isFreshAccount(user);
-  if (googleCreated && intent !== "signup" && createdNow) {
+  const createdNow = social && isFreshAccount(user);
+  if (social && intent !== "signup" && createdNow && !user.email_confirmed_at) {
     await supabase.rpc("rollback_new_google_account");
     await supabase.auth.signOut();
     return redirectTo("/create-account?notice=google");
@@ -109,9 +110,6 @@ export async function finishAuthCallback(request: Request) {
     },
     { onConflict: "id" },
   );
-  const { data: profile } = await supabase.from("profiles").select("account_type, onboarding_complete").eq("id", user.id).maybeSingle();
-  const accountType = profile?.account_type === "partner" || metadata.account_type === "partner" ? "partner" : "individual";
-  const ready = accountType === "partner" || profile?.onboarding_complete === true;
   const emailConfirmation = !social && (type === "signup" || type === "email" || type === "email_change" || provider === "email");
   if (emailConfirmation) {
     await saveAccountNotice(supabase, { accountId: user.id, title: "Email verified", body: "Your email address is confirmed. You can sign in and continue settling in.", category: "Account", href: "/dashboard" });
@@ -124,10 +122,9 @@ export async function finishAuthCallback(request: Request) {
     const sent = await sendWelcomeEmail({ name: firstName, email: user.email });
     if (sent.sent) await supabase.auth.updateUser({ data: { welcome_sent: true } });
   }
-  const requested = social ? null : accountType === "individual" ? safeReturnPath(text("return_to")) : null;
   const staff = user.email ? await supabase.from("admin_staff").select("status").eq("email", user.email.trim().toLowerCase()).maybeSingle() : { data: null };
   const dashboardAdmin = isPlatformAdminEmail(user.email) || staff.data?.status === "active";
-  const next = dashboardAdmin ? "/admin" : social ? "/dashboard" : (requested ?? (ready ? "/dashboard" : "/get-started"));
+  const next = dashboardAdmin ? "/admin" : "/dashboard";
   const redirect = redirectTo(next);
   return dashboardAdmin ? grantAdminSession(redirect) : redirect;
 }

@@ -40,6 +40,9 @@ type ProfileRow = {
   national_insurance?: string;
   verification_status?: string;
   created_at?: string;
+  partner_verified?: boolean;
+  partner_verified_at?: string | null;
+  partner_verified_by?: string;
 };
 
 const missing = "Supabase is not connected yet. Add the project URL and anon key, then restart the site.";
@@ -85,6 +88,9 @@ function profileFrom(user: { id: string; email?: string; email_confirmed_at?: st
     nationalInsurance: row?.national_insurance || "",
     verificationStatus: row?.verification_status || "not_submitted",
     createdAt: row?.created_at || user.created_at || "",
+    partnerVerified: row?.partner_verified === true,
+    partnerVerifiedAt: row?.partner_verified_at || "",
+    partnerVerifiedBy: row?.partner_verified_by || "",
   };
 }
 
@@ -96,9 +102,8 @@ export function membershipLabel(createdAt: string) {
   return Date.now() >= veteranAt.getTime() ? "Veteran" : "Newcomer";
 }
 
-export function pathAfterConfirmation(account: AccountProfile) {
-  if (account.accountType === "partner" || account.onboardingComplete) return "/dashboard";
-  return "/get-started";
+export function pathAfterConfirmation() {
+  return "/dashboard";
 }
 
 export async function currentAccount(): Promise<AccountProfile | null> {
@@ -182,6 +187,7 @@ export async function signInWithSocial(provider: SocialProvider, intent: "login"
   const supabase = getSupabase();
   if (!supabase || !isSupabaseConfigured()) return { ok: false, message: missing };
   const providerId = provider === "google" ? "custom:google" : provider;
+  if (provider === "google") rememberAuthMethod("google");
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   document.cookie = `settlingin_google_intent=${intent}; Max-Age=900; Path=/; SameSite=Lax${secure}`;
   const { error } = await supabase.auth.signInWithOAuth({
@@ -189,7 +195,6 @@ export async function signInWithSocial(provider: SocialProvider, intent: "login"
     options: { redirectTo: `${callbackUrl()}?intent=${intent}`, scopes: provider === "google" ? "openid email profile" : undefined },
   });
   if (error) return { ok: false, message: error.message };
-  if (provider === "google") rememberAuthMethod("google");
   return { ok: true };
 }
 

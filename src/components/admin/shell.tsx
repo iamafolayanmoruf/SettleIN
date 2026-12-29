@@ -89,6 +89,7 @@ const groups: { title: string; items: { href: string; label: string; icon: Lucid
       { href: "/admin/guides", label: "Guides", icon: BookOpen },
       { href: "/admin/assistant", label: "SettlingAI", icon: Sparkles },
       { href: "/admin/messages", label: "Ticket", icon: MessageSquare },
+      { href: "/admin/message-centre", label: "Message Centre", icon: MessageSquare },
       { href: "/admin/notifications", label: "Notifications", icon: Bell },
       { href: "/admin/reviews", label: "Reviews", icon: Star },
     ],

@@ -47,6 +47,10 @@ export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
   if (q.length < 3 && !/^[A-Za-z]{1,2}\d/.test(q)) return [];
   const cached = recall<PlaceSuggestion[]>(`search:${q.toLowerCase()}`);
   if (cached) return cached;
+  if (fullPostcode.test(q.replace(/\s+/g, ""))) {
+    const addresses = await postcodeAddressSuggestions(q);
+    if (addresses.length) return remember(`search:${q.toLowerCase()}`, addresses, 10 * 60 * 1000);
+  }
   if (googleKey()) {
     try {
       const google = await googleAutocomplete(q);
@@ -55,13 +59,25 @@ export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
       /* Fall through to the open address search. */
     }
   }
-  const postcodes = await postcodeSuggestions(q);
-  const open = postcodes.length ? [] : await nominatimSearch(q);
-  const local = localPlaces
-    .filter((item) => `${item.label} ${item.address} ${item.postcode} ${item.city}`.toLowerCase().includes(q.toLowerCase()))
-    .map((item) => ({ id: item.id, label: item.label, secondary: `${item.address}, ${item.postcode}` }));
-  const merged = [...postcodes, ...open, ...local.filter((item) => !open.some((hit) => hit.label === item.label) && !postcodes.some((hit) => hit.label === item.label))].slice(0, 6);
-  return remember(`search:${q.toLowerCase()}`, merged, 60 * 1000);
+  const photon = await photonSearch(q);
+  const postcodes = looksLikePostcodePrefix(q) ? await postcodeSuggestions(q) : [];
+  const merged = uniqueSuggestions([...photon, ...postcodes]);
+  if (merged.length) return remember(`search:${q.toLowerCase()}`, merged, 60 * 1000);
+  const open = await nominatimSearch(q);
+  if (open.length) return remember(`search:${q.toLowerCase()}`, uniqueSuggestions(open), 60 * 1000);
+  return remember(`search:${q.toLowerCase()}`, await postcodeSuggestions(q), 60 * 1000);
+}
+
+function uniqueSuggestions(items: PlaceSuggestion[]) {
+  const seen = new Set<string>();
+  const next: PlaceSuggestion[] = [];
+  for (const item of items) {
+    const key = item.id || item.label;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    next.push(item);
+  }
+  return next.slice(0, 8);
 }
 
 export async function lookupDestination(id: string): Promise<Destination | null> {
@@ -72,6 +88,16 @@ export async function lookupDestination(id: string): Promise<Destination | null>
   if (id.startsWith("google:") && googleKey()) {
     const destination = await googleDetails(id.slice("google:".length));
     return destination ? remember(`place:${id}`, destination) : null;
+  }
+  if (id.startsWith("ideal:")) {
+    try {
+      const parsed = JSON.parse(decodeURIComponent(id.slice("ideal:".length))) as Partial<Destination>;
+      if (parsed.lat == null || parsed.lng == null || !parsed.postcode) return null;
+      const destination = place(id, parsed.label || parsed.address || parsed.postcode, parsed.address || parsed.label || parsed.postcode, parsed.city || "", parsed.county || "", parsed.postcode, parsed.lat, parsed.lng);
+      return remember(`place:${id}`, destination);
+    } catch {
+      return null;
+    }
   }
   if (id.startsWith("postcode:")) {
     const destination = await postcodeDestination(id.slice("postcode:".length));
@@ -84,6 +110,23 @@ export async function lookupDestination(id: string): Promise<Destination | null>
   if (id.startsWith("nominatim:")) {
     const destination = await nominatimLookup(id.slice("nominatim:".length));
     return destination ? remember(`place:${id}`, destination) : null;
+  }
+  if (id.startsWith("photon:")) {
+    const destination = await photonLookup(id.slice("photon:".length));
+    return destination ? remember(`place:${id}`, destination) : null;
+  }
+  if (id.startsWith("manual:")) {
+    try {
+      const parsed = JSON.parse(decodeURIComponent(id.slice("manual:".length))) as { address?: string; city?: string; postcode?: string };
+      const destination = await geocodeManualAddress({
+        address: parsed.address || "",
+        city: parsed.city || "",
+        postcode: parsed.postcode || "",
+      });
+      return destination ? remember(`place:${id}`, { ...destination, id }) : null;
+    } catch {
+      return null;
+    }
   }
   return null;
 }
@@ -121,37 +164,206 @@ export async function routeBetween(origin: { lat: number; lng: number; label: st
 export async function geocodeQuery(query: string): Promise<Destination | null> {
   const q = query.trim();
   if (q.length < 3) return null;
+  if (googleKey()) {
+    const google = await googleGeocode(`${q}, United Kingdom`);
+    if (google) {
+      const parts = await geocodeComponents(`${q}, United Kingdom`);
+      return place(`address:${encodeURIComponent(q)}`, google.label, google.label, parts.city, parts.county, parts.postcode, google.lat, google.lng);
+    }
+  }
   const compact = q.toUpperCase().replace(/\s+/g, "");
   if (q.trim().length <= 8 && fullPostcode.test(compact)) return postcodeDestination(compact);
+  const photon = await photonSearch(q);
+  const photonHit = photon[0] ? await lookupDestination(photon[0].id) : null;
+  if (photonHit && isUkDestination(photonHit)) return photonHit;
   const hits = await nominatimSearch(q.toLowerCase().includes("united kingdom") ? q : `${q}, United Kingdom`);
   const first = hits[0] ? await lookupDestination(hits[0].id) : null;
-  if (first) return first;
+  if (first && isUkDestination(first)) return first;
   const embedded = q.toUpperCase().match(fullPostcode);
   return embedded ? postcodeDestination(embedded[0]) : null;
 }
 
+export async function geocodeManualAddress(input: { address: string; city: string; postcode: string }): Promise<Destination | null> {
+  const address = input.address.trim();
+  const city = input.city.trim();
+  const postcode = input.postcode.trim().toUpperCase();
+  if (address.length < 3 || city.length < 2 || !fullPostcode.test(postcode.replace(/\s+/g, ""))) return null;
+  const postcodeHit = await postcodeDestination(postcode);
+  if (!postcodeHit) return null;
+  const found = (await geocodeQuery(`${address}, ${city}, ${postcodeHit.postcode}, United Kingdom`)) || postcodeHit;
+  if (!isUkDestination(found)) return null;
+  const located = milesBetween(found, postcodeHit) <= 12 ? found : postcodeHit;
+  const formatted = postcodeHit.postcode;
+  return {
+    ...located,
+    id: `manual:${encodeURIComponent(JSON.stringify({ address, city, postcode: formatted }))}`,
+    label: address,
+    address: `${address}, ${city}, ${formatted}`,
+    city,
+    postcode: formatted,
+  };
+}
+
+function isUkDestination(destination: Destination) {
+  return destination.lat >= 49.8 && destination.lat <= 60.9 && destination.lng >= -8.7 && destination.lng <= 1.8;
+}
+
 const fullPostcode = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i;
-const outwardCode = /^[A-Z]{1,2}\d[A-Z\d]?$/i;
+
+type IdealAddress = {
+  line_1?: string;
+  line_2?: string;
+  line_3?: string;
+  post_town?: string;
+  postcode?: string;
+  county?: string;
+  latitude?: number;
+  longitude?: number;
+  organisation_name?: string;
+};
+
+async function postcodeAddressSuggestions(query: string): Promise<PlaceSuggestion[]> {
+  const compact = query.toUpperCase().replace(/\s+/g, "");
+  try {
+    const licensed = await idealPostcodeAddresses(compact);
+    if (licensed.length) return licensed;
+  } catch {
+    /* Use the open address sources below. */
+  }
+  const [open, sold] = await Promise.all([overpassAddresses(compact), landRegistryAddresses(compact)]);
+  return uniqueSuggestions([...open, ...sold]);
+}
+
+async function idealPostcodeAddresses(compact: string): Promise<PlaceSuggestion[]> {
+  const key = process.env.IDEAL_POSTCODES_API_KEY?.trim() || "ak_test";
+  const collected: IdealAddress[] = [];
+  let page = 0;
+  let total = 1;
+  while (collected.length < total && page < 4) {
+    const url = new URL(`https://api.ideal-postcodes.co.uk/v1/postcodes/${encodeURIComponent(compact)}`);
+    url.searchParams.set("api_key", key);
+    url.searchParams.set("page", String(page));
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return [];
+    const body = (await response.json()) as { result?: IdealAddress[]; total?: number };
+    const pageRows = body.result ?? [];
+    total = body.total ?? pageRows.length;
+    collected.push(...pageRows);
+    if (!pageRows.length) break;
+    page += 1;
+  }
+  return collected
+    .map((row) => idealSuggestion(row))
+    .filter((item): item is PlaceSuggestion => Boolean(item))
+    .sort((left, right) => left.label.localeCompare(right.label, "en", { numeric: true }));
+}
+
+function idealSuggestion(row: IdealAddress): PlaceSuggestion | null {
+  if (row.latitude == null || row.longitude == null || !row.postcode) return null;
+  const lines = [row.line_1, row.line_2, row.line_3].filter((line): line is string => Boolean(line && !line.includes(row.postcode || "")));
+  const label = lines.join(", ") || row.organisation_name || row.postcode;
+  const city = row.post_town || "";
+  const destination = place("ideal", label, [label, city, row.postcode].filter(Boolean).join(", "), city, row.county || "", row.postcode, row.latitude, row.longitude);
+  const id = `ideal:${encodeURIComponent(JSON.stringify({ label: destination.label, address: destination.address, city, county: destination.county, postcode: destination.postcode, lat: destination.lat, lng: destination.lng }))}`;
+  return { id, label, secondary: [city, row.postcode].filter(Boolean).join(", ") };
+}
+
+async function overpassAddresses(compact: string): Promise<PlaceSuggestion[]> {
+  const spaced = compact.replace(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/, "$1 $2");
+  const query = `[out:json][timeout:20];(node["addr:postcode"="${spaced}"];way["addr:postcode"="${spaced}"];);out center tags;`;
+  const response = await fetch("https://overpass.kumi.systems/api/interpreter", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "SettlingIN/1.0 (hello@settlingin.uk)" },
+    body: `data=${encodeURIComponent(query)}`,
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) return [];
+  const body = (await response.json()) as {
+    elements?: { type?: string; id?: number; lat?: number; lon?: number; center?: { lat?: number; lon?: number }; tags?: Record<string, string> }[];
+  };
+  const suggestions: PlaceSuggestion[] = [];
+  for (const element of body.elements ?? []) {
+    const tags = element.tags ?? {};
+    const lat = element.lat ?? element.center?.lat;
+    const lng = element.lon ?? element.center?.lon;
+    if (lat == null || lng == null) continue;
+    const premise = [tags["addr:unit"], tags["addr:flats"], tags["addr:housename"], tags["addr:housenumber"], tags.name].filter(Boolean);
+    const street = tags["addr:street"] || "";
+    const label = [...new Set([...premise, street])].filter(Boolean).join(", ");
+    if (!label) continue;
+    const city = tags["addr:city"] || tags["addr:town"] || "";
+    const destination = place("ideal", label, [label, city, spaced].filter(Boolean).join(", "), city, "", spaced, lat, lng);
+    suggestions.push({
+      id: `ideal:${encodeURIComponent(JSON.stringify({ label, address: destination.address, city, county: "", postcode: spaced, lat, lng }))}`,
+      label,
+      secondary: [city, spaced].filter(Boolean).join(", "),
+    });
+  }
+  return suggestions.sort((left, right) => left.label.localeCompare(right.label, "en", { numeric: true }));
+}
+
+async function landRegistryAddresses(compact: string): Promise<PlaceSuggestion[]> {
+  const spaced = compact.replace(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/, "$1 $2");
+  const sparql = `PREFIX lrcommon: <http://landregistry.data.gov.uk/def/common/> SELECT DISTINCT ?paon ?saon ?street ?town WHERE { ?addr lrcommon:postcode "${spaced}" . OPTIONAL { ?addr lrcommon:paon ?paon } OPTIONAL { ?addr lrcommon:saon ?saon } OPTIONAL { ?addr lrcommon:street ?street } OPTIONAL { ?addr lrcommon:town ?town } } LIMIT 200`;
+  const url = new URL("https://landregistry.data.gov.uk/landregistry/query");
+  url.searchParams.set("query", sparql);
+  const response = await fetch(url, { headers: { Accept: "application/sparql-results+json" }, signal: AbortSignal.timeout(8000) });
+  if (!response.ok) return [];
+  const body = (await response.json()) as { results?: { bindings?: Record<string, { value?: string }>[] } };
+  const centre = await postcodeDestination(compact);
+  if (!centre) return [];
+  return (body.results?.bindings ?? []).flatMap((row) => {
+    const value = (key: string) => row[key]?.value?.trim() || "";
+    const label = [value("saon"), value("paon"), value("street")].filter(Boolean).join(", ");
+    if (!label) return [];
+    const city = value("town");
+    const destination = place("ideal", label, [label, city, spaced].filter(Boolean).join(", "), city, centre.county, spaced, centre.lat, centre.lng);
+    return [{
+      id: `ideal:${encodeURIComponent(JSON.stringify({ label, address: destination.address, city, county: centre.county, postcode: spaced, lat: centre.lat, lng: centre.lng }))}`,
+      label,
+      secondary: [city, spaced].filter(Boolean).join(", "),
+    }];
+  });
+}
 
 async function postcodeSuggestions(query: string): Promise<PlaceSuggestion[]> {
-  const compact = query.toUpperCase().replace(/\s+/g, "");
+  const spaced = query.trim().toUpperCase().replace(/\s+/g, " ");
+  const compact = spaced.replace(/\s+/g, "");
   try {
     if (fullPostcode.test(compact)) {
       const found = await postcodeDestination(compact);
-      return found ? [{ id: found.id, label: found.postcode, secondary: `${found.city}, ${found.county}`.replace(/^, |, $/g, "") }] : [];
+      return found ? [{ id: found.id, label: found.postcode, secondary: [found.city, found.county].filter(Boolean).join(", ") }] : [];
     }
-    if (!outwardCode.test(compact)) return [];
-    const response = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(compact)}/autocomplete`, { signal: AbortSignal.timeout(6000) });
+    if (!looksLikePostcodePrefix(spaced)) return [];
+    const response = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(spaced)}/autocomplete`, { signal: AbortSignal.timeout(6000) });
     if (!response.ok) return [];
     const body = (await response.json()) as { result?: string[] | null };
-    return (body.result ?? []).slice(0, 6).map((postcode) => ({
-      id: `postcode:${postcode.replace(/\s+/g, "")}`,
-      label: postcode,
-      secondary: "UK postcode",
-    }));
+    return (body.result ?? [])
+      .filter((postcode) => postcodeMatchesPrefix(spaced, postcode))
+      .slice(0, 8)
+      .map((postcode) => ({
+        id: `postcode:${postcode.replace(/\s+/g, "")}`,
+        label: postcode,
+        secondary: "UK postcode",
+      }));
   } catch {
     return [];
   }
+}
+
+function outwardCode(postcode: string) {
+  return postcode.toUpperCase().replace(/\s+/g, "").replace(/\d[A-Z]{2}$/, "");
+}
+
+function looksLikePostcodePrefix(query: string) {
+  return /^[A-Z]{1,2}\d[A-Z\d]?(?:\s*\d[A-Z]{0,2})?$/i.test(query.trim());
+}
+
+function postcodeMatchesPrefix(typed: string, candidate: string) {
+  const prefix = typed.trim().toUpperCase().replace(/\s+/g, " ");
+  const postcode = candidate.trim().toUpperCase().replace(/\s+/g, " ");
+  if (prefix.includes(" ")) return postcode.startsWith(prefix);
+  return postcode.replace(/\s+/g, "").startsWith(prefix.replace(/\s+/g, ""));
 }
 
 async function postcodeDestination(code: string): Promise<Destination | null> {
@@ -164,7 +376,11 @@ async function postcodeDestination(code: string): Promise<Destination | null> {
   const result = body.result;
   if (!result?.postcode || result.latitude == null || result.longitude == null) return null;
   const city = result.admin_district || result.parish || "";
-  return place(`postcode:${compact}`, result.postcode, `${result.postcode}${city ? `, ${city}` : ""}`, city, result.region || "", result.postcode, result.latitude, result.longitude);
+  const nearby = await reverseAddress(result.latitude, result.longitude, result.postcode);
+  const street = nearby?.label && nearby.label !== result.postcode ? nearby.label : "";
+  const town = city || nearby?.city || "";
+  const address = street ? `${street}, ${town}, ${result.postcode}` : `${result.postcode}${town ? `, ${town}` : ""}`;
+  return place(`postcode:${compact}`, street || result.postcode, address, town, result.region || "", result.postcode, result.latitude, result.longitude);
 }
 
 async function osrmRoute(origin: { lat: number; lng: number }, destination: Destination) {
@@ -353,6 +569,105 @@ type NominatimHit = {
   display_name: string;
   address?: Record<string, string>;
 };
+
+type PhotonFeature = {
+  geometry?: { coordinates?: [number, number] };
+  properties?: {
+    osm_type?: string;
+    osm_id?: number;
+    osm_value?: string;
+    name?: string;
+    housenumber?: string;
+    street?: string;
+    postcode?: string;
+    city?: string;
+    district?: string;
+    county?: string;
+    state?: string;
+    countrycode?: string;
+  };
+};
+
+async function photonSearch(query: string): Promise<PlaceSuggestion[]> {
+  const url = new URL("https://photon.komoot.io/api/");
+  url.searchParams.set("q", query);
+  url.searchParams.set("limit", "8");
+  url.searchParams.set("lang", "en");
+  url.searchParams.set("bbox", "-8.6,49.8,1.8,60.9");
+  const response = await fetch(url, {
+    headers: { "User-Agent": "SettlingIN/1.0 (hello@settlingin.uk)" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) return [];
+  const body = (await response.json()) as { features?: PhotonFeature[] };
+  const suggestions: PlaceSuggestion[] = [];
+  for (const feature of body.features ?? []) {
+    const props = feature.properties ?? {};
+    if (props.countrycode && props.countrycode !== "GB") continue;
+    const coords = feature.geometry?.coordinates;
+    const postcode = props.postcode || (props.osm_value === "postcode" ? props.name || "" : "");
+    const street = [props.housenumber, props.street].filter(Boolean).join(" ");
+    const label = props.osm_value === "postcode" ? postcode || props.name || "" : street || props.name || postcode;
+    if (!label) continue;
+    const city = props.city || props.district || "";
+    const id = props.osm_value === "postcode" && postcode
+      ? `postcode:${postcode.replace(/\s+/g, "")}`
+      : props.osm_type && props.osm_id
+        ? `nominatim:${props.osm_type}${props.osm_id}`
+        : coords
+          ? `photon:${coords[1]},${coords[0]},${encodeURIComponent(label)}`
+          : "";
+    if (!id) continue;
+    suggestions.push({
+      id,
+      label,
+      secondary: props.osm_value === "postcode"
+        ? [props.district, city, props.county].filter(Boolean).join(" · ") || "United Kingdom"
+        : [props.name && props.name !== label ? props.name : "", city, postcode].filter(Boolean).join(" · ") || "United Kingdom",
+    });
+  }
+  return suggestions.slice(0, 8);
+}
+
+async function photonLookup(value: string): Promise<Destination | null> {
+  const [latText, lngText, labelText] = value.split(",");
+  const lat = Number(latText);
+  const lng = Number(lngText);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const label = decodeURIComponent(labelText || "Destination");
+  const nearby = await reverseAddress(lat, lng);
+  return {
+    id: `photon:${value}`,
+    label: nearby?.label || label,
+    address: nearby?.address || label,
+    city: nearby?.city || "",
+    county: "",
+    postcode: nearby?.postcode || "",
+    lat,
+    lng,
+  };
+}
+
+async function reverseAddress(lat: number, lng: number, expectedPostcode?: string) {
+  const url = new URL("https://nominatim.openstreetmap.org/reverse");
+  url.searchParams.set("format", "jsonv2");
+  url.searchParams.set("addressdetails", "1");
+  url.searchParams.set("lat", String(lat));
+  url.searchParams.set("lon", String(lng));
+  const response = await fetch(url, { headers: { "User-Agent": "SettlingIN/1.0 (hello@settlingin.uk)" }, signal: AbortSignal.timeout(8000) });
+  if (!response.ok) return null;
+  const hit = (await response.json()) as NominatimHit;
+  const address = hit.address ?? {};
+  const postcode = address.postcode || "";
+  if (expectedPostcode && postcode && outwardCode(postcode) !== outwardCode(expectedPostcode)) return null;
+  const line = [address.house_number, address.road].filter(Boolean).join(" ");
+  return {
+    label: line || hit.display_name?.split(",")[0] || postcode,
+    address: hit.display_name || line,
+    city: address.city || address.town || address.village || address.hamlet || "",
+    postcode,
+  };
+}
 
 async function nominatimSearch(query: string): Promise<PlaceSuggestion[]> {
   const url = new URL("https://nominatim.openstreetmap.org/search");

@@ -31,6 +31,12 @@ export type AccountSummary = {
   businessName: string;
   partnerRole: string;
   verification: string;
+  partnerVerified: boolean;
+  partnerVerifiedAt: string;
+  partnerVerifiedBy: string;
+  memberVerified: boolean;
+  memberVerifiedAt: string;
+  memberVerifiedBy: string;
   featured: boolean;
   hidden: boolean;
   earningsPence: number;
@@ -47,6 +53,12 @@ export type AccountRequest = {
   completedAt: string;
   customerNotes: string;
   partnerNotes: string;
+  reference: string;
+  details: { label: string; value: string }[];
+  history: { at: string; label: string }[];
+  paymentReference: string;
+  paymentStatus: string;
+  amountPence: number;
 };
 
 export type AccountMessage = {
@@ -64,6 +76,19 @@ export type AccountPayment = {
   amountPence: number;
   paidAt: string;
   createdAt: string;
+  method: string;
+  bookingReference: string;
+  refunds: string;
+  breakdown: { label: string; amountPence: number }[];
+};
+
+export type AccountReview = {
+  bookingId: string;
+  reference: string;
+  customerName: string;
+  rating: number;
+  comment: string;
+  reviewedAt: string;
 };
 
 export type AccountNote = {
@@ -152,6 +177,7 @@ export type AccountDossier = {
   notices: AccountNotice[];
   audit: AccountAudit[];
   timeline: AccountTimeline[];
+  reviews: AccountReview[];
   bank: { bankName: string; accountHolder: string; accountNumber: string; sortCode: string } | null;
   payouts: { bookingId: string; amountPence: number; status: string; paidAt: string }[];
 };
@@ -296,7 +322,7 @@ function authShape(row: ProfileRow): User {
 }
 
 async function partnerMoney(id: string) {
-  const supabase = await createSupabaseServer();
+  const supabase = createServiceClient() ?? (await createSupabaseServer());
   if (!supabase) return { bank: null, payouts: [] as AccountDossier["payouts"] };
   const [bankResult, earningResult] = await Promise.all([
     supabase.rpc("read_partner_bank", { account: id }),
@@ -323,7 +349,7 @@ export async function loadAccountDossier(id: string): Promise<AccountDossier | n
   const admin = createServiceClient();
   if (!admin) return sessionDossier(id);
   await admin.rpc("sync_partner_documents", { account: id });
-  const [profileResult, userResult, accommodation, threads, feedback, careers, notes, audit, documents, notices, assistance, bookings] = await Promise.all([
+  const [profileResult, userResult, accommodation, threads, feedback, careers, notes, audit, documents, notices, assistance, bookings, reviewRows] = await Promise.all([
     admin.from("profiles").select("*").eq("id", id).maybeSingle(),
     admin.auth.admin.getUserById(id),
     listAccommodationRequests().catch(() => []),
@@ -336,6 +362,7 @@ export async function loadAccountDossier(id: string): Promise<AccountDossier | n
     admin.from("account_notices").select("*").eq("account_id", id).order("created_at", { ascending: false }),
     listAllAssistanceRequests().catch(() => []),
     listBookings().catch(() => []),
+    admin.from("pickup_trip_reviews").select("booking_id, rating, comment, created_at").eq("driver_id", id).order("created_at", { ascending: false }),
   ]);
   const row = profileResult.data;
   if (!row) return null;
@@ -345,7 +372,7 @@ export async function loadAccountDossier(id: string): Promise<AccountDossier | n
   const requests: AccountRequest[] = [];
   for (const item of accommodation) {
     if (item.userId !== id && item.email.trim().toLowerCase() !== email) continue;
-    requests.push({
+    requests.push(requestRecord({
       id: item.id,
       service: "Accommodation",
       status: item.status,
@@ -354,13 +381,14 @@ export async function loadAccountDossier(id: string): Promise<AccountDossier | n
       completedAt: item.status === "completed" ? item.createdAt : "",
       customerNotes: item.notes,
       partnerNotes: item.internalNotes,
-    });
+      details: [["City", item.city], ["Notes", item.notes]],
+    }));
   }
   const searches = Array.isArray(careers.data?.searches) ? careers.data.searches : [];
   for (const search of searches) {
     if (!search || typeof search !== "object") continue;
     const item = search as Record<string, unknown>;
-    requests.push({
+    requests.push(requestRecord({
       id: String(item.id ?? ""),
       service: "Job support",
       status: "submitted",
@@ -369,11 +397,12 @@ export async function loadAccountDossier(id: string): Promise<AccountDossier | n
       completedAt: "",
       customerNotes: [item.city, item.area, item.postcode].filter(Boolean).join(", "),
       partnerNotes: "",
-    });
+      details: [["City", String(item.city ?? "")], ["Area", String(item.area ?? "")], ["Postcode", String(item.postcode ?? "")]],
+    }));
   }
   for (const item of assistance) {
     if (item.userId !== id && item.email.trim().toLowerCase() !== email) continue;
-    requests.push({
+    requests.push(requestRecord({
       id: item.id,
       service: "Personal assistance",
       status: "submitted",
@@ -382,29 +411,14 @@ export async function loadAccountDossier(id: string): Promise<AccountDossier | n
       completedAt: "",
       customerNotes: [item.task, item.notes].filter(Boolean).join(" — "),
       partnerNotes: "",
-    });
+      details: [["Task", item.task], ["Notes", item.notes]],
+    }));
   }
   const payments: AccountPayment[] = [];
   for (const booking of bookings) {
-    if (booking.passenger.email.trim().toLowerCase() !== email) continue;
-    requests.push({
-      id: booking.reference || booking.id,
-      service: "Airport pickup",
-      status: booking.status,
-      partner: booking.driver?.name || "Unassigned",
-      createdAt: booking.createdAt,
-      completedAt: booking.status === "completed" ? booking.paidAt || booking.createdAt : "",
-      customerNotes: booking.flight.notes,
-      partnerNotes: "",
-    });
-    payments.push({
-      id: booking.reference || booking.id,
-      label: `${booking.flight.airportLabel} to ${booking.destination.label || booking.destination.city}`,
-      status: booking.paidAt ? "paid" : booking.status,
-      amountPence: booking.totalPence,
-      paidAt: booking.paidAt ?? "",
-      createdAt: booking.createdAt,
-    });
+    if (!bookingForAccount(booking, id, email)) continue;
+    requests.push(pickupRequest(booking));
+    payments.push(pickupPayment(booking));
   }
   const messages: AccountMessage[] = [];
   for (const thread of threads.data ?? []) {
@@ -473,6 +487,7 @@ export async function loadAccountDossier(id: string): Promise<AccountDossier | n
     notices: noticesOut,
     audit: auditOut,
     timeline: timeline(summary, requests, payments, noticesOut, auditOut, documentsOut),
+    reviews: reviewsFor(reviewRows.data ?? [], bookings),
     ...(await partnerMoney(id)),
   };
 }
@@ -487,7 +502,7 @@ async function sessionDossier(id: string): Promise<AccountDossier | null> {
   const rows = Array.isArray(directory.data) ? directory.data as ProfileRow[] : [];
   const listed = rows.find((row) => String(row.id) === id);
   if (!listed) return null;
-  const [profileResult, accommodation, threads, feedback, careers, notes, audit, documents, notices, assistance, bookings] = await Promise.all([
+  const [profileResult, accommodation, threads, feedback, careers, notes, audit, documents, notices, assistance, bookings, reviewRows] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
     listAccommodationRequests().catch(() => []),
     supabase.from("assistant_threads").select("id, title, messages, updated_at").eq("user_id", id),
@@ -499,6 +514,7 @@ async function sessionDossier(id: string): Promise<AccountDossier | null> {
     supabase.from("account_notices").select("*").eq("account_id", id).order("created_at", { ascending: false }),
     listAllAssistanceRequests().catch(() => []),
     listBookings().catch(() => []),
+    supabase.from("pickup_trip_reviews").select("booking_id, rating, comment, created_at").eq("driver_id", id).order("created_at", { ascending: false }),
   ]);
   const row = profileResult.data ?? listed;
   const user = authShape(listed);
@@ -507,7 +523,7 @@ async function sessionDossier(id: string): Promise<AccountDossier | null> {
   const requests: AccountRequest[] = [];
   for (const item of accommodation) {
     if (item.userId !== id && item.email.trim().toLowerCase() !== email) continue;
-    requests.push({
+    requests.push(requestRecord({
       id: item.id,
       service: "Accommodation",
       status: item.status,
@@ -516,13 +532,14 @@ async function sessionDossier(id: string): Promise<AccountDossier | null> {
       completedAt: item.status === "completed" ? item.createdAt : "",
       customerNotes: item.notes,
       partnerNotes: item.internalNotes,
-    });
+      details: [["City", item.city], ["Notes", item.notes]],
+    }));
   }
   const searches = Array.isArray(careers.data?.searches) ? careers.data.searches : [];
   for (const search of searches) {
     if (!search || typeof search !== "object") continue;
     const item = search as Record<string, unknown>;
-    requests.push({
+    requests.push(requestRecord({
       id: String(item.id ?? ""),
       service: "Job support",
       status: "submitted",
@@ -531,11 +548,12 @@ async function sessionDossier(id: string): Promise<AccountDossier | null> {
       completedAt: "",
       customerNotes: [item.city, item.area, item.postcode].filter(Boolean).join(", "),
       partnerNotes: "",
-    });
+      details: [["City", String(item.city ?? "")], ["Area", String(item.area ?? "")], ["Postcode", String(item.postcode ?? "")]],
+    }));
   }
   for (const item of assistance) {
     if (item.userId !== id && item.email.trim().toLowerCase() !== email) continue;
-    requests.push({
+    requests.push(requestRecord({
       id: item.id,
       service: "Personal assistance",
       status: "submitted",
@@ -544,29 +562,14 @@ async function sessionDossier(id: string): Promise<AccountDossier | null> {
       completedAt: "",
       customerNotes: [item.task, item.notes].filter(Boolean).join(" — "),
       partnerNotes: "",
-    });
+      details: [["Task", item.task], ["Notes", item.notes]],
+    }));
   }
   const payments: AccountPayment[] = [];
   for (const booking of bookings) {
-    if (booking.passenger.email.trim().toLowerCase() !== email) continue;
-    requests.push({
-      id: booking.reference || booking.id,
-      service: "Airport pickup",
-      status: booking.status,
-      partner: booking.driver?.name || "Unassigned",
-      createdAt: booking.createdAt,
-      completedAt: booking.status === "completed" ? booking.paidAt || booking.createdAt : "",
-      customerNotes: booking.flight.notes,
-      partnerNotes: "",
-    });
-    payments.push({
-      id: booking.reference || booking.id,
-      label: `${booking.flight.airportLabel} to ${booking.destination.label || booking.destination.city}`,
-      status: booking.paidAt ? "paid" : booking.status,
-      amountPence: booking.totalPence,
-      paidAt: booking.paidAt ?? "",
-      createdAt: booking.createdAt,
-    });
+    if (!bookingForAccount(booking, id, email)) continue;
+    requests.push(pickupRequest(booking));
+    payments.push(pickupPayment(booking));
   }
   const messages: AccountMessage[] = [];
   for (const thread of threads.data ?? []) {
@@ -635,6 +638,7 @@ async function sessionDossier(id: string): Promise<AccountDossier | null> {
     notices: noticesOut,
     audit: auditOut,
     timeline: timeline(summary, requests, payments, noticesOut, auditOut, documentsOut),
+    reviews: reviewsFor(reviewRows.data ?? [], bookings),
     ...(await partnerMoney(id)),
   };
 }
@@ -666,6 +670,12 @@ function toSummary(row: ProfileRow, user: User | undefined, counts: { requests: 
     businessName: text(row, "business_name"),
     partnerRole: text(row, "partner_role"),
     verification: text(row, "verification_status") || "not_submitted",
+    partnerVerified: row.partner_verified === true,
+    partnerVerifiedAt: text(row, "partner_verified_at"),
+    partnerVerifiedBy: text(row, "partner_verified_by"),
+    memberVerified: row.member_verified === true,
+    memberVerifiedAt: text(row, "member_verified_at"),
+    memberVerifiedBy: text(row, "member_verified_by"),
     featured: row.featured === true,
     hidden: row.hidden_from_search === true,
     earningsPence: counts.earningsPence,
@@ -674,16 +684,130 @@ function toSummary(row: ProfileRow, user: User | undefined, counts: { requests: 
   };
 }
 
+function requestRecord(input: Omit<AccountRequest, "reference" | "details" | "history" | "paymentReference" | "paymentStatus" | "amountPence"> & { details?: [string, string][] }): AccountRequest {
+  return {
+    ...input,
+    reference: input.id,
+    details: (input.details ?? []).filter(([, value]) => value).map(([label, value]) => ({ label, value })),
+    history: [
+      { at: input.createdAt, label: "Submitted" },
+      ...(input.completedAt ? [{ at: input.completedAt, label: "Completed" }] : []),
+      { at: input.createdAt, label: `Status · ${input.status.replaceAll("_", " ")}` },
+    ],
+    paymentReference: "",
+    paymentStatus: "",
+    amountPence: 0,
+  };
+}
+
+function pickupRequest(booking: Awaited<ReturnType<typeof listBookings>>[number]): AccountRequest {
+  const history = [
+    { at: booking.createdAt, label: "Booking created" },
+    ...(booking.paidAt ? [{ at: booking.paidAt, label: "Payment received" }] : []),
+    ...(booking.assignment?.assignedAt ? [{ at: booking.assignment.assignedAt, label: booking.assignment.assignedBy === "admin" ? "Assigned by Admin" : "Driver assigned" }] : []),
+    ...(booking.rideStartedAt ? [{ at: booking.rideStartedAt, label: "Trip started" }] : []),
+    ...(booking.driverCompletedAt ? [{ at: booking.driverCompletedAt, label: "Passenger picked up" }] : []),
+    ...(booking.memberConfirmedAt || booking.tripCompletedAt ? [{ at: booking.memberConfirmedAt || booking.tripCompletedAt || "", label: "Trip completed" }] : []),
+  ];
+  return {
+    id: booking.id,
+    service: "Airport pickup",
+    status: booking.status,
+    partner: booking.driver?.name || "Unassigned",
+    createdAt: booking.createdAt,
+    completedAt: booking.status === "completed" ? booking.tripCompletedAt || booking.paidAt || booking.createdAt : "",
+    customerNotes: booking.flight.notes,
+    partnerNotes: "",
+    reference: booking.reference || booking.id,
+    details: [
+      ["Passenger", `${booking.passenger.firstName} ${booking.passenger.lastName}`.trim()],
+      ["Phone", booking.passenger.phone],
+      ["Email", booking.passenger.email],
+      ["Country travelling from", booking.flight.departureCountry],
+      ["Airport", booking.flight.airportLabel],
+      ["Destination", booking.destination.address || booking.destination.label],
+      ["Postcode", booking.destination.postcode],
+      ["Pickup date", booking.flight.arrivalDate],
+      ["Pickup time", booking.flight.arrivalTime],
+      ["Vehicle", booking.vehicleName],
+      ["Notes", booking.flight.notes],
+    ].filter(([, value]) => value).map(([label, value]) => ({ label, value })),
+    history: history.filter((item) => item.at),
+    paymentReference: booking.paymentReference,
+    paymentStatus: booking.paidAt ? "Paid" : "Unpaid",
+    amountPence: booking.totalPence,
+  };
+}
+
+function bookingForAccount(booking: Awaited<ReturnType<typeof listBookings>>[number], id: string, email: string) {
+  if (booking.passenger.email.trim().toLowerCase() === email) return true;
+  return booking.driver?.partnerId === id;
+}
+
+function reviewsFor(rows: { booking_id?: unknown; rating?: unknown; comment?: unknown; created_at?: unknown }[], bookings: Awaited<ReturnType<typeof listBookings>>): AccountReview[] {
+  const byId = new Map(bookings.map((booking) => [booking.id, booking]));
+  return rows.map((row) => {
+    const booking = byId.get(String(row.booking_id ?? ""));
+    const customerName = booking ? `${booking.passenger.firstName} ${booking.passenger.lastName}`.trim() : "";
+    return {
+      bookingId: String(row.booking_id ?? ""),
+      reference: booking?.reference || String(row.booking_id ?? ""),
+      customerName: customerName || "Customer",
+      rating: Number(row.rating) || 0,
+      comment: String(row.comment ?? ""),
+      reviewedAt: String(row.created_at ?? ""),
+    };
+  });
+}
+
+function pickupPayment(booking: Awaited<ReturnType<typeof listBookings>>[number]): AccountPayment {
+  const fare = booking.quote.fares.find((item) => item.vehicleId === booking.vehicleId);
+  const breakdown = [
+    ...(fare ? [
+      { label: "Base fare", amountPence: fare.basePence },
+      { label: "Distance", amountPence: fare.distancePence },
+      { label: "Time", amountPence: fare.timePence },
+      { label: "Airport fee", amountPence: fare.airportPence },
+      ...(fare.surchargePence ? [{ label: fare.surchargeLabel || "Surcharge", amountPence: fare.surchargePence }] : []),
+      ...(fare.discountPence ? [{ label: fare.discountLabel || "Discount", amountPence: -fare.discountPence }] : []),
+    ] : []),
+    ...booking.quote.addons.filter((addon) => booking.addonIds.includes(addon.id)).map((addon) => ({ label: addon.name, amountPence: addon.pricePence })),
+  ].filter((item) => item.amountPence !== 0);
+  return {
+    id: booking.paymentReference || booking.reference || booking.id,
+    label: `${booking.flight.airportLabel} to ${booking.destination.label || booking.destination.city}`,
+    status: booking.paidAt ? "paid" : booking.status,
+    amountPence: booking.totalPence,
+    paidAt: booking.paidAt ?? "",
+    createdAt: booking.createdAt,
+    method: booking.paymentMethod || "Demo Card",
+    bookingReference: booking.reference || booking.id,
+    refunds: "No refund recorded",
+    breakdown: breakdown.length ? breakdown : [{ label: "Total", amountPence: booking.totalPence }],
+  };
+}
+
 function timeline(summary: AccountSummary, requests: AccountRequest[], payments: AccountPayment[], notices: AccountNotice[], audit: AccountAudit[], documents: AccountDocument[]): AccountTimeline[] {
   const events: AccountTimeline[] = [];
-  if (summary.registeredAt) events.push({ at: summary.registeredAt, label: "Account created" });
-  if (summary.emailVerified) events.push({ at: summary.registeredAt, label: "Email verified" });
-  for (const request of requests) events.push({ at: request.createdAt, label: `${request.service} request ${request.status.replaceAll("_", " ")}` });
-  for (const payment of payments.filter((item) => item.paidAt)) events.push({ at: payment.paidAt, label: `Payment received · ${payment.label}` });
-  for (const notice of notices) events.push({ at: notice.createdAt, label: `In-app notice · ${notice.subject || "Message"}` });
-  for (const document of documents) events.push({ at: document.createdAt, label: `${document.kind} document ${document.status}` });
-  for (const entry of audit) events.push({ at: entry.at, label: `Admin · ${entry.action.replaceAll("-", " ")}` });
-  return events.filter((event) => event.at).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 80);
+  if (summary.registeredAt) events.push({ at: summary.registeredAt, label: "Registration" });
+  if (summary.lastLogin) events.push({ at: summary.lastLogin, label: "Login history" });
+  if (summary.emailVerified) events.push({ at: summary.registeredAt, label: "Email verification" });
+  if (summary.partnerVerified && summary.partnerVerifiedAt) events.push({ at: summary.partnerVerifiedAt, label: `Verification badge awarded${summary.partnerVerifiedBy ? ` by ${summary.partnerVerifiedBy}` : ""}` });
+  if (summary.memberVerified && summary.memberVerifiedAt) events.push({ at: summary.memberVerifiedAt, label: `Verification badge awarded${summary.memberVerifiedBy ? ` by ${summary.memberVerifiedBy}` : ""}` });
+  for (const request of requests) {
+    events.push({ at: request.createdAt, label: `${request.service} request ${request.status.replaceAll("_", " ")}` });
+    if (request.partner && request.partner !== "Unassigned") events.push({ at: request.createdAt, label: `Driver assignment · ${request.partner}` });
+    if (request.status === "completed" && request.completedAt) events.push({ at: request.completedAt, label: `Completed trip · ${request.reference}` });
+  }
+  for (const payment of payments.filter((item) => item.paidAt)) events.push({ at: payment.paidAt, label: `Payment · ${payment.label}` });
+  for (const notice of notices) events.push({ at: notice.createdAt, label: `Account update · ${notice.subject || "Message"}` });
+  for (const document of documents) events.push({ at: document.createdAt, label: `Verification event · ${document.kind} ${document.status}` });
+  for (const entry of audit) {
+    const action = entry.action.replaceAll("-", " ");
+    const label = entry.action.includes("password") ? "Password change" : entry.action.includes("suspend") || entry.action.includes("ban") || entry.action.includes("activate") ? "Status change" : entry.action.includes("verified") || entry.action.includes("badge") ? "Verification badge" : "Admin action";
+    events.push({ at: entry.at, label: `${label} · ${action}${entry.admin ? ` · ${entry.admin}` : ""}` });
+  }
+  return events.filter((event) => event.at).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 120);
 }
 
 function completion(row: ProfileRow, emailVerified: boolean) {
