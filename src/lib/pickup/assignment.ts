@@ -1,15 +1,16 @@
-import { createServiceClient } from "@/lib/supabase/server";
-import { assignmentMinutes, eligibleDrivers, notifyCustomer, notifyDriver, sendDriverAssignedEmail } from "./dispatch";
+import { pickupAdminClient } from "./admin-client";
+import { listAdminPickupDrivers } from "./admin-drivers";
+import { assignmentMinutes, eligibleDrivers, notifyCustomer, notifyDriver, notifyDriverSms, sendDriverAssignedEmail } from "./dispatch";
 import { getBooking, saveBooking } from "./store";
 import type { DriverProfile, PickupAuditEntry, PickupBooking } from "./types";
 
 export async function expireAssignments() {
-  const admin = createServiceClient();
+  const admin = await pickupAdminClient();
   if (admin) await admin.rpc("expire_pickup_assignments");
 }
 
 export async function listAudit(): Promise<PickupAuditEntry[]> {
-  const admin = createServiceClient();
+  const admin = await pickupAdminClient();
   if (!admin) return [];
   const { data } = await admin.from("pickup_assignment_audit").select("*").order("created_at", { ascending: false }).limit(200);
   return (data ?? []).map((row) => ({
@@ -24,10 +25,19 @@ export async function listAudit(): Promise<PickupAuditEntry[]> {
   }));
 }
 
-async function log(booking: PickupBooking, action: PickupAuditEntry["action"], driverName: string, adminEmail: string, reason: string) {
-  const admin = createServiceClient();
+export async function logPickupAudit(booking: PickupBooking, action: PickupAuditEntry["action"], driverName: string, adminEmail: string, reason: string) {
+  const admin = await pickupAdminClient();
   if (!admin) return;
-  await admin.from("pickup_assignment_audit").insert({
+  const inserted = await admin.from("pickup_assignment_audit").insert({
+    booking_id: booking.id,
+    reference: booking.reference,
+    driver_name: driverName,
+    admin_email: adminEmail,
+    action,
+    reason,
+  });
+  if (!inserted.error) return;
+  await admin.rpc("admin_log_pickup_assignment", {
     booking_id: booking.id,
     reference: booking.reference,
     driver_name: driverName,
@@ -38,17 +48,26 @@ async function log(booking: PickupBooking, action: PickupAuditEntry["action"], d
 }
 
 export async function adminDrivers() {
-  const drivers = await eligibleDrivers();
-  return drivers.map((driver) => ({
+  const drivers = await listAdminPickupDrivers();
+  if (drivers.length) return drivers;
+  const fallback = await eligibleDrivers();
+  return fallback.map((driver) => ({
     partnerId: driver.id,
     name: driver.name,
     phone: driver.phone,
-    online: driver.online,
+    email: "",
+    sms: driver.sms,
+    status: driver.online ? "Available" as const : "Offline" as const,
     rating: 5,
     model: "Car",
     registration: "",
+    vehicleSize: "small" as const,
+    vehicleLabel: "Small Vehicle",
+    city: "",
+    photoUrl: "",
     initials: driver.name.slice(0, 1).toUpperCase(),
-    etaMinutes: 15,
+    lat: null,
+    lng: null,
   }));
 }
 
@@ -68,8 +87,8 @@ export async function assignDriverByAdmin(input: {
   if (booking.status === "cancelled" || booking.status === "awaiting_payment") {
     return { ok: false as const, message: "This booking cannot be assigned yet." };
   }
-  const drivers = await eligibleDrivers();
-  const driver = drivers.find((item) => item.id === input.partnerId);
+  const drivers = await adminDrivers();
+  const driver = drivers.find((item) => item.partnerId === input.partnerId);
   if (!driver) return { ok: false as const, message: "Choose an active partner driver." };
   const previous = booking.driver?.name || booking.assignment?.name || "";
   const minutes = await assignmentMinutes();
@@ -79,7 +98,7 @@ export async function assignDriverByAdmin(input: {
     status: "assignment_pending",
     driver: null,
     assignment: {
-      partnerId: driver.id,
+      partnerId: driver.partnerId,
       name: driver.name,
       assignedAt: new Date().toISOString(),
       expiresAt,
@@ -91,18 +110,17 @@ export async function assignDriverByAdmin(input: {
   if (booking.driver?.partnerId) {
     await notifyDriver(booking.driver.partnerId, "Airport pickup reassigned", "This booking has been reassigned. It is no longer on your assigned jobs.");
   }
-  await notifyDriver(
-    driver.id,
-    "Airport pickup assignment",
-    "An administrator assigned you an airport pickup. Open the SettlingIn Driver App to accept or decline the assignment.",
-  );
-  await log(next, previous ? "Reassigned" : "Assigned", driver.name, input.adminEmail, input.reason || "");
-  if (input.override) await log(next, "Override", driver.name, input.adminEmail, input.reason || "Administrator override after trip start.");
-  return { ok: true as const, booking: next };
+  const assignmentNote = "An administrator assigned you an airport pickup. Open the SettlingIn Driver App to accept or decline the assignment.";
+  await notifyDriver(driver.partnerId, "Airport pickup assignment", assignmentNote);
+  const sms = await notifyDriverSms(driver.partnerId, driver.phone, assignmentNote);
+  const smsNote = driver.sms ? (sms.sent ? " SMS sent." : ` ${sms.reason}`) : "";
+  await logPickupAudit(next, previous ? "Reassigned" : "Assigned", driver.name, input.adminEmail, `${input.reason || "Admin assignment"}.${smsNote}`.trim());
+  if (input.override) await logPickupAudit(next, "Override", driver.name, input.adminEmail, input.reason || "Administrator override after trip start.");
+  return { ok: true as const, booking: next, sms };
 }
 
 export async function saveAssignmentMinutes(minutes: number) {
-  const admin = createServiceClient();
+  const admin = await pickupAdminClient();
   const value = Math.max(5, Math.min(240, Math.round(minutes)));
   if (admin) {
     await admin.from("pickup_settings").upsert({ id: "default", assignment_minutes: value, updated_at: new Date().toISOString() });
