@@ -2,7 +2,8 @@ import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { clientIp, writeAudit } from "@/lib/admin/audit";
 import { loadDesk, openReport, saveStaff, type DeskData } from "@/lib/admin/desk";
 import { saveAccountNotice } from "@/lib/notifications/save";
-import { adminAccess, grantsFor, roles } from "@/lib/admin/permissions";
+import { adminAccess, grantsFor } from "@/lib/admin/permissions";
+import { roleById } from "@/lib/admin/roles-store";
 import { passwordResetRedirect } from "@/lib/auth/public-url";
 import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
@@ -128,7 +129,7 @@ export async function POST(request: Request) {
     const message = await saveStaff({
       email: String(body?.email ?? ""),
       fullName: String(body?.fullName ?? ""),
-      role: roles.some((role) => role.id === body?.role) ? String(body?.role) : "readonly",
+      role: (await roleById(String(body?.role ?? "")))?.id ?? "readonly",
       title: String(body?.title ?? ""),
       department: String(body?.department ?? ""),
       phone: String(body?.phone ?? ""),

@@ -5,7 +5,7 @@ import { requirePermission } from "@/lib/admin/permissions";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const gate = await requirePermission("settings");
+  const gate = await requirePermission(["settings.edit", "settings"]);
   if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const body = (await request.json().catch(() => null)) as Partial<AdminSettings> | null;
   const current = await readSettings();

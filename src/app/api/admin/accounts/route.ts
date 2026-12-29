@@ -1,7 +1,7 @@
 import { isPlatformAdminEmail } from "@/lib/admin/access";
 import { sendPartnerMail } from "@/lib/partner/mail";
-import { clientIp, writeAudit } from "@/lib/admin/audit";
-import { requirePermission } from "@/lib/admin/permissions";
+import { clientDevice, clientIp, writeAudit } from "@/lib/admin/audit";
+import { hasPermission, requirePermission } from "@/lib/admin/permissions";
 import { passwordResetRedirect } from "@/lib/auth/public-url";
 import { createSupabaseServer, createServiceClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
@@ -41,25 +41,29 @@ export async function POST(request: Request) {
   const partnerAccount = kind.data?.account_type === "partner";
   if (partnerAccount && !gate.access.permissions.includes("partners")) return NextResponse.json({ message: "Your role cannot change partner accounts." }, { status: 403 });
   if (!partnerAccount && !gate.access.permissions.includes("users")) return NextResponse.json({ message: "Your role cannot change member accounts." }, { status: 403 });
-  const records = db;
   const actor = await actorEmail();
   const ip = clientIp(request);
-  const device = request.headers.get("user-agent")?.slice(0, 180) ?? "";
+  const device = clientDevice(request);
+  const needed: Record<string, string> = {
+    save: partnerAccount ? "partners.view" : "users.edit",
+    email: "users.change_email",
+    suspend: partnerAccount ? "partners.suspend" : "users.suspend",
+    ban: partnerAccount ? "partners.ban" : "users.ban",
+    activate: partnerAccount ? "partners.suspend" : "users.suspend",
+    "reset-password": "users.reset_password",
+    delete: "users.delete",
+    "verify-member": "partners.badge",
+    "remove-member-badge": "partners.badge",
+  };
+  if (needed[action] && !gate.access.super && !hasPermission(gate.access.permissions, needed[action])) {
+    return NextResponse.json({ message: "Your role cannot do that." }, { status: 403 });
+  }
   const protectedAccount = isPlatformAdminEmail(email);
 
   async function audit(name: string, previous: string, next: string, status: "ok" | "blocked" = "ok") {
-    await writeAudit({ admin: actor, action: name, target: email || userId, ip, status });
-    await records.from("admin_audit").insert({
-      admin_name: actor,
-      action: name,
-      target: email || userId,
-      account_id: userId,
-      previous_value: previous.slice(0, 500),
-      next_value: next.slice(0, 500),
-      ip,
-      device,
-      status,
-    });
+    await writeAudit({ admin: actor, role: gate.access.roleLabel, action: name, target: email || userId, ip, device, status });
+    void previous;
+    void next;
   }
 
   if ((action === "suspend" || action === "ban" || action === "delete" || action === "impersonate") && protectedAccount) {

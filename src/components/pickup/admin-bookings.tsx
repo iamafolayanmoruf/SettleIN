@@ -450,7 +450,7 @@ function CardItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-2">
       <dt className="text-muted">{label}</dt>
-      <dd className="ml-auto text-right font-medium">{value}</dd>
+      <dd className="ml-auto min-w-0 break-words text-right font-medium">{value}</dd>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { AdminAnalytics, AnalyticsRange, Point, Trend } from "@/lib/admin/analytics";
+import { canPath, hasPermission } from "@/lib/admin/rbac";
 
 function money(pence: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 }).format(pence / 100);
@@ -155,7 +156,7 @@ function Donut({ series }: { series: Point[] }) {
           <li key={item.label} className="flex items-center justify-between gap-3">
             <span className="flex min-w-0 items-center gap-2">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: pieColors[index % pieColors.length] }} />
-              <span className="truncate">{item.label}</span>
+              <span className="break-words">{item.label}</span>
             </span>
             <span className="font-semibold">{total ? `${Math.round((item.value / total) * 100)}%` : "0%"}</span>
           </li>
@@ -190,7 +191,7 @@ function RevenueBars({ series }: { series: Point[] }) {
             <span className="flex h-40 w-full items-end">
               <span className="w-full rounded-t-md bg-[#3b82f6]" style={{ height: `${item.value ? Math.max(6, (item.value / peak) * 100) : 2}%` }} />
             </span>
-            <span className="w-full truncate text-center text-[10px] font-medium text-muted">{index === 0 || index === series.length - 1 || index % Math.max(1, Math.ceil(series.length / 5)) === 0 ? item.label : ""}</span>
+            <span className="w-full break-words text-center text-[10px] font-medium leading-3 text-muted">{index === 0 || index === series.length - 1 || index % Math.max(1, Math.ceil(series.length / 5)) === 0 ? item.label : ""}</span>
           </button>
         ))}
       </div>
@@ -206,7 +207,7 @@ function groupedShare(series: Point[]) {
   return [...top, { label: "Others", value: rest }];
 }
 
-export function AdminOverview({ initial }: { initial: AdminAnalytics }) {
+export function AdminOverview({ initial, permissions = [] }: { initial: AdminAnalytics; permissions?: string[] }) {
   const [data, setData] = useState(initial);
   const [range, setRange] = useState<AnalyticsRange>("30d");
   const [from, setFrom] = useState("");
@@ -264,6 +265,11 @@ export function AdminOverview({ initial }: { initial: AdminAnalytics }) {
   }, [data.revenueDays, revenueWindow]);
 
   const selected = data.recentRequests.find((item) => item.id === openRequest) ?? null;
+  const showFinance = permissions.length === 0 || hasPermission(permissions, ["payments.view", "payments.revenue"]);
+  const showUsers = permissions.length === 0 || hasPermission(permissions, "users.view");
+  const showPartners = permissions.length === 0 || hasPermission(permissions, "partners.view");
+  const showPickups = permissions.length === 0 || hasPermission(permissions, "pickup.view");
+  const visibleActions = actions.filter((item) => permissions.length === 0 || canPath(item.href, permissions));
   const userSpark = data.userGrowth.daily.slice(-12).map((item) => item.value);
   const partnerSpark = data.partnerGrowth.daily.slice(-12).map((item) => item.value);
   const revenueSpark = data.revenueDays.slice(-12).map((item) => item.value);
@@ -305,12 +311,12 @@ export function AdminOverview({ initial }: { initial: AdminAnalytics }) {
       ) : null}
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
-        <KpiCard icon={<Users className="h-4 w-4" />} tone="bg-blue-50 text-blue-600" label="Total Users" value={count(data.users.total)} trend={data.users} note={`${count(data.users.value)} in this period`} spark={userSpark} color="#3b82f6" />
-        <KpiCard icon={<UserPlus className="h-4 w-4" />} tone="bg-emerald-50 text-emerald-600" label="New Users" value={count(data.newUsers.today)} trend={data.users} note={`Today: ${count(data.newUsers.today)} | This Week: ${count(data.newUsers.week)}`} spark={data.newUsers.trend.map((item) => item.value)} color="#10b981" />
-        <KpiCard icon={<span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />} tone="bg-emerald-50 text-emerald-600" label="Active Users" value={count(data.activeUsers)} note="Currently Online" spark={userSpark} color="#10b981" />
-        <KpiCard icon={<Users className="h-4 w-4" />} tone="bg-violet-50 text-violet-600" label="Total Partners" value={count(data.partners.approved)} trend={data.partners.change} note={`Pending: ${count(data.partners.pending)}`} spark={partnerSpark} color="#8b5cf6" />
-        <KpiCard icon={<span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />} tone="bg-emerald-50 text-emerald-600" label="Active Partners" value={count(data.activePartners)} note="Online Now" spark={partnerSpark} color="#10b981" />
-        <KpiCard icon={<Wallet className="h-4 w-4" />} tone="bg-orange-50 text-orange-600" label="Pending Amount" value={money(data.pendingAmount.pence)} trend={data.pendingAmount.change} note={`${count(data.pendingAmount.count)} Transactions`} spark={revenueSpark} color="#f59e0b" />
+        {showUsers ? <KpiCard icon={<Users className="h-4 w-4" />} tone="bg-blue-50 text-blue-600" label="Total Users" value={count(data.users.total)} trend={data.users} note={`${count(data.users.value)} in this period`} spark={userSpark} color="#3b82f6" /> : null}
+        {showUsers ? <KpiCard icon={<UserPlus className="h-4 w-4" />} tone="bg-emerald-50 text-emerald-600" label="New Users" value={count(data.newUsers.today)} trend={data.users} note={`Today: ${count(data.newUsers.today)} | This Week: ${count(data.newUsers.week)}`} spark={data.newUsers.trend.map((item) => item.value)} color="#10b981" /> : null}
+        {showUsers ? <KpiCard icon={<span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />} tone="bg-emerald-50 text-emerald-600" label="Active Users" value={count(data.activeUsers)} note="Currently Online" spark={userSpark} color="#10b981" /> : null}
+        {showPartners ? <KpiCard icon={<Users className="h-4 w-4" />} tone="bg-violet-50 text-violet-600" label="Total Partners" value={count(data.partners.approved)} trend={data.partners.change} note={`Pending: ${count(data.partners.pending)}`} spark={partnerSpark} color="#8b5cf6" /> : null}
+        {showPartners ? <KpiCard icon={<span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />} tone="bg-emerald-50 text-emerald-600" label="Active Partners" value={count(data.activePartners)} note="Online Now" spark={partnerSpark} color="#10b981" /> : null}
+        {showFinance ? <KpiCard icon={<Wallet className="h-4 w-4" />} tone="bg-orange-50 text-orange-600" label="Pending Amount" value={money(data.pendingAmount.pence)} trend={data.pendingAmount.change} note={`${count(data.pendingAmount.count)} Transactions`} spark={revenueSpark} color="#f59e0b" /> : null}
       </section>
 
       <section className="grid gap-4 xl:grid-cols-3">
@@ -329,17 +335,17 @@ export function AdminOverview({ initial }: { initial: AdminAnalytics }) {
           <h2 className="font-semibold">Service Distribution</h2>
           <div className="mt-4"><Donut series={share} /></div>
         </article>
-        <article className="rounded-3xl border border-border bg-surface p-5 shadow-[0_10px_30px_-24px_rgba(16,35,58,0.45)]">
+        {showFinance ? <article className="rounded-3xl border border-border bg-surface p-5 shadow-[0_10px_30px_-24px_rgba(16,35,58,0.45)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">Revenue Overview</h2>
             <WindowSwitch value={revenueWindow} onChange={setRevenueWindow} />
           </div>
           <div className="mt-2"><RevenueBars series={revenueBars} /></div>
-        </article>
+        </article> : null}
       </section>
 
       <section className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
-        <article className="rounded-3xl border border-border bg-surface p-5 shadow-[0_10px_30px_-24px_rgba(16,35,58,0.45)]">
+        {showFinance ? <article className="rounded-3xl border border-border bg-surface p-5 shadow-[0_10px_30px_-24px_rgba(16,35,58,0.45)]">
           <h2 className="font-semibold">Financial Overview</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <FinanceStat label="Total Revenue" value={money(data.finance.revenue)} trend={data.revenue.change} spark={revenueSpark} color="#3b82f6" />
@@ -347,9 +353,9 @@ export function AdminOverview({ initial }: { initial: AdminAnalytics }) {
             <FinanceStat label="Paid to Partners" value={money(data.finance.paid)} trend={data.revenue.change} spark={revenueSpark} color="#10b981" />
             <FinanceStat label="Refunds" value={money(data.finance.refunds)} trend={{ value: data.finance.refunds, previous: data.finance.refunds, change: 0, direction: "flat" }} spark={revenueSpark} color="#ef4444" />
           </div>
-          <p className="mt-4 text-xs text-muted">Outstanding payouts {money(data.finance.outstanding)} · Average booking value {money(data.finance.average)} · Today {money(data.revenue.today)} · This week {money(data.revenue.week)} · This month {money(data.revenue.month)} · Lifetime {money(data.revenue.lifetime)}</p>
-        </article>
-        <article className="rounded-3xl border border-border bg-surface p-5 shadow-[0_10px_30px_-24px_rgba(16,35,58,0.45)]">
+          <p className="mt-4 break-words text-xs leading-5 text-muted">Outstanding payouts {money(data.finance.outstanding)} · Average booking value {money(data.finance.average)} · Today {money(data.revenue.today)} · This week {money(data.revenue.week)} · This month {money(data.revenue.month)} · Lifetime {money(data.revenue.lifetime)}</p>
+        </article> : null}
+        {showPickups ? <article className="rounded-3xl border border-border bg-surface p-5 shadow-[0_10px_30px_-24px_rgba(16,35,58,0.45)]">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-semibold">Airport Pickup Requests</h2>
             <Link href="/admin/pickups" className="text-sm font-semibold text-primary">View All →</Link>
@@ -362,8 +368,8 @@ export function AdminOverview({ initial }: { initial: AdminAnalytics }) {
             <PickupStat icon={<CheckCircle2 className="h-4 w-4" />} tone="text-emerald-600" label="Completed" value={data.pickups.completed} />
             <PickupStat icon={<XCircle className="h-4 w-4" />} tone="text-rose-500" label="Cancelled" value={data.pickups.cancelled} />
           </div>
-          <p className="mt-4 text-xs text-muted">Service requests {count(data.services.total)} · Open {count(data.services.open)} · Assigned {count(data.services.assigned)} · Completed {count(data.services.completed)}</p>
-        </article>
+          <p className="mt-4 break-words text-xs leading-5 text-muted">Service requests {count(data.services.total)} · Open {count(data.services.open)} · Assigned {count(data.services.assigned)} · Completed {count(data.services.completed)}</p>
+        </article> : null}
       </section>
 
       <section className="grid gap-4 xl:grid-cols-3">
@@ -375,17 +381,15 @@ export function AdminOverview({ initial }: { initial: AdminAnalytics }) {
           <ul className="mt-4 grid gap-3">
             {data.activities.length === 0 ? <li className="text-sm text-muted">No recent activity yet.</li> : data.activities.slice(0, 5).map((item) => (
               <li key={item.id}>
-                <Link href={item.href} className="flex items-start justify-between gap-3">
-                  <span>
-                    <span className="block text-sm font-semibold">{item.title}{item.detail ? ` – ${item.detail}` : ""}</span>
-                  </span>
-                  <span className="shrink-0 text-xs text-muted">{ago(item.at)}</span>
+                <Link href={item.href} className="grid gap-1">
+                  <span className="block break-words text-sm font-semibold leading-5">{item.title}{item.detail ? ` – ${item.detail}` : ""}</span>
+                  <span className="text-xs text-muted">{ago(item.at)}</span>
                 </Link>
               </li>
             ))}
           </ul>
         </article>
-        <article className="rounded-3xl border border-border bg-surface p-5 shadow-[0_10px_30px_-24px_rgba(16,35,58,0.45)]">
+        <article className="min-w-0 rounded-3xl border border-border bg-surface p-5 shadow-[0_10px_30px_-24px_rgba(16,35,58,0.45)]">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-semibold">Recent Service Requests</h2>
             <Link href="/admin/pickups" className="text-sm font-semibold text-primary">View All →</Link>
@@ -393,14 +397,14 @@ export function AdminOverview({ initial }: { initial: AdminAnalytics }) {
           <ul className="mt-4 grid gap-3">
             {data.recentRequests.length === 0 ? <li className="text-sm text-muted">No service requests yet.</li> : data.recentRequests.slice(0, 5).map((item) => (
               <li key={item.id}>
-                <button type="button" onClick={() => setOpenRequest(item.id)} className="flex w-full items-start justify-between gap-3 text-left">
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">{item.service} – {item.summary || item.name}</span>
-                    <span className="block text-xs text-muted">{item.name}</span>
-                  </span>
-                  <span className="grid justify-items-end gap-1">
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${statusTone(item.status)}`}>{item.status}</span>
-                    <span className="text-xs text-muted">{ago(item.date)}</span>
+                <button type="button" onClick={() => setOpenRequest(item.id)} className="grid w-full gap-1 text-left">
+                  <span className="block break-words text-sm font-semibold leading-5">{item.service} – {item.summary || item.name}</span>
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 break-words text-xs text-muted">{item.name}</span>
+                    <span className="grid shrink-0 justify-items-end gap-1">
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${statusTone(item.status)}`}>{item.status}</span>
+                      <span className="text-xs text-muted">{ago(item.date)}</span>
+                    </span>
                   </span>
                 </button>
               </li>
@@ -410,10 +414,10 @@ export function AdminOverview({ initial }: { initial: AdminAnalytics }) {
         <article className="rounded-3xl border border-border bg-surface p-5 shadow-[0_10px_30px_-24px_rgba(16,35,58,0.45)]">
           <h2 className="font-semibold">Quick Actions</h2>
           <div className="mt-4 grid grid-cols-3 gap-3">
-            {actions.map((item) => (
+            {visibleActions.map((item) => (
               <Link key={item.href} href={item.href} className="grid justify-items-center gap-2 rounded-2xl border border-border px-2 py-3 text-center hover:border-primary">
                 <span className={`grid h-10 w-10 place-items-center rounded-2xl ${item.tone}`}><item.icon className="h-4 w-4" /></span>
-                <span className="text-xs font-semibold leading-4">{item.label}</span>
+                <span className="break-words text-xs font-semibold leading-4">{item.label}</span>
               </Link>
             ))}
           </div>
@@ -478,15 +482,15 @@ export function AdminOverview({ initial }: { initial: AdminAnalytics }) {
 
 function KpiCard({ icon, tone, label, value, trend, note, spark, color }: { icon: React.ReactNode; tone: string; label: string; value: string; trend?: Trend; note: string; spark: number[]; color: string }) {
   return (
-    <article className="rounded-3xl border border-border bg-surface p-4 shadow-[0_10px_30px_-24px_rgba(16,35,58,0.45)]">
+    <article className="min-w-0 rounded-3xl border border-border bg-surface p-4 shadow-[0_10px_30px_-24px_rgba(16,35,58,0.45)]">
       <div className="flex items-center gap-2">
-        <span className={`grid h-8 w-8 place-items-center rounded-xl ${tone}`}>{icon}</span>
-        <p className="text-sm font-semibold">{label}</p>
+        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${tone}`}>{icon}</span>
+        <p className="break-words text-sm font-semibold leading-5">{label}</p>
       </div>
-      <p className="mt-3 text-[1.7rem] font-semibold tracking-[-0.04em]">{value}</p>
-      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+      <p className="mt-3 break-words text-[1.7rem] font-semibold tracking-[-0.04em]">{value}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs leading-5 text-muted">
         {trend ? <Change trend={trend} /> : null}
-        <span>{note}</span>
+        <span className="break-words">{note}</span>
       </div>
       <Spark series={spark} color={color} />
     </article>

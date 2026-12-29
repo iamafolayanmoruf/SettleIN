@@ -4,7 +4,7 @@ import { loadSnapshot } from "@/lib/admin/snapshot";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const gate = await requirePermission("reports");
+  const gate = await requirePermission(["reports.export", "reports.view", "reports"]);
   if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const type = new URL(request.url).searchParams.get("type") || "users";
   const snapshot = await loadSnapshot();

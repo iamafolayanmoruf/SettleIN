@@ -149,8 +149,8 @@ export function CategoryDesk({ kind, initial = [], hint = "" }: { kind: RequestC
                       <span className="text-sm font-semibold">{item.fullName || "Member"}</span>
                       <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-primary">{labelFor(item.status, kind)}</span>
                     </span>
-                    <span className="mt-1 block truncate text-xs text-muted">{headline}</span>
-                    {kind === "pickup" ? <span className="mt-1 block truncate text-xs font-semibold">Driver: {item.details.driverName || "Waiting for a driver"}</span> : null}
+                    <span className="mt-1 block break-words text-xs leading-5 text-muted">{headline}</span>
+                    {kind === "pickup" ? <span className="mt-1 block break-words text-xs font-semibold leading-5">Driver: {item.details.driverName || "Waiting for a driver"}</span> : null}
                     <span className="mt-2 block text-[11px] text-muted">{when(item.createdAt)}</span>
                   </button>
                 </li>

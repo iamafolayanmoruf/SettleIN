@@ -30,7 +30,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const gate = await requirePermission("payments");
+  const gate = await requirePermission(["payments.payouts", "payments"]);
   if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   const supabase = await payoutClient();
   if (!supabase) return Response.json({ message: "The support session has expired." }, { status: 401 });

@@ -1,4 +1,5 @@
 import { isPlatformAdminEmail } from "@/lib/admin/access";
+import { roleById } from "@/lib/admin/roles-store";
 import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import { notifyAdmins } from "./notify";
 
@@ -141,6 +142,7 @@ export async function saveStaff(input: { email: string; fullName: string; role: 
   if (!admin) return "Sign in with the owner account, then save the role again.";
   const email = input.email.trim().toLowerCase();
   if (!email.includes("@")) return "Enter the admin's email address.";
+  if (!(await roleById(input.role))) return "Choose a role that exists.";
   if (isPlatformAdminEmail(email) && input.role !== "super") return "The owner account stays Super Admin.";
   if (email === actor.email.trim().toLowerCase() && !isPlatformAdminEmail(email)) return "You cannot change your own admin role.";
   const { error } = await admin.from("admin_staff").upsert({

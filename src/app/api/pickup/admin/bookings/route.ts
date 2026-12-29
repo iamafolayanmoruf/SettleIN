@@ -1,4 +1,5 @@
-import { requirePermission } from "@/lib/admin/permissions";
+import { hasPermission, requirePermission } from "@/lib/admin/permissions";
+import { clientDevice, clientIp, writeAudit } from "@/lib/admin/audit";
 import { adminToken } from "@/lib/pickup/admin-auth";
 import { adminDrivers, assignDriverByAdmin, expireAssignments, listAudit, logPickupAudit, saveAssignmentMinutes } from "@/lib/pickup/assignment";
 import { assignmentMinutes, notifyCustomer, notifyDriver } from "@/lib/pickup/dispatch";
@@ -55,6 +56,11 @@ export async function POST(request: Request) {
   const current = bookings.find((booking) => booking.id === body?.id);
   if (!current) return Response.json({ message: "That booking could not be found." }, { status: 404 });
   if (body?.partnerId) {
+    const alreadyAssigned = Boolean(current.driver?.partnerId || current.assignment?.partnerId);
+    const needed = alreadyAssigned ? "pickup.reassign" : "pickup.assign";
+    if (!gate.access.super && !hasPermission(gate.access.permissions, [needed, "partners.assign_drivers"])) {
+      return Response.json({ message: "Your role cannot do that." }, { status: 403 });
+    }
     const assigned = await assignDriverByAdmin({
       bookingId: current.id,
       partnerId: body.partnerId,
@@ -63,9 +69,11 @@ export async function POST(request: Request) {
       override: body.override,
     });
     if (!assigned.ok) return Response.json({ message: assigned.message }, { status: 422 });
+    await writeAudit({ admin: gate.access.email || "admin", role: gate.access.roleLabel, action: alreadyAssigned ? "Driver Reassigned" : "Driver Assigned", target: current.reference, ip: clientIp(request), device: clientDevice(request), status: "ok" });
     return Response.json({ booking: assigned.booking, sms: assigned.sms });
   }
   if (body?.action === "cancel" || body?.status === "cancelled") {
+    if (!gate.access.super && !hasPermission(gate.access.permissions, "pickup.cancel")) return Response.json({ message: "Your role cannot do that." }, { status: 403 });
     if (current.status === "completed") return Response.json({ message: "A completed booking cannot be cancelled." }, { status: 422 });
     const next: PickupBooking = { ...current, status: "cancelled", assignment: null };
     await saveBooking(next);
@@ -73,6 +81,7 @@ export async function POST(request: Request) {
     const driverId = current.driver?.partnerId || current.assignment?.partnerId;
     if (driverId) await notifyDriver(driverId, "Airport pickup cancelled", `Booking ${current.reference} has been cancelled by the SettlingIn team.`);
     await logPickupAudit(next, "Cancelled", current.driver?.name || current.assignment?.name || "", gate.access.email, body.reason || "Admin cancelled the booking.");
+    await writeAudit({ admin: gate.access.email || "admin", role: gate.access.roleLabel, action: "Booking Cancelled", target: current.reference, ip: clientIp(request), device: clientDevice(request), status: "ok" });
     await closeRequest(next);
     return Response.json({ booking: next });
   }
