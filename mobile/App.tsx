@@ -1,6 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import * as Linking from "expo-linking";
-import { useEffect, useState } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { api } from "./src/api";
@@ -9,10 +9,29 @@ import { supabase } from "./src/session";
 import { colors } from "./src/theme";
 import { Button, Title } from "./src/ui";
 
+class AppErrorBoundary extends Component<{ children: ReactNode }, { message: string }> {
+  state = { message: "" };
+  static getDerivedStateFromError(error: Error) {
+    return { message: error.message || "The app could not open." };
+  }
+  render() {
+    if (!this.state.message) return this.props.children;
+    return (
+      <SafeAreaView style={styles.boot}>
+        <Title>SettlingIN</Title>
+        <Text style={styles.bootText}>{this.state.message}</Text>
+        <Button label="Try again" onPress={() => this.setState({ message: "" })} />
+      </SafeAreaView>
+    );
+  }
+}
+
 export default function App() {
   return (
     <SafeAreaProvider>
-      <Root />
+      <AppErrorBoundary>
+        <Root />
+      </AppErrorBoundary>
     </SafeAreaProvider>
   );
 }

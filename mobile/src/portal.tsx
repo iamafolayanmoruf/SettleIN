@@ -611,18 +611,30 @@ function RequestDetail({ id, open }: { id: string; open: (name: string, id?: str
 }
 
 function TripMap({ lat, lng }: { lat: number; lng: number }) {
-  try {
-    const maps = require("react-native-maps") as typeof import("react-native-maps");
-    const MapView = maps.default;
-    const Marker = maps.Marker;
+  const [maps, setMaps] = useState<typeof import("react-native-maps") | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    try {
+      setMaps(require("react-native-maps") as typeof import("react-native-maps"));
+    } catch {
+      setFailed(true);
+    }
+  }, []);
+  if (failed || !maps) {
     return (
-      <MapView style={styles.map} region={{ latitude: lat, longitude: lng, latitudeDelta: 0.08, longitudeDelta: 0.08 }}>
-        <Marker coordinate={{ latitude: lat, longitude: lng }} />
-      </MapView>
+      <Card>
+        <Muted>{failed ? "The live map could not open on this phone." : "Loading the trip map…"}</Muted>
+        <Button label="Open in Maps" tone="ghost" onPress={() => void Linking.openURL(`https://maps.apple.com/?ll=${lat},${lng}`)} />
+      </Card>
     );
-  } catch {
-    return <Muted>The map opens on the phone.</Muted>;
   }
+  const MapView = maps.default;
+  const Marker = maps.Marker;
+  return (
+    <MapView style={styles.map} region={{ latitude: lat, longitude: lng, latitudeDelta: 0.08, longitudeDelta: 0.08 }}>
+      <Marker coordinate={{ latitude: lat, longitude: lng }} />
+    </MapView>
+  );
 }
 
 function TripDetail({ id, me }: { id: string; me: Me }) {
