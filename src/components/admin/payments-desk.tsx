@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { paymentServiceLabel, paymentServices, paymentStatusLabel, paymentStatuses } from "@/lib/payments/catalog";
 import type { PlatformAudit, PlatformPayment, PlatformWebhookEvent } from "@/lib/payments/store";
+import { PickupFinanceRecords } from "./pickup-finance-records";
 
 export function PaymentsDesk() {
   const [payments, setPayments] = useState<PlatformPayment[]>([]);
@@ -129,6 +130,7 @@ export function PaymentsDesk() {
         </div>
       </div>
       {message ? <p className="text-sm text-primary">{message}</p> : null}
+      <PickupFinanceRecords />
       <section className="grid gap-3">
         <h2 className="text-xl font-semibold">Transactions</h2>
         {visible.length === 0 ? <p className="text-sm text-muted">No payments match these filters.</p> : visible.map((item) => (

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { bookingInputSchema } from "@/lib/pickup/schema";
 import { buildBooking } from "@/lib/pickup/service";
+import { customerBookingView } from "@/lib/pickup/finance";
 import { listBookings, saveBooking } from "@/lib/pickup/store";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +10,7 @@ export async function GET(request: Request) {
   const email = new URL(request.url).searchParams.get("email")?.trim().toLowerCase() ?? "";
   if (!email.includes("@")) return Response.json({ bookings: [] });
   const bookings = (await listBookings()).filter((booking) => booking.passenger.email.toLowerCase() === email && booking.status !== "awaiting_payment");
-  return Response.json({ bookings });
+  return Response.json({ bookings: bookings.map(customerBookingView) });
 }
 
 export async function POST(request: Request) {

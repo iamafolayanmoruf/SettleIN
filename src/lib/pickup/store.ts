@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import defaults from "@/config/pickup-pricing.json";
+import { adminToken, isAdmin } from "@/lib/pickup/admin-auth";
 import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 import type { PickupBooking, PricingConfig } from "./types";
 
@@ -46,6 +47,8 @@ export async function readPricing(): Promise<PricingConfig> {
         ...parsed,
         vehicles: fallback.vehicles,
         assignmentMinutes: parsed.assignmentMinutes ?? fallback.assignmentMinutes ?? 30,
+        bookingFeePence: 500,
+        airportFeePence: 800,
       };
     }
     return {
@@ -56,6 +59,8 @@ export async function readPricing(): Promise<PricingConfig> {
         return { ...match, ...vehicle, multiplier: vehicle.multiplier || match?.multiplier || 1 };
       }),
       assignmentMinutes: parsed.assignmentMinutes ?? fallback.assignmentMinutes ?? 30,
+      bookingFeePence: 500,
+      airportFeePence: 800,
     };
   } catch {
     return fallback;
@@ -108,6 +113,17 @@ export async function getBooking(id: string) {
 export async function listBookings() {
   const local = await readBookings();
   const session = await createSupabaseServer();
+  if (session && (await isAdmin())) {
+    const listed = await session.rpc("admin_pickup_trip_rows", { token: adminToken() });
+    const rows = typeof listed.data === "string" ? JSON.parse(listed.data) : listed.data;
+    if (!listed.error && Array.isArray(rows) && rows.length) {
+      const remote = rows as PickupBooking[];
+      const merged = new Map<string, PickupBooking>();
+      for (const booking of local) merged.set(booking.id, booking);
+      for (const booking of remote) merged.set(booking.id, booking);
+      return [...merged.values()];
+    }
+  }
   const sessionRows = session ? await session.from("pickup_bookings").select("payload").order("created_at", { ascending: false }) : null;
   const admin = sessionRows?.data ? null : createServiceClient();
   const remoteQuery = sessionRows?.data ? sessionRows : admin ? await admin.from("pickup_bookings").select("payload").order("created_at", { ascending: false }) : null;

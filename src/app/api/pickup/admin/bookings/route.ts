@@ -4,6 +4,7 @@ import { adminToken } from "@/lib/pickup/admin-auth";
 import { adminDrivers, assignDriverByAdmin, expireAssignments, listAudit, logPickupAudit, saveAssignmentMinutes } from "@/lib/pickup/assignment";
 import { assignmentMinutes, notifyCustomer, notifyDriver } from "@/lib/pickup/dispatch";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { markPickupCancelled, settleCompletedPickup } from "@/lib/pickup/finance";
 import { listBookings, saveBooking } from "@/lib/pickup/store";
 import type { PickupBooking } from "@/lib/pickup/types";
 import { withLiveDriverBadge } from "@/lib/pickup/verification";
@@ -23,8 +24,10 @@ export async function GET() {
   const gate = await requirePermission("bookings");
   if (gate.error) return Response.json({ message: gate.error.message }, { status: gate.error.status });
   await expireAssignments();
+  const { quoteFinance } = await import("@/lib/pickup/finance");
   const bookings = await Promise.all((await listBookings()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(async (booking) => ({
     ...booking,
+    finance: booking.status === "completed" ? (booking.finance ?? quoteFinance(booking)) : booking.finance,
     driver: await withLiveDriverBadge(booking.driver),
   })));
   return Response.json({
@@ -75,12 +78,11 @@ export async function POST(request: Request) {
   if (body?.action === "cancel" || body?.status === "cancelled") {
     if (!gate.access.super && !hasPermission(gate.access.permissions, "pickup.cancel")) return Response.json({ message: "Your role cannot do that." }, { status: 403 });
     if (current.status === "completed") return Response.json({ message: "A completed booking cannot be cancelled." }, { status: 422 });
-    const next: PickupBooking = { ...current, status: "cancelled", assignment: null };
-    await saveBooking(next);
+    const next = await markPickupCancelled(current, body.reason || "Admin cancelled the booking.", gate.access.email || "Administrator");
     await notifyCustomer(next, "Your airport pickup was cancelled", `Booking ${next.reference} has been cancelled. Open the SettlingIn app if you need help with a new pickup.`);
     const driverId = current.driver?.partnerId || current.assignment?.partnerId;
     if (driverId) await notifyDriver(driverId, "Airport pickup cancelled", `Booking ${current.reference} has been cancelled by the SettlingIn team.`);
-    await logPickupAudit(next, "Cancelled", current.driver?.name || current.assignment?.name || "", gate.access.email, body.reason || "Admin cancelled the booking.");
+    await logPickupAudit(next, "Cancelled", current.driver?.name || current.assignment?.name || "", gate.access.email, next.cancelReason || "Admin cancelled the booking.");
     await writeAudit({ admin: gate.access.email || "admin", role: gate.access.roleLabel, action: "Booking Cancelled", target: current.reference, ip: clientIp(request), device: clientDevice(request), status: "ok" });
     await closeRequest(next);
     return Response.json({ booking: next });
@@ -97,9 +99,10 @@ export async function POST(request: Request) {
       memberConfirmedAt: current.memberConfirmedAt || now,
     };
     await saveBooking(next);
+    const settled = await settleCompletedPickup(next.id, gate.access.email || "Administrator");
     await logPickupAudit(next, "Override", current.driver?.name || "", gate.access.email, body.reason || "Admin marked the booking completed.");
-    await closeRequest(next);
-    return Response.json({ booking: next });
+    await closeRequest(settled ?? next);
+    return Response.json({ booking: settled ?? next });
   }
   const status = body?.status && statuses.includes(body.status as (typeof statuses)[number]) ? body.status : current.status;
   const next: PickupBooking = {

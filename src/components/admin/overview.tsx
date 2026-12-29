@@ -23,6 +23,10 @@ function money(pence: number) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 }).format(pence / 100);
 }
 
+function exactMoney(pence: number) {
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
+}
+
 function count(value: number) {
   return new Intl.NumberFormat("en-GB").format(value);
 }
@@ -347,13 +351,14 @@ export function AdminOverview({ initial, permissions = [] }: { initial: AdminAna
       <section className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
         {showFinance ? <article className="rounded-3xl border border-border bg-surface p-5 shadow-[0_10px_30px_-24px_rgba(16,35,58,0.45)]">
           <h2 className="font-semibold">Financial Overview</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <FinanceStat label="Total Revenue" value={money(data.finance.revenue)} trend={data.revenue.change} spark={revenueSpark} color="#3b82f6" />
+            <FinanceStat label="Profit" value={exactMoney(data.finance.profit ?? 0)} trend={data.revenue.change} spark={revenueSpark} color="#7c3aed" />
             <FinanceStat label="Pending Amount" value={money(data.finance.pending)} trend={data.pendingAmount.change} spark={revenueSpark} color="#f59e0b" />
             <FinanceStat label="Paid to Partners" value={money(data.finance.paid)} trend={data.revenue.change} spark={revenueSpark} color="#10b981" />
             <FinanceStat label="Refunds" value={money(data.finance.refunds)} trend={{ value: data.finance.refunds, previous: data.finance.refunds, change: 0, direction: "flat" }} spark={revenueSpark} color="#ef4444" />
           </div>
-          <p className="mt-4 break-words text-xs leading-5 text-muted">Outstanding payouts {money(data.finance.outstanding)} · Average booking value {money(data.finance.average)} · Today {money(data.revenue.today)} · This week {money(data.revenue.week)} · This month {money(data.revenue.month)} · Lifetime {money(data.revenue.lifetime)}</p>
+          <p className="mt-4 break-words text-xs leading-5 text-muted">Platform commission {exactMoney(data.finance.commission ?? 0)} · Pending driver payouts {exactMoney(data.finance.outstanding)} · Completed trips {data.finance.completedTrips ?? 0} · Average booking value {money(data.finance.average)} · Today {money(data.revenue.today)} · This week {money(data.revenue.week)} · This month {money(data.revenue.month)} · Lifetime {money(data.revenue.lifetime)}</p>
         </article> : null}
         {showPickups ? <article className="rounded-3xl border border-border bg-surface p-5 shadow-[0_10px_30px_-24px_rgba(16,35,58,0.45)]">
           <div className="flex items-center justify-between gap-3">

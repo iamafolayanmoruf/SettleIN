@@ -1,6 +1,7 @@
 import { afterDriverAccepted } from "@/lib/pickup/assignment";
 import { notifyCustomer } from "@/lib/pickup/dispatch";
 import { withDriverPhotos } from "@/lib/pickup/photos";
+import { settleCompletedPickup } from "@/lib/pickup/finance";
 import { getBooking } from "@/lib/pickup/store";
 import type { DriverProfile } from "@/lib/pickup/types";
 import { createSupabaseServer } from "@/lib/supabase/server";
@@ -97,7 +98,10 @@ export async function POST(request: Request) {
     const delivered = await supabase.rpc("driver_complete_trip", { job_id: id });
     if (delivered.error) return Response.json({ message: delivered.error.message }, { status: 400 });
     const booking = await getBooking(id);
-    if (booking) await notifyCustomer(booking, "Trip completed", "Your airport pickup has been completed. Please rate your driver and leave a review.");
+    if (booking) {
+      await settleCompletedPickup(booking.id, user.id);
+      await notifyCustomer(booking, "Trip completed", "Your airport pickup has been completed. Please rate your driver and leave a review.");
+    }
     return Response.json({ earning: delivered.data });
   }
   const accepted = await supabase.rpc("accept_driver_job", { job_id: id });

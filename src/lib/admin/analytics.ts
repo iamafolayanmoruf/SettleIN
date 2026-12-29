@@ -1,6 +1,7 @@
 import { loadAccountSummaries } from "@/lib/admin/accounts";
 import { money } from "@/lib/admin/snapshot";
 import { adminToken } from "@/lib/pickup/admin-auth";
+import { quoteFinance } from "@/lib/pickup/finance";
 import { listBookings } from "@/lib/pickup/store";
 import { listAdminServiceRequests } from "@/lib/requests/admin-list";
 import { requestIsOpen, requestKindLabel, type ServiceKind } from "@/lib/requests/shared";
@@ -40,7 +41,7 @@ export type AdminAnalytics = {
   growthCompare: { label: string; users: number; partners: number }[];
   activities: { id: string; title: string; detail: string; at: string; href: string }[];
   recentRequests: { id: string; name: string; service: string; date: string; status: string; href: string; summary: string }[];
-  finance: { revenue: number; pending: number; paid: number; outstanding: number; refunds: number; average: number };
+  finance: { revenue: number; pending: number; paid: number; outstanding: number; refunds: number; average: number; profit: number; commission: number; completedTrips: number };
   badges: { label: string; count: number; href: string }[];
   desks: { href: string; label: string; value: number }[];
 };
@@ -181,6 +182,13 @@ function online(seen: string, now: number) {
 }
 
 type PaymentRow = { service: string; amount: number; status: string; paidAt: string; refund: number; createdAt: string };
+
+function pickupProfit(bookings: Awaited<ReturnType<typeof listBookings>>) {
+  return bookings.filter((booking) => booking.status === "completed" && booking.paidAt).reduce((sum, booking) => {
+    const finance = booking.finance ?? quoteFinance(booking);
+    return sum + finance.profitPence;
+  }, 0);
+}
 
 export async function loadAdminAnalytics(range: AnalyticsRange = "today", from = "", to = ""): Promise<AdminAnalytics> {
   const now = new Date();
@@ -369,6 +377,9 @@ export async function loadAdminAnalytics(range: AnalyticsRange = "today", from =
       outstanding: unpaidEarnings.reduce((sum, row) => sum + (Number(row.amount_pence) || 0), 0),
       refunds: refundPence,
       average: paid.length ? Math.round(lifetime / paid.length) : 0,
+      profit: pickupProfit(bookings) + paid.filter((row) => row.service !== "pickup" && row.service !== "airport_pickup" && row.service !== "airport_pickup_tip").reduce((sum, row) => sum + row.amount - row.refund, 0),
+      commission: bookings.filter((booking) => booking.status === "completed").reduce((sum, booking) => sum + (booking.finance?.commissionPence ?? quoteFinance(booking).commissionPence), 0),
+      completedTrips: bookings.filter((booking) => booking.status === "completed").length,
     },
     badges: [
       { label: "New user registrations", count: newToday, href: "/admin/users" },

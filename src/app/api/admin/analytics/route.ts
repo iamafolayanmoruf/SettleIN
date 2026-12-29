@@ -24,6 +24,6 @@ function redactAnalytics(analytics: AdminAnalytics, permissions: string[], super
     revenue: { today: 0, week: 0, month: 0, lifetime: 0, change: zero },
     revenueShare: [],
     revenueDays: [],
-    finance: { ...analytics.finance, revenue: 0, pending: 0, paid: 0, refunds: 0, outstanding: 0, average: 0 },
+    finance: { ...analytics.finance, revenue: 0, pending: 0, paid: 0, refunds: 0, outstanding: 0, average: 0, profit: 0, commission: 0, completedTrips: 0 },
   };
 }

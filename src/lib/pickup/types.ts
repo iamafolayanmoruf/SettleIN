@@ -39,7 +39,14 @@ export type PricingConfig = {
   discounts: { code: string; label: string; percentOff: number; active: boolean }[];
   offers: { id: string; label: string; percentOff: number; active: boolean }[];
   assignmentMinutes?: number;
+  bookingFeePence?: number;
 };
+
+export const PICKUP_BASE_FARE_PENCE = 1000;
+export const PICKUP_PER_MILE_PENCE = 300;
+export const PICKUP_AIRPORT_FEE_PENCE = 800;
+export const PICKUP_BOOKING_FEE_PENCE = 500;
+export const PICKUP_COMMISSION_BPS = 1000;
 
 export type Destination = {
   id: string;
@@ -66,6 +73,7 @@ export type FareLine = {
   distancePence: number;
   timePence: number;
   airportPence: number;
+  bookingPence?: number;
   multiplier: number;
   surchargeLabel: string | null;
   surchargePence: number;
@@ -184,4 +192,42 @@ export type PickupBooking = {
   closedByAdmin?: boolean;
   assignment?: PickupAssignment | null;
   ignoredDriverIds?: string[];
+  cancelledAt?: string;
+  cancelReason?: string;
+  cancelledBy?: string;
+  finance?: PickupFinance;
+};
+
+export type PickupPayoutStatus = "pending" | "processing" | "paid" | "";
+
+export type PickupFinance = {
+  customerTotalPence: number;
+  basePence: number;
+  distancePence: number;
+  airportFeePence: number;
+  bookingFeePence: number;
+  addonPence: number;
+  driverGrossPence: number;
+  commissionPence: number;
+  driverEarningsPence: number;
+  tipPence: number;
+  profitPence: number;
+  paymentStatus: string;
+  payoutStatus: PickupPayoutStatus;
+  payoutDate: string | null;
+  payoutReference: string;
+  refundStatus: string;
+  settledAt: string | null;
+};
+
+export type PickupFinanceEvent = {
+  id: string;
+  bookingId: string;
+  reference: string;
+  kind: "payment_received" | "booking_fee_collected" | "commission_calculated" | "driver_earnings_calculated" | "tip_added" | "payout_processed" | "refund_issued";
+  at: string;
+  userId: string;
+  driverId: string;
+  transactionReference: string;
+  amountPence: number;
 };

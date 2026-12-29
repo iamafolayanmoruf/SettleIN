@@ -49,5 +49,6 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 async function ownedPickup(id: string, email: string) {
   const booking = await getBooking(id);
   if (!booking || booking.passenger.email.toLowerCase() !== email.toLowerCase()) return null;
-  return booking;
+  const { customerBookingView } = await import("@/lib/pickup/finance");
+  return customerBookingView(booking);
 }
