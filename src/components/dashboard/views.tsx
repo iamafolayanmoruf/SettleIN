@@ -206,7 +206,7 @@ export function RequestsView({ account }: { account: AccountProfile }) {
 
 export function EarningsView() {
   return (
-    <PageTitle title="Earnings" lead="Pending fares stay on hold until they are confirmed. Available funds are paid every Friday.">
+    <PageTitle title="Earnings" lead="Completed trips stay pending until SettlingIN pays them. Paid amounts appear here.">
       <DriverBalances variant="earnings" />
     </PageTitle>
   );
@@ -241,7 +241,7 @@ export function VerificationView({ account }: { account: AccountProfile }) {
 
 export function PayoutsView({ account }: { account: AccountProfile }) {
   return (
-    <PageTitle title="Payouts" lead="A fare stays pending until SettlingIN pays it. After payment it moves to paid, and you receive an email.">
+    <PageTitle title="Payouts" lead="A fare stays pending until SettlingIN pays it. After payment it moves to paid on this page.">
       <DriverBalances variant="payouts" />
       <PartnerBankForm accountId={account.id} />
       <AppCard audience="Payout alerts and job navigation are clearer in the app." />

@@ -151,8 +151,10 @@ export function PartnerHome({ account }: { account: AccountProfile }) {
 
       <section className="rounded-[1.75rem] border border-border bg-surface p-6">
         <h2 className="text-xl font-semibold">Payouts</h2>
-        <p className="mt-2 text-3xl font-semibold">£0.00</p>
-        <p className="mt-2 text-sm text-muted">Fares stay pending until SettlingIN pays them. You receive an email when a payment is sent.</p>
+        <p className="mt-2 text-sm text-muted">Pending fares stay here until SettlingIN pays them. Paid amounts update on this dashboard.</p>
+        <div className="mt-4">
+          <DriverBalances variant="cards" />
+        </div>
         <Link href="/dashboard/payouts" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-card px-5 text-sm font-semibold">
           Bank details and payouts
         </Link>

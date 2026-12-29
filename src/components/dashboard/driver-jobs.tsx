@@ -325,7 +325,10 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
               </div>
               {job.assignedByAdmin || job.assignmentPending ? <p className="mt-2 text-xs font-semibold text-primary">⭐ Assigned by Admin</p> : null}
               <dl className="mt-3 grid gap-1 text-sm">
+                <div className="flex justify-between gap-2"><dt className="text-muted">Full Name</dt><dd className="text-right font-medium">{job.passenger || "—"}</dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-muted">Country Travelling From</dt><dd className="text-right font-medium">{job.country || "—"}</dd></div>
                 <div className="flex justify-between gap-2"><dt className="text-muted">Airport</dt><dd className="text-right font-medium">{job.airport || "—"}</dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-muted">Destination</dt><dd className="text-right font-medium">{job.address || job.city || "—"}</dd></div>
                 <div className="flex justify-between gap-2"><dt className="text-muted">Destination City</dt><dd className="text-right font-medium">{job.city || "—"}</dd></div>
                 <div className="flex justify-between gap-2"><dt className="text-muted">Pickup Date</dt><dd className="text-right font-medium">{job.arrivalDate || job.when || "—"}</dd></div>
                 <div className="flex justify-between gap-2"><dt className="text-muted">Pickup Time</dt><dd className="text-right font-medium">{job.arrivalTime || "—"}</dd></div>
@@ -351,14 +354,14 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
             <div className="grid gap-5 px-5 py-5">
               {selected.assignedByAdmin || selected.assignmentPending ? <p className="text-sm font-semibold text-primary">⭐ Assigned by Admin</p> : null}
               <DetailGroup title="Customer Information" rows={[
-                ["Full Name", selected.mine && !selected.assignmentPending ? selected.passenger || "—" : "Shown after you accept"],
+                ["Full Name", selected.passenger || "—"],
                 ["Phone Number", selected.mine && !selected.assignmentPending ? selected.phone || "—" : "Shown after you accept"],
-                ["Country Travelling From", selected.mine && !selected.assignmentPending ? selected.country || "—" : "Shown after you accept"],
+                ["Country Travelling From", selected.country || "—"],
               ]} />
               <DetailGroup title="Journey Details" rows={[
                 ["Airport", selected.airport || "—"],
-                ["Destination Address", selected.mine && !selected.assignmentPending ? selected.address || "—" : "Shown after you accept"],
-                ["Postcode", selected.mine && !selected.assignmentPending ? selected.postcode || "—" : "Shown after you accept"],
+                ["Destination Address", selected.address || "—"],
+                ["Postcode", selected.postcode || "—"],
                 ["Pickup Date", selected.arrivalDate || selected.when || "—"],
                 ["Pickup Time", selected.arrivalTime || "—"],
               ]} />

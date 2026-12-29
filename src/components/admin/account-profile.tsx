@@ -45,7 +45,8 @@ export function AccountProfile({ account, tab, kind, assignRoles = false, adminR
       {current === "overview" ? <Overview account={account} kind={kind} /> : null}
       {current === "activity" ? <Activity account={account} /> : null}
       {current === "requests" || current === "bookings" ? <Requests account={account} /> : null}
-      {current === "payments" || current === "earnings" ? <Payments account={account} /> : null}
+      {current === "payments" ? <Payments account={account} /> : null}
+      {current === "earnings" ? <PartnerEarnings account={account} /> : null}
       {current === "verification" ? <Files account={account} /> : null}
       {current === "reviews" ? <Reviews account={account} /> : null}
       {current === "performance" ? <Performance account={account} /> : null}
@@ -218,6 +219,64 @@ function Payments({ account }: { account: AccountDossier }) {
             </dl>
             <p className="mt-5 text-sm leading-6 text-muted">Invoice and receipt: {open.label} · {pounds(open.amountPence)} · {open.status}.</p>
           </aside>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PartnerEarnings({ account }: { account: AccountDossier }) {
+  const [message, setMessage] = useState("");
+  const [pending, setPending] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const waiting = account.payouts.filter((item) => item.status !== "Paid");
+  const owed = waiting.reduce((sum, item) => sum + item.amountPence, 0);
+
+  async function pay() {
+    setPending(true);
+    const response = await fetch("/api/admin/payouts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ partnerId: account.summary.id }),
+    });
+    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+    setPending(false);
+    setConfirm(false);
+    setMessage(body?.message || (response.ok ? "Paid." : "That payment could not be recorded."));
+    if (response.ok) window.location.reload();
+  }
+
+  return (
+    <div className="grid gap-4">
+      {message ? <p className="text-sm font-semibold">{message}</p> : null}
+      <Panel title="Partner earnings">
+        <p className="text-3xl font-semibold">{pounds(owed)}</p>
+        <p className="mt-2 text-sm text-muted">{waiting.length ? `${waiting.length} trip${waiting.length === 1 ? "" : "s"} waiting to be paid.` : "Nothing is waiting to be paid."}</p>
+        {account.bank?.accountNumber ? <p className="mt-2 text-sm">{account.bank.bankName || "Bank"} · {account.bank.accountHolder || "Account"} · {account.bank.accountNumber}</p> : <p className="mt-2 text-sm text-muted">Bank details are not saved yet. You can still record the payment.</p>}
+        {owed > 0 ? <button type="button" className="mt-4 min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setConfirm(true)}>Pay partner</button> : null}
+      </Panel>
+      {account.payouts.length === 0 ? <Empty>No trip earnings are stored for this partner.</Empty> : (
+        <ul className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[992px]:grid-cols-3 min-[1200px]:grid-cols-4">
+          {account.payouts.map((item) => (
+            <li key={item.bookingId} className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+              <p className="font-semibold">{item.bookingId}</p>
+              <p className="mt-2 text-lg font-semibold">{pounds(item.amountPence)}</p>
+              <p className="mt-2 w-fit rounded-full bg-lavender px-2 py-0.5 text-xs font-semibold text-primary">{item.status}</p>
+              <p className="mt-2 text-sm text-muted">{item.paidAt ? adminWhen(item.paidAt) : "Waiting for payment"}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {confirm ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-5">
+          <div role="dialog" aria-modal="true" className="grid w-full max-w-md gap-4 rounded-2xl bg-surface p-6 shadow-lg">
+            <h2 className="text-lg font-semibold">Pay this partner?</h2>
+            <p className="text-sm leading-6 text-muted">This records {pounds(owed)} as paid. The partner will see it on their dashboard.</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={pending} className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => void pay()}>{pending ? "Paying…" : "Confirm payment"}</button>
+              <button type="button" className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => setConfirm(false)}>Cancel</button>
+            </div>
+          </div>
         </div>
       ) : null}
     </div>
