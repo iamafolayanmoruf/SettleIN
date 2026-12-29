@@ -322,7 +322,7 @@ function authShape(row: ProfileRow): User {
 }
 
 async function partnerMoney(id: string) {
-  const supabase = await createSupabaseServer();
+  const supabase = createServiceClient() ?? (await createSupabaseServer());
   if (!supabase) return { bank: null, payouts: [] as AccountDossier["payouts"] };
   const [bankResult, earningResult] = await Promise.all([
     supabase.rpc("read_partner_bank", { account: id }),
