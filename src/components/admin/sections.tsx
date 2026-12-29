@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { AuditEntry } from "@/lib/admin/audit";
 import type { AdminSettings } from "@/lib/admin/settings";
 import { inMonth, money, monthSeries, type AdminSnapshot } from "@/lib/admin/snapshot";
 import { Bars, DataTable, Empty, Panel, Stat } from "./ui";
@@ -22,18 +21,18 @@ import { DrivingDesk } from "./driving-desk";
 import { RequestDesk } from "./request-desk";
 import { BookingChats } from "./booking-chats";
 import { VerificationDesk } from "./verification-desk";
+import { RolesDesk } from "./roles-desk";
+import { AdminLogs } from "./admin-logs";
 
 export function AdminSection({
   section,
   snapshot,
-  audit,
   settings,
   query = "",
   superAdmin = false,
 }: {
   section: string;
   snapshot: AdminSnapshot;
-  audit: AuditEntry[];
   settings: AdminSettings;
   query?: string;
   superAdmin?: boolean;
@@ -70,8 +69,8 @@ export function AdminSection({
   if (section === "reports") return <AdminDesk view="reports" superAdmin={superAdmin} />;
   if (section === "support") return <AdminDesk view="support" superAdmin={superAdmin} />;
   if (section === "settings") return <SettingsForm settings={settings} />;
-  if (section === "roles") return <Page title="Admin roles" body="Open Users, choose a person, and set their admin role on their profile. That role is what they can open in this dashboard." />;
-  if (section === "audit") return <AdminDesk view="audit" superAdmin={superAdmin} />;
+  if (section === "roles") return superAdmin ? <RolesDesk /> : <Page title="Access Denied" body="Access Denied – You do not have permission to access this page." />;
+  if (section === "audit") return <AdminLogs />;
   if (section === "profile") return <AdminDesk view="profile" superAdmin={superAdmin} />;
   if (section === "search") return <Search snapshot={snapshot} query={q} />;
   return <Page title="Not found" body="That admin section does not exist." />;
@@ -210,34 +209,6 @@ function Reports() {
           <li key={kind}><a className="text-sm font-semibold text-primary" href={`/api/admin/reports?type=${kind}`}>{label} CSV</a></li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-function Roles() {
-  const roles = ["Super admin", "Operations manager", "Support staff", "Finance manager", "Content manager", "Marketing manager"];
-  return (
-    <div className="grid gap-4">
-      <h1 className="text-3xl font-semibold tracking-[-0.04em]">Roles and permissions</h1>
-      <p className="max-w-2xl text-sm leading-6 text-muted">The live role is Super admin, granted by the access key. The other roles are reserved names. They do not sign in until each person has their own admin account.</p>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {roles.map((role) => (
-          <li key={role} className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm font-semibold">{role}{role === "Super admin" ? " · active" : " · not assigned"}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Audit({ audit }: { audit: AuditEntry[] }) {
-  return (
-    <div className="grid gap-4">
-      <h1 className="text-3xl font-semibold tracking-[-0.04em]">Audit logs</h1>
-      <Panel title="Recent actions">
-        {audit.length === 0 ? <Empty>No admin actions have been recorded yet. Signing in and account changes are written here.</Empty> : (
-          <DataTable columns={["When", "Admin", "Action", "Target", "IP", "Status"]} rows={audit.slice(0, 100).map((entry) => [short(entry.at), entry.admin, entry.action, entry.target, entry.ip, entry.status])} />
-        )}
-      </Panel>
     </div>
   );
 }

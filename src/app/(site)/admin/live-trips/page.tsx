@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LiveTripsDesk } from "@/components/admin/live-trips-desk";
-import { adminAccess } from "@/lib/admin/permissions";
+import { adminAccess, canPath } from "@/lib/admin/permissions";
+import { AccessDenied } from "@/components/admin/access-denied";
 
 export const metadata: Metadata = {
   title: "Live Trips",
@@ -9,6 +10,6 @@ export const metadata: Metadata = {
 
 export default async function AdminLiveTripsPage() {
   const access = await adminAccess();
-  if (!access.super) return <p className="text-sm leading-6 text-muted">Only an administrator can view live driver tracking.</p>;
+  if (!canPath("/admin/live-trips", access.permissions)) return <AccessDenied />;
   return <LiveTripsDesk />;
 }

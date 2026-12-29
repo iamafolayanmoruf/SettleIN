@@ -1,4 +1,5 @@
-import { requirePermission } from "@/lib/admin/permissions";
+import { hasPermission, requirePermission } from "@/lib/admin/permissions";
+import { clientDevice, clientIp, writeAudit } from "@/lib/admin/audit";
 import { linkUnmatchedPlatformPayment, reconcileOpenPayments, refundPlatformPayment, updatePlatformChargeback } from "@/lib/payments/engine";
 import { listPaymentAudits, listPayments, listWebhookEvents } from "@/lib/payments/store";
 
@@ -21,7 +22,9 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { action?: string; id?: string; requestId?: string; service?: string; status?: string } | null;
   if (body?.action === "reconcile") return Response.json(await reconcileOpenPayments());
   if (body?.action === "refund" && body.id) {
+    if (!gate.access.super && !hasPermission(gate.access.permissions, "payments.refund")) return Response.json({ message: "Your role cannot do that." }, { status: 403 });
     const refunded = await refundPlatformPayment(body.id, gate.access.email || "SettlingIN");
+    await writeAudit({ admin: gate.access.email || "admin", role: gate.access.roleLabel, action: "Refund Processed", target: body.id, ip: clientIp(request), device: clientDevice(request), status: refunded.ok ? "ok" : "blocked" });
     if (!refunded.ok) return Response.json({ message: refunded.message }, { status: 400 });
     return Response.json({ ok: true, message: "Refund started with the payment provider." });
   }
