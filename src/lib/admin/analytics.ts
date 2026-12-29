@@ -33,6 +33,7 @@ export type AdminAnalytics = {
   pickups: { total: number; waiting: number; assigned: number; progress: number; completed: number; cancelled: number };
   services: { total: number; open: number; assigned: number; completed: number };
   userGrowth: { daily: Point[]; weekly: Point[]; monthly: Point[] };
+  partnerGrowth: { daily: Point[]; weekly: Point[]; monthly: Point[] };
   serviceShare: Point[];
   revenueShare: Point[];
   revenueDays: Point[];
@@ -341,9 +342,14 @@ export async function loadAdminAnalytics(range: AnalyticsRange = "today", from =
     },
     services: { total: requests.length, open: openRequests.length, assigned: assignedRequests.length, completed: completedRequests.length },
     userGrowth: {
-      daily: seriesDays(bounds.end.getTime() - bounds.start.getTime() <= 86_400_000 ? addDays(bounds.end, -7) : bounds.start, bounds.end, userDates),
+      daily: seriesDays(addDays(todayBounds.start, -89), todayBounds.end, userDates),
       weekly: weekSeries(userDates, now),
       monthly: monthSeries(userDates, now),
+    },
+    partnerGrowth: {
+      daily: seriesDays(addDays(todayBounds.start, -89), todayBounds.end, partnerDates),
+      weekly: weekSeries(partnerDates, now),
+      monthly: monthSeries(partnerDates, now),
     },
     serviceShare: share.length ? share : [{ label: "No bookings yet", value: 0 }],
     revenueShare: revenueShare.length ? revenueShare : [{ label: "No payments yet", value: 0 }],
