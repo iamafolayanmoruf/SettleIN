@@ -26,6 +26,7 @@ export async function POST(request: Request) {
       return Response.json({ message: "This booking is not waiting for payment." }, { status: 404 });
     }
     const origin = requestOrigin(request);
+    const mobile = request.headers.get("x-settlingin-client") === "mobile";
     const checkout = await startPlatformCheckout({
       userId: user.id,
       email: booking.passenger.email || user.email,
@@ -34,8 +35,12 @@ export async function POST(request: Request) {
       requestId: booking.id,
       amountPence: booking.totalPence,
       productName: "Airport Pickup",
-      successUrl: `${origin}/airport-pickup/confirmation/${booking.id}?session_id={CHECKOUT_SESSION_ID}`,
-      cancelUrl: `${origin}/airport-pickup/pay/${booking.id}?cancelled=1`,
+      successUrl: mobile
+        ? `${origin}/mobile/payment-return?booking=${encodeURIComponent(booking.id)}&session_id={CHECKOUT_SESSION_ID}`
+        : `${origin}/airport-pickup/confirmation/${booking.id}?session_id={CHECKOUT_SESSION_ID}`,
+      cancelUrl: mobile
+        ? `${origin}/mobile/payment-return?booking=${encodeURIComponent(booking.id)}&cancelled=1`
+        : `${origin}/airport-pickup/pay/${booking.id}?cancelled=1`,
     });
     if (!checkout.ok) return Response.json({ message: checkout.message, holdId: booking.id }, { status: 400 });
     return Response.json({ mode: "checkout" as const, url: checkout.url, holdId: booking.id, reference: checkout.reference });

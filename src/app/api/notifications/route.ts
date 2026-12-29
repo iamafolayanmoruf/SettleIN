@@ -1,5 +1,6 @@
 import { sendDueBroadcasts } from "@/lib/admin/desk";
 import { mapNotice } from "@/lib/notifications/map";
+import { flushMobilePush } from "@/lib/notifications/push";
 import { createServiceClient, createSupabaseServer } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export async function GET() {
   if (!current) return Response.json({ message: "Sign in to see notifications." }, { status: 401 });
   const admin = createServiceClient();
   if (admin) await sendDueBroadcasts(admin);
+  await flushMobilePush().catch(() => undefined);
   const { data, error } = await current.supabase
     .from("account_notices")
     .select("id, subject, body, category, href, kept, read_at, created_at")
