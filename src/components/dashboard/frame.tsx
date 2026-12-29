@@ -25,6 +25,7 @@ import { useVerificationAttention } from "@/components/partner/verification-bann
 import { NotificationBell } from "@/components/notifications/bell";
 import type { AccountProfile } from "@/lib/auth/types";
 import { greeting, initials, todayLabel } from "@/lib/dashboard/model";
+import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
 import { cn } from "@/lib/utils";
 
 type Item = { href: string; label: string; icon: LucideIcon };
@@ -130,9 +131,13 @@ export function DashboardFrame({ account, children }: { account: AccountProfile;
           <button type="button" className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
             <Menu className="h-4 w-4" />
           </button>
-          <p className="hidden text-sm text-muted sm:block">
-            {greeting()} · {todayLabel()}
-          </p>
+          <div className="hidden min-w-0 items-center gap-2 sm:flex">
+            <p className="text-sm text-muted">
+              {greeting()} · {todayLabel()}
+            </p>
+            <p className="truncate text-sm font-semibold">{[account.firstName, account.lastName].filter(Boolean).join(" ")}</p>
+            {account.partnerVerified ? <VerifiedPartnerBadge /> : null}
+          </div>
           <div className="ml-auto flex items-center gap-2">
             <AdminDashboardLink />
             <ThemeToggle />

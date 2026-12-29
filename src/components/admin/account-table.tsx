@@ -17,6 +17,7 @@ export function AccountTable({ kind, connected, accounts, statusLabel, assignRol
   const [status, setStatus] = useState("all");
   const [verified, setVerified] = useState("all");
   const [verification, setVerification] = useState("all");
+  const [badge, setBadge] = useState("all");
   const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" }>({ key: "registeredAt", dir: "desc" });
   const [page, setPage] = useState(0);
 
@@ -27,6 +28,8 @@ export function AccountTable({ kind, connected, accounts, statusLabel, assignRol
       if (verified === "verified" && !account.emailVerified) return false;
       if (verified === "unverified" && account.emailVerified) return false;
       if (kind === "partner" && verification !== "all" && account.verification !== verification) return false;
+      if (kind === "partner" && badge === "verified" && !account.partnerVerified) return false;
+      if (kind === "partner" && badge === "unverified" && account.partnerVerified) return false;
       if (!needle) return true;
       const haystack = [account.name, account.email, account.phone, account.city, account.area, account.postcode, account.nationality, account.businessName, account.partnerRole, account.referral].join(" ").toLowerCase();
       return haystack.includes(needle);
@@ -34,7 +37,7 @@ export function AccountTable({ kind, connected, accounts, statusLabel, assignRol
     const dir = sort.dir === "asc" ? 1 : -1;
     rows.sort((a, b) => dir * compare(valueOf(a, sort.key), valueOf(b, sort.key)));
     return rows;
-  }, [accounts, kind, query, sort, status, verification, verified]);
+  }, [accounts, badge, kind, query, sort, status, verification, verified]);
 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, pages - 1);
@@ -98,6 +101,16 @@ export function AccountTable({ kind, connected, accounts, statusLabel, assignRol
             </select>
           </label>
         ) : <div />}
+        {kind === "partner" ? (
+          <label className="grid gap-1 text-sm font-semibold">
+            Verified Partner
+            <select value={badge} onChange={(event) => { setBadge(event.target.value); setPage(0); }} className="min-h-11 rounded-2xl border border-border bg-background px-3 font-normal">
+              <option value="all">All</option>
+              <option value="verified">Verified Drivers</option>
+              <option value="unverified">Unverified Drivers</option>
+            </select>
+          </label>
+        ) : null}
       </div>
       <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
         {visible.length === 0 ? <p className="p-4 text-sm leading-6 text-muted">No accounts match these filters.</p> : (
@@ -171,6 +184,7 @@ const partnerColumns = [
   { key: "earningsPence", label: "Earnings" },
   { key: "registeredAt", label: "Registered" },
   { key: "verification", label: "Verification" },
+  { key: "partnerVerified", label: "Verified Partner" },
   { key: "hidden", label: "Listing" },
   { key: "status", label: "Status" },
   { key: "adminRole", label: "Admin role" },
@@ -195,6 +209,7 @@ function cell(kind: Kind, account: AccountSummary, key: string, assignRoles: boo
   if (key === "actions" && kind === "partner") return <PartnerActions account={account} />;
   if (key === "partnerRole") return roleLabel(account.partnerRole);
   if (key === "verification") return verificationWord(account.verification);
+  if (key === "partnerVerified") return account.partnerVerified ? "Verified Partner" : "Unverified";
   if (key === "status") return statusWord(account.status);
   if (key === "emailVerified") return account.emailVerified ? "Verified" : "Unverified";
   if (key === "registeredAt" || key === "lastLogin") return adminWhen(String(account[key as keyof AccountSummary] ?? ""));

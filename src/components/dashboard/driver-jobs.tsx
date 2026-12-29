@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { AccountProfile } from "@/lib/auth/types";
+import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
+import { currentAccount } from "@/lib/auth/client";
 import { RideChat } from "@/components/pickup/ride-chat";
 import { DriverTripNav } from "@/components/pickup/driver-trip-nav";
 import { asTripStop, type TripStop } from "@/lib/pickup/navigation";
@@ -77,6 +79,8 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
   const [acceptNotice, setAcceptNotice] = useState("");
   const [locationJob, setLocationJob] = useState("");
   const [completeJob, setCompleteJob] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [driverName, setDriverName] = useState("");
   const watchers = useRef<Record<string, number>>({});
 
   async function load() {
@@ -91,6 +95,10 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
 
   useEffect(() => {
     void load();
+    void currentAccount().then((account) => {
+      setVerified(account?.partnerVerified === true);
+      setDriverName([account?.firstName, account?.lastName].filter(Boolean).join(" "));
+    });
     const timer = window.setInterval(() => void load(), 3000);
     return () => window.clearInterval(timer);
   }, []);
@@ -281,6 +289,7 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
         {mine.length === 0 ? <p className="text-sm text-muted">Accepted requests will stay here so you can call and chat.</p> : mine.map((job) => (
           <article key={job.id} id={`trip-${job.id}`} className="grid gap-4 rounded-[1.35rem] border border-border bg-surface p-5">
             <div>
+              {driverName ? <p className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold">{driverName}{verified ? <VerifiedPartnerBadge /> : null}</p> : null}
               <p className="text-xs font-semibold text-primary">{job.title}</p>
               <h3 className="mt-1 font-semibold">{job.passenger || "Member"}</h3>
               <p className="text-sm text-muted">{job.summary}</p>

@@ -7,6 +7,8 @@ import { AccountControls, DocumentForm, DocumentReview, ExportAccount, MessageLi
 import { DocumentOpenButton } from "./document-popup";
 import { roleTitle } from "@/lib/admin/rbac";
 import { RoleAccessCard } from "./role-select";
+import { VerifiedPartnerControls } from "./verified-partner-controls";
+import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
 
 const userTabs = ["overview", "activity", "requests", "ai", "payments", "support", "files", "notes", "timeline", "actions"];
 const partnerTabs = ["overview", "business", "verification", "services", "bookings", "earnings", "reviews", "messages", "performance", "activity", "files", "notes", "timeline", "actions"];
@@ -22,7 +24,10 @@ export function AccountProfile({ account, tab, kind, assignRoles = false, adminR
         {kind === "partner" && account.summary.logoUrl.startsWith("https://") ? <Portrait name={account.businessName || account.summary.name} src={account.summary.logoUrl} large /> : null}
         <div>
           <p className="text-sm font-semibold text-primary">{kind === "user" ? "Member" : "Partner"}</p>
-          <h1 className="text-3xl font-semibold tracking-[-0.04em]">{account.summary.name}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-3xl font-semibold tracking-[-0.04em]">{account.summary.name}</h1>
+            {kind === "partner" && account.summary.partnerVerified ? <VerifiedPartnerBadge /> : null}
+          </div>
           <p className="mt-1 text-sm text-muted">{account.summary.email || "No email"} · {account.summary.status} · {account.profileCompletion}% complete{adminStatus === "active" && adminRole ? ` · ${roleTitle(adminRole)}` : ""}</p>
         </div>
         <ExportAccount account={account} />
@@ -99,6 +104,7 @@ function Overview({ account, kind }: { account: AccountDossier; kind: "user" | "
         <Stat label="Completed" value={String(account.summary.completed)} />
         <Stat label={kind === "partner" ? "Recorded earnings" : "AI questions"} value={kind === "partner" ? pounds(account.summary.earningsPence) : String(account.summary.aiUses)} />
       </div>
+      {kind === "partner" ? <VerifiedPartnerControls partnerId={account.summary.id} verified={account.summary.partnerVerified} verifiedAt={account.summary.partnerVerifiedAt} verifiedBy={account.summary.partnerVerifiedBy} checksApproved={account.summary.verification === "approved"} /> : null}
       {kind === "partner" ? (
         <Panel title="Bank details for payout">
           {account.bank?.accountNumber ? <p className="text-sm">{account.bank.bankName || "Bank"} · {account.bank.accountHolder || "Account"} · {account.bank.sortCode} · {account.bank.accountNumber}</p> : <Empty>This partner has not saved bank details yet.</Empty>}

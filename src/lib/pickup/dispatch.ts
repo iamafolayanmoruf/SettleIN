@@ -154,10 +154,13 @@ export async function assignmentMinutes() {
 }
 
 export async function sendDriverAssignedEmail(booking: PickupBooking) {
+  const driverName = booking.driver?.name || "Your driver";
+  const verified = booking.driver?.verified === true;
+  const status = verified ? "Verified Partner" : "Not verified";
   await sendSettlingInMail({
     to: booking.passenger.email,
     subject: "Your Airport Pickup Driver Has Been Assigned",
-    html: `<p>A driver has been assigned to booking ${escapeHtml(booking.reference)}.</p><p>Open the SettlingIn app to view the full driver profile and booking information.</p>`,
-    text: `A driver has been assigned to booking ${booking.reference}. Open the SettlingIn app to view the full driver profile and booking information.`,
+    html: `<p>A driver has been assigned to booking ${escapeHtml(booking.reference)}.</p><p>Driver: ${escapeHtml(driverName)}${verified ? " Verified Partner" : ""}</p><p>Verification status: ${escapeHtml(status)}</p><p>Open the SettlingIn app to view the full driver profile and booking details.</p>`,
+    text: `A driver has been assigned to booking ${booking.reference}. Driver: ${driverName}${verified ? " Verified Partner" : ""}. Verification status: ${status}. Open the SettlingIn app to view the full driver profile and booking details.`,
   });
 }

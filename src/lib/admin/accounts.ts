@@ -31,6 +31,9 @@ export type AccountSummary = {
   businessName: string;
   partnerRole: string;
   verification: string;
+  partnerVerified: boolean;
+  partnerVerifiedAt: string;
+  partnerVerifiedBy: string;
   featured: boolean;
   hidden: boolean;
   earningsPence: number;
@@ -666,6 +669,9 @@ function toSummary(row: ProfileRow, user: User | undefined, counts: { requests: 
     businessName: text(row, "business_name"),
     partnerRole: text(row, "partner_role"),
     verification: text(row, "verification_status") || "not_submitted",
+    partnerVerified: row.partner_verified === true,
+    partnerVerifiedAt: text(row, "partner_verified_at"),
+    partnerVerifiedBy: text(row, "partner_verified_by"),
     featured: row.featured === true,
     hidden: row.hidden_from_search === true,
     earningsPence: counts.earningsPence,

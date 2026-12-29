@@ -21,6 +21,9 @@ export type AccountProfile = {
   nationalInsurance: string;
   verificationStatus: string;
   createdAt: string;
+  partnerVerified?: boolean;
+  partnerVerifiedAt?: string;
+  partnerVerifiedBy?: string;
 };
 
 export type AuthResult = { ok: true } | { ok: false; message: string; code?: "unverified" | "exists" | "invalid" };
