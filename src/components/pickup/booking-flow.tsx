@@ -537,7 +537,10 @@ export function BookingFlow() {
                 <Row label="Distance" value={quote ? `${quote.miles.toFixed(1)} miles` : "—"} />
                 <Row label="Journey time" value={quote ? formatMinutes(quote.minutes) : "—"} />
                 <Row label="Vehicle" value={vehicleName} />
-                {fare ? <Row label="Vehicle multiplier" value={`${fare.multiplier.toFixed(2)}×`} /> : null}
+                {fare ? <Row label="Base Fare" value={formatPence(fare.basePence)} /> : null}
+                {fare ? <Row label="Distance Charge" value={formatPence(fare.distancePence)} /> : null}
+                {fare ? <Row label="Airport Fee" value={formatPence(fare.airportPence)} /> : null}
+                {fare ? <Row label="Booking Fee" value={formatPence(fare.bookingPence ?? 500)} /> : null}
               </dl>
               <p className="mt-4 text-2xl font-semibold">{fare ? formatPence(fare.farePence) : "Fare appears here"}</p>
               <p className="mt-2 text-sm text-muted">This fare stays fixed after you book.</p>

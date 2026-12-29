@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { loadPickupDraft, type PickupDraft } from "@/lib/pickup/draft";
 import { formatMinutes, formatPence } from "@/lib/pickup/money";
+import { customerFareLines } from "@/lib/pickup/pricing";
 import { Button } from "@/components/ui/button";
 
 export function ReviewView() {
@@ -47,12 +48,8 @@ export function ReviewView() {
       <section className="rounded-[1.5rem] border border-border bg-surface p-6">
         <h2 className="text-lg font-semibold">Fare</h2>
         <dl className="mt-4 grid gap-3 text-sm">
-          {fare ? <Item label="Small fare" value={formatPence(Math.round(fare.farePence / (fare.multiplier || 1)))} /> : null}
+          {customerFareLines(fare, draft.quote.miles).map((line) => <Item key={line.label} label={line.label} value={formatPence(line.value)} />)}
           {fare ? <Item label="Vehicle" value={draft.vehicleName} /> : null}
-          {fare ? <Item label="Vehicle multiplier" value={`${fare.multiplier.toFixed(2)}×`} /> : null}
-          {fare?.surchargePence ? <Item label={fare.surchargeLabel || "Surcharge"} value={formatPence(fare.surchargePence)} /> : null}
-          {fare?.discountPence ? <Item label={fare.discountLabel || "Discount"} value={`−${formatPence(fare.discountPence)}`} /> : null}
-          <Item label="Taxes" value="£0.00" />
         </dl>
         <p className="mt-2 text-xs text-muted">No extra tax is added. The fare below is the amount payable.</p>
         <p className="mt-4 text-2xl font-semibold">Total {formatPence(draft.totalPence)}</p>

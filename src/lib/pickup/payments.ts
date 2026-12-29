@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { broadcastPaidBooking, notifyCustomer } from "./dispatch";
 import { sendBookingEmail } from "./email";
+import { recordPickupPayment } from "./finance";
 import { deleteHold, getBooking, getHold, listBookings, nextBookingReference, nextPaymentReference, saveBooking } from "./store";
 import type { PickupBooking } from "./types";
 
@@ -36,6 +37,7 @@ export async function markPaid(id: string, sessionId: string | null, method: str
   };
   paid.email = await sendBookingEmail(paid);
   await saveBooking(paid);
+  await recordPickupPayment(paid);
   await deleteHold(id);
   await notifyCustomer(
     paid,

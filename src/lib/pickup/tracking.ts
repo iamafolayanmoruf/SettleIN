@@ -235,6 +235,8 @@ export async function markPickupTipPaid(requestId: string) {
   if (data.tip_status === "paid") return { ok: true as const };
   const { error } = await supabase.from("pickup_trip_reviews").update({ tip_status: "paid" }).eq("booking_id", bookingId);
   if (error) return { ok: false as const, message: error.message };
+  const { addPickupTip } = await import("./finance");
+  await addPickupTip(bookingId, Number(data.tip_pence ?? 0));
   if (data.driver_id) {
     const session = await createSupabaseServer();
     if (session) {

@@ -385,7 +385,6 @@ export function DriverJobs({ embedded = false }: { embedded?: boolean }) {
               <DetailGroup title="Vehicle" rows={[["Vehicle Category", selected.vehicle || selected.title]]} />
               <DetailGroup title="Payment" rows={[
                 ["Payment Status", selected.paymentStatus || (selected.farePence ? "Paid" : "—")],
-                ["Total Paid", money(selected.farePence)],
               ]} />
               {rideLabel(selected.status) ? <p className="text-sm font-semibold">{rideLabel(selected.status)}</p> : null}
               {selected.phone && selected.mine && !selected.assignmentPending ? <a href={`tel:${selected.phone}`} className="text-sm font-semibold text-primary">Call {selected.phone}</a> : null}

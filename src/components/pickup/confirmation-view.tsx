@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { rememberBooking, toDashBooking } from "@/lib/dashboard/model";
 import { formatMinutes, formatPence } from "@/lib/pickup/money";
+import { customerFareLines } from "@/lib/pickup/pricing";
 import type { PickupBooking } from "@/lib/pickup/types";
 import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
 import { DriverCard } from "./driver-card";
@@ -101,9 +102,13 @@ export function ConfirmationView({ bookingId, sessionId }: { bookingId: string; 
           <Item label="Booking reference" value={booking.reference} />
           <Item label="Payment status" value="Payment successful" />
           <Item label="Payment method" value={booking.paymentMethod || "Demo Card"} />
-          <Item label="Amount paid" value={formatPence(booking.totalPence)} />
+          <Item label="Service" value="Airport Pickup Service" />
+          {customerFareLines(booking.quote.fares.find((item) => item.vehicleId === booking.vehicleId), booking.quote.miles).map((line) => (
+            <Item key={line.label} label={line.label} value={formatPence(line.value)} />
+          ))}
+          <Item label="Total paid" value={formatPence(booking.totalPence)} />
           <Item label="Payment reference" value={booking.paymentReference} />
-          <Item label="Paid at" value={paidAt} />
+          <Item label="Payment date" value={paidAt} />
           <Item label="Passenger" value={`${booking.passenger.firstName} ${booking.passenger.lastName}`} />
           <Item label="Email" value={booking.passenger.email} />
           <Item label="Phone" value={booking.passenger.phone} />

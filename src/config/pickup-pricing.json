@@ -1,6 +1,7 @@
 {
   "currency": "GBP",
   "airportFeePence": 800,
+  "bookingFeePence": 500,
   "assignmentMinutes": 30,
   "vehicles": [
     {
@@ -10,9 +11,9 @@
       "passengers": 3,
       "largeBags": 2,
       "cabinBags": 8,
-      "baseFarePence": 1200,
-      "perMilePence": 180,
-      "perMinutePence": 30,
+      "baseFarePence": 1000,
+      "perMilePence": 300,
+      "perMinutePence": 0,
       "multiplier": 1,
       "comfort": "Standard comfort"
     },
@@ -23,10 +24,10 @@
       "passengers": 4,
       "largeBags": 4,
       "cabinBags": 8,
-      "baseFarePence": 1200,
-      "perMilePence": 180,
-      "perMinutePence": 30,
-      "multiplier": 1.2,
+      "baseFarePence": 1000,
+      "perMilePence": 300,
+      "perMinutePence": 0,
+      "multiplier": 1,
       "comfort": "Extra comfort"
     },
     {
@@ -36,10 +37,10 @@
       "passengers": 6,
       "largeBags": 6,
       "cabinBags": 12,
-      "baseFarePence": 1200,
-      "perMilePence": 180,
-      "perMinutePence": 30,
-      "multiplier": 1.5,
+      "baseFarePence": 1000,
+      "perMilePence": 300,
+      "perMinutePence": 0,
+      "multiplier": 1,
       "comfort": "Spacious comfort"
     },
     {
@@ -49,10 +50,10 @@
       "passengers": 8,
       "largeBags": 12,
       "cabinBags": 16,
-      "baseFarePence": 1200,
-      "perMilePence": 180,
-      "perMinutePence": 30,
-      "multiplier": 1.8,
+      "baseFarePence": 1000,
+      "perMilePence": 300,
+      "perMinutePence": 0,
+      "multiplier": 1,
       "comfort": "Group comfort"
     }
   ],

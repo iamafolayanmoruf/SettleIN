@@ -12,27 +12,59 @@ import { VerifiedPartnerBadge } from "@/components/partner/verified-badge";
 
 const field = "min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm";
 
-type Badge = "Waiting for Driver" | "Driver Assigned" | "Trip In Progress" | "Completed" | "Cancelled";
+type Tab = "New" | "Completed" | "Cancelled";
+type Badge =
+  | "Payment Confirmed"
+  | "Waiting for Driver"
+  | "Driver Assigned"
+  | "Driver Accepted"
+  | "Driver En Route"
+  | "Driver Arrived at Airport"
+  | "Passenger Picked Up"
+  | "Trip In Progress"
+  | "Completed"
+  | "Cancelled";
 
-function badgeFor(status: PickupBooking["status"]): Badge {
-  if (status === "cancelled") return "Cancelled";
-  if (status === "completed") return "Completed";
-  if (status === "en_route" || status === "picked_up") return "Trip In Progress";
-  if (status === "driver_assigned" || status === "preparing") return "Driver Assigned";
+function badgeFor(booking: PickupBooking): Badge {
+  if (booking.status === "cancelled") return "Cancelled";
+  if (booking.status === "completed") return "Completed";
+  if (booking.status === "picked_up") return "Passenger Picked Up";
+  if (booking.status === "en_route") return "Trip In Progress";
+  if (booking.status === "preparing") return "Driver En Route";
+  if (booking.status === "driver_assigned") return "Driver Accepted";
+  if (booking.status === "assignment_pending") return "Driver Assigned";
+  if (booking.paidAt) return "Payment Confirmed";
   return "Waiting for Driver";
 }
 
+function tabFor(booking: PickupBooking): Tab | null {
+  if (booking.status === "cancelled") return "Cancelled";
+  if (booking.status === "completed") return "Completed";
+  if (!booking.paidAt || booking.status === "awaiting_payment") return null;
+  return "New";
+}
+
 const badgeClass: Record<Badge, string> = {
+  "Payment Confirmed": "bg-amber-100 text-amber-950",
   "Waiting for Driver": "bg-amber-100 text-amber-950",
   "Driver Assigned": "bg-emerald-100 text-emerald-950",
+  "Driver Accepted": "bg-emerald-100 text-emerald-950",
+  "Driver En Route": "bg-sky-100 text-sky-950",
+  "Driver Arrived at Airport": "bg-sky-100 text-sky-950",
+  "Passenger Picked Up": "bg-sky-100 text-sky-950",
   "Trip In Progress": "bg-sky-100 text-sky-950",
   Completed: "bg-zinc-900 text-white",
   Cancelled: "bg-red-100 text-red-900",
 };
 
 const badgeDot: Record<Badge, string> = {
+  "Payment Confirmed": "bg-amber-400",
   "Waiting for Driver": "bg-amber-400",
   "Driver Assigned": "bg-emerald-500",
+  "Driver Accepted": "bg-emerald-500",
+  "Driver En Route": "bg-sky-500",
+  "Driver Arrived at Airport": "bg-sky-500",
+  "Passenger Picked Up": "bg-sky-500",
   "Trip In Progress": "bg-sky-500",
   Completed: "bg-zinc-900",
   Cancelled: "bg-red-600",
@@ -62,24 +94,27 @@ function driverDistance(driver: AdminPickupDriver, booking: PickupBooking) {
 export function AdminBookings() {
   const client = useQueryClient();
   const [notice, setNotice] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("New");
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("All");
+  const [pickupDate, setPickupDate] = useState("");
+  const [airport, setAirport] = useState("");
+  const [vehicle, setVehicle] = useState("");
+  const [payment, setPayment] = useState("");
+  const [cancelReason, setCancelReason] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [assignOpen, setAssignOpen] = useState(false);
   const [driverQuery, setDriverQuery] = useState("");
   const [driverFilter, setDriverFilter] = useState("All");
   const [pendingDriver, setPendingDriver] = useState<AdminPickupDriver | null>(null);
   const [showLog, setShowLog] = useState(false);
-  const [minutes, setMinutes] = useState(30);
-  const [driverStatusFilter, setDriverStatusFilter] = useState("All");
 
   const bookingsQuery = useQuery({
     queryKey: ["admin-bookings"],
+    refetchInterval: 4000,
     queryFn: async () => {
       const response = await fetch("/api/pickup/admin/bookings");
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "Bookings could not be loaded.");
-      setMinutes(body.assignmentMinutes ?? 30);
       return body as { bookings: PickupBooking[]; drivers: AdminPickupDriver[]; audit: PickupAuditEntry[]; assignmentMinutes: number };
     },
   });
@@ -111,13 +146,20 @@ export function AdminBookings() {
   const bookings = useMemo(() => bookingsQuery.data?.bookings ?? [], [bookingsQuery.data?.bookings]);
   const drivers = useMemo(() => bookingsQuery.data?.drivers ?? [], [bookingsQuery.data?.drivers]);
   const audit = bookingsQuery.data?.audit ?? [];
+  const airports = useMemo(() => [...new Set(bookings.map((item) => item.flight.airportLabel).filter(Boolean))].sort(), [bookings]);
+  const vehicles = useMemo(() => [...new Set(bookings.map((item) => item.vehicleName).filter(Boolean))].sort(), [bookings]);
   const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
     return bookings.filter((item) => {
-      const haystack = `${item.reference} ${item.passenger.firstName} ${item.passenger.lastName} ${item.flight.airportLabel} ${item.destination.city} ${item.status}`.toLowerCase();
-      const badge = badgeFor(item.status);
-      return haystack.includes(query.trim().toLowerCase()) && (filter === "All" || badge === filter);
+      if (tabFor(item) !== tab) return false;
+      const haystack = `${item.reference} ${item.passenger.firstName} ${item.passenger.lastName} ${item.driver?.name || ""} ${item.assignment?.name || ""}`.toLowerCase();
+      return (!needle || haystack.includes(needle))
+        && (!pickupDate || item.flight.arrivalDate === pickupDate)
+        && (!airport || item.flight.airportLabel === airport)
+        && (!vehicle || item.vehicleName === vehicle)
+        && (!payment || paymentLabel(item) === payment);
     });
-  }, [bookings, filter, query]);
+  }, [airport, bookings, payment, pickupDate, query, tab, vehicle]);
   const booking = bookings.find((item) => item.id === openId) ?? null;
   const fare = booking?.quote.fares.find((item) => item.vehicleId === booking.vehicleId);
   const assignedId = booking?.driver?.partnerId || booking?.assignment?.partnerId || "";
@@ -146,34 +188,39 @@ export function AdminBookings() {
     return filtered;
   }, [booking, driverFilter, driverQuery, drivers]);
 
-  async function payFriday() {
-    const response = await fetch("/api/admin/requests", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "pay_friday" }),
-    });
-    const body = (await response.json().catch(() => null)) as { message?: string } | null;
-    setNotice(body?.message || (response.ok ? "Friday payouts sent." : "Friday payouts could not be sent."));
-  }
-
   return (
     <div className="grid min-w-0 gap-5 overflow-x-hidden">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[10px] font-bold tracking-[0.14em] text-muted">OPERATIONS</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-[-0.04em]">Airport Pickup</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Open a booking to see the full journey, assign a driver, and follow the trip from one place.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/admin/pricing" className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold">Pricing</Link>
-          <button type="button" className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold" onClick={() => void payFriday()}>Send Friday payouts</button>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Active pickups stay in New until the trip is completed or cancelled.</p>
         </div>
       </header>
 
-      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_14rem]">
-        <input className={field} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search reference, customer, airport or city" aria-label="Search bookings" />
-        <select className={field} value={filter} onChange={(event) => setFilter(event.target.value)} aria-label="Filter bookings">
-          {["All", "Waiting for Driver", "Driver Assigned", "Trip In Progress", "Completed", "Cancelled"].map((item) => <option key={item}>{item}</option>)}
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Airport pickup bookings">
+        {(["New", "Completed", "Cancelled"] as Tab[]).map((item) => (
+          <button key={item} type="button" role="tab" aria-selected={tab === item} className={`min-h-11 rounded-full px-4 text-sm font-semibold ${tab === item ? "bg-primary text-primary-foreground" : "border border-border"}`} onClick={() => { setTab(item); setQuery(""); setPickupDate(""); setAirport(""); setVehicle(""); setPayment(""); }}>
+            {item}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <input className={field} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search reference, customer or driver" aria-label="Search bookings" />
+        <input className={field} type="date" value={pickupDate} onChange={(event) => setPickupDate(event.target.value)} aria-label="Filter by pickup date" />
+        <select className={field} value={airport} onChange={(event) => setAirport(event.target.value)} aria-label="Filter by airport">
+          <option value="">All airports</option>
+          {airports.map((item) => <option key={item}>{item}</option>)}
+        </select>
+        <select className={field} value={vehicle} onChange={(event) => setVehicle(event.target.value)} aria-label="Filter by vehicle category">
+          <option value="">All vehicle categories</option>
+          {vehicles.map((item) => <option key={item}>{item}</option>)}
+        </select>
+        <select className={field} value={payment} onChange={(event) => setPayment(event.target.value)} aria-label="Filter by payment status">
+          <option value="">All payment statuses</option>
+          <option>Paid</option>
+          <option>Awaiting payment</option>
         </select>
       </div>
       {bookingsQuery.isError ? <p className="text-sm text-danger">{bookingsQuery.error.message}</p> : null}
@@ -193,7 +240,7 @@ export function AdminBookings() {
       ) : null}
       <ul className="grid min-w-0 grid-cols-1 items-stretch gap-[22px] min-[768px]:grid-cols-2 min-[992px]:grid-cols-3 min-[1200px]:grid-cols-4">
         {visible.map((item) => {
-          const badge = badgeFor(item.status);
+          const badge = badgeFor(item);
           return (
             <li key={item.id} className="flex h-full min-h-[220px] min-w-0 flex-col rounded-[14px] border border-border bg-surface p-4 shadow-[0_10px_28px_-18px_rgba(16,35,58,0.45)]">
               <p className="break-words text-sm font-semibold tracking-[-0.02em]">{item.reference || "Awaiting payment"}</p>
@@ -203,12 +250,16 @@ export function AdminBookings() {
               </span>
               <p className="mt-1.5 break-words text-[15px] font-semibold leading-5">{item.passenger.firstName} {item.passenger.lastName}</p>
               <dl className="mt-1.5 grid min-h-0 gap-0.5 text-[13px] leading-5">
+                <CardItem label="Booking Reference" value={item.reference || "Awaiting payment"} />
+                <CardItem label="Customer Name" value={`${item.passenger.firstName} ${item.passenger.lastName}`.trim()} />
                 <CardItem label="Arrival Airport" value={item.flight.airportLabel} />
                 <CardItem label="Destination City" value={item.destination.city || "City not added"} />
                 <CardItem label="Pickup Date" value={item.flight.arrivalDate} />
                 <CardItem label="Pickup Time" value={item.flight.arrivalTime} />
-                <CardItem label="Vehicle Type" value={item.vehicleName} />
+                <CardItem label="Vehicle Category" value={item.vehicleName} />
+                <CardItem label="Assigned Driver" value={item.driver?.name || item.assignment?.name || "Not assigned"} />
                 <CardItem label="Payment Status" value={paymentLabel(item)} />
+                <CardItem label="Current Booking Status" value={badge} />
               </dl>
               <button type="button" className="mt-auto min-h-9 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => { setOpenId(item.id); setShowLog(false); setNotice(null); }}>
                 View Details
@@ -218,69 +269,6 @@ export function AdminBookings() {
         })}
       </ul>
 
-      <section className="rounded-2xl border border-border bg-surface p-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold">Partner drivers</h2>
-            <p className="text-sm text-muted">Grant or remove the Verified Partner badge after the required checks are approved.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {["All", "Verified Drivers", "Unverified Drivers"].map((item) => (
-              <button key={item} type="button" onClick={() => setDriverStatusFilter(item)} className={`min-h-9 rounded-full px-3 text-xs font-semibold ${driverStatusFilter === item ? "bg-primary text-primary-foreground" : "bg-card"}`}>{item}</button>
-            ))}
-          </div>
-        </div>
-        <ul className="mt-4 grid gap-3 md:grid-cols-2">
-          {drivers.filter((driver) => driverStatusFilter === "All" || (driverStatusFilter === "Verified Drivers" ? driver.verified : !driver.verified)).map((driver) => (
-            <li key={driver.partnerId} className="rounded-2xl border border-border p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="font-semibold">{driver.name}</p>
-                {driver.verified ? <VerifiedPartnerBadge /> : <span className="rounded-full bg-card px-2 py-0.5 text-xs font-semibold text-muted">Unverified</span>}
-              </div>
-              <p className="mt-1 text-sm text-muted">{driver.verified ? `Verified ${driver.verifiedAt ? new Date(driver.verifiedAt).toLocaleDateString("en-GB", { timeZone: "Europe/London" }) : ""}${driver.verifiedBy ? ` by ${driver.verifiedBy}` : ""}` : "Not verified"}</p>
-              <button
-                type="button"
-                className="mt-3 min-h-10 rounded-full border border-border px-3 text-xs font-semibold"
-                onClick={() => {
-                  void fetch("/api/admin/partner-verification", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ partnerId: driver.partnerId, verified: !driver.verified }),
-                  }).then(async (response) => {
-                    const body = await response.json().catch(() => null) as { message?: string } | null;
-                    if (!response.ok) setNotice(body?.message || "Verification could not be updated.");
-                    else {
-                      setNotice(driver.verified ? "Verified Partner badge removed." : "Verified Partner badge granted.");
-                      void bookingsQuery.refetch();
-                    }
-                  });
-                }}
-              >
-                {driver.verified ? "Remove verification" : "Verify driver"}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {drivers.length === 0 ? <p className="mt-3 text-sm text-muted">No approved partner drivers are listed yet.</p> : null}
-      </section>
-
-      <details className="rounded-2xl border border-border bg-surface px-4 py-3">
-        <summary className="cursor-pointer text-sm font-semibold">Driver response time</summary>
-        <form
-          className="mt-3 flex flex-wrap items-end gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            save.mutate({ assignmentMinutes: minutes });
-          }}
-        >
-          <label className="grid gap-1 text-sm font-medium">
-            Minutes
-            <input className={`${field} w-28`} type="number" min={5} max={240} value={minutes} onChange={(event) => setMinutes(Number(event.target.value))} />
-          </label>
-          <button type="submit" className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">Save</button>
-        </form>
-      </details>
-
       {booking ? (
         <div className="fixed inset-0 z-50 flex justify-end bg-[#102443]/40" role="dialog" aria-modal="true" aria-labelledby="booking-details-title">
           <button type="button" className="hidden flex-1 md:block" aria-label="Close booking details" onClick={() => setOpenId(null)} />
@@ -289,7 +277,7 @@ export function AdminBookings() {
               <div>
                 <p className="text-xs font-semibold text-muted">{booking.reference}</p>
                 <h2 id="booking-details-title" className="text-2xl font-semibold tracking-[-0.03em]">{booking.passenger.firstName} {booking.passenger.lastName}</h2>
-                <span className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold ${badgeClass[badgeFor(booking.status)]}`}>{badgeFor(booking.status)}</span>
+                <span className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold ${badgeClass[badgeFor(booking)]}`}>{badgeFor(booking)}</span>
               </div>
               <button type="button" className="min-h-10 rounded-full border border-border px-3 text-sm font-semibold" onClick={() => setOpenId(null)}>Close</button>
             </div>
@@ -311,15 +299,29 @@ export function AdminBookings() {
               </DetailBlock>
               <DetailBlock title="Pricing">
                 <Item label="Base fare" value={fare ? formatPence(fare.basePence) : "—"} />
-                <Item label="Distance" value={fare ? formatPence(fare.distancePence) : "—"} />
-                <Item label="Time" value={fare ? formatPence(fare.timePence) : "—"} />
+                <Item label="Distance charge" value={fare ? formatPence(fare.distancePence) : "—"} />
                 <Item label="Airport fee" value={fare ? formatPence(fare.airportPence) : "—"} />
-                {fare?.surchargePence ? <Item label={fare.surchargeLabel || "Surcharge"} value={formatPence(fare.surchargePence)} /> : null}
-                {fare?.discountPence ? <Item label={fare.discountLabel || "Discount"} value={`-${formatPence(fare.discountPence)}`} /> : null}
+                <Item label="Booking fee" value={fare ? formatPence(fare.bookingPence ?? 0) : "—"} />
                 <Item label="Payment Status" value={paymentLabel(booking)} />
                 <Item label="Payment Reference" value={booking.paymentReference || "Not paid"} />
-                <Item label="Total Amount Paid" value={booking.paidAt ? formatPence(booking.totalPence) : formatPence(0)} />
+                <Item label="Customer Total Paid" value={booking.paidAt ? formatPence(booking.totalPence) : formatPence(0)} />
+                {booking.status === "completed" ? (
+                  <>
+                    <Item label="Platform Commission" value={formatPence(booking.finance?.commissionPence ?? 0)} />
+                    <Item label="Driver Earnings" value={formatPence(booking.finance?.driverEarningsPence ?? 0)} />
+                    <Item label="Tips" value={formatPence(booking.finance?.tipPence ?? 0)} />
+                    <Item label="SettlingIn Profit" value={formatPence(booking.finance?.profitPence ?? 0)} />
+                    <Item label="Payout Status" value={booking.finance?.payoutStatus || "pending"} />
+                  </>
+                ) : null}
               </DetailBlock>
+              {booking.status === "cancelled" ? (
+                <DetailBlock title="Cancellation">
+                  <Item label="Reason" value={booking.cancelReason || "Not recorded"} />
+                  <Item label="Cancelled at" value={booking.cancelledAt ? new Date(booking.cancelledAt).toLocaleString("en-GB", { timeZone: "Europe/London" }) : "Not recorded"} />
+                  <Item label="Cancelled by" value={booking.cancelledBy || "Not recorded"} />
+                </DetailBlock>
+              ) : null}
               <DetailBlock title="Driver Information">
                 {booking.driver ? (
                   <div className="grid gap-3">
@@ -361,7 +363,12 @@ export function AdminBookings() {
                 <a href={`mailto:${booking.passenger.email}`} className="inline-flex min-h-10 items-center rounded-full border border-border px-3 text-xs font-semibold">Contact Customer</a>
                 <Link href="/admin/payments" className="inline-flex min-h-10 items-center rounded-full border border-border px-3 text-xs font-semibold">View Payment</Link>
                 <button type="button" className="min-h-10 rounded-full border border-border px-3 text-xs font-semibold" onClick={() => window.print()}>Download Receipt</button>
-                {booking.status !== "cancelled" && booking.status !== "completed" ? <ActionButton label="Cancel Booking" onClick={() => save.mutate({ id: booking.id, action: "cancel" })} /> : null}
+                {booking.status !== "cancelled" && booking.status !== "completed" ? (
+                  <div className="grid w-full gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                    <input className={field} value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} placeholder="Cancellation reason" aria-label="Cancellation reason" />
+                    <ActionButton label="Cancel Booking" onClick={() => save.mutate({ id: booking.id, action: "cancel", reason: cancelReason.trim() || "Admin cancelled the booking." })} />
+                  </div>
+                ) : null}
                 {booking.status !== "cancelled" && booking.status !== "completed" ? <ActionButton label="Mark as Completed" onClick={() => save.mutate({ id: booking.id, action: "complete", override: true })} /> : null}
                 <ActionButton label="View Activity Log" onClick={() => setShowLog(true)} />
               </div>

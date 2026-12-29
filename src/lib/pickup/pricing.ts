@@ -1,4 +1,12 @@
-import type { FareLine, PricingConfig, VehicleConfig } from "./types";
+import {
+  PICKUP_AIRPORT_FEE_PENCE,
+  PICKUP_BASE_FARE_PENCE,
+  PICKUP_BOOKING_FEE_PENCE,
+  PICKUP_PER_MILE_PENCE,
+  type FareLine,
+  type PricingConfig,
+  type VehicleConfig,
+} from "./types";
 
 export type FareInput = {
   miles: number;
@@ -49,65 +57,53 @@ function discountFor(config: PricingConfig, promoCode: string) {
   return { label: null, percentOff: 0, unknownCode: false };
 }
 
-function smallVehicle(config: PricingConfig) {
-  return config.vehicles.find((vehicle) => vehicle.id === "small") ?? config.vehicles[0];
+export function billedMiles(miles: number) {
+  const distance = Number.isFinite(miles) ? Math.max(0, miles) : 0;
+  return Math.round(distance * 10) / 10;
 }
 
-function priceSmall(vehicle: VehicleConfig, config: PricingConfig, input: FareInput, surcharge: { label: string; bps: number } | null, discount: { label: string | null; percentOff: number }): FareLine {
-  const basePence = vehicle.baseFarePence;
-  const distancePence = Math.round(input.miles * vehicle.perMilePence);
-  const timePence = Math.round(input.minutes * vehicle.perMinutePence);
-  const airportPence = config.airportFeePence;
-  const beforeMultiplier = basePence + distancePence + timePence + airportPence;
-  const multiplied = Math.round(beforeMultiplier * (vehicle.multiplier || 1));
-  const surchargePence = surcharge ? Math.round(multiplied * (surcharge.bps / 10000)) : 0;
-  const beforeDiscount = multiplied + surchargePence;
-  const discountPence = discount.percentOff > 0 ? Math.round(beforeDiscount * (discount.percentOff / 100)) : 0;
+export function pickupFareBreakdown(miles: number) {
+  const distance = billedMiles(miles);
+  const basePence = PICKUP_BASE_FARE_PENCE;
+  const distancePence = Math.round(distance * PICKUP_PER_MILE_PENCE);
+  const airportPence = PICKUP_AIRPORT_FEE_PENCE;
+  const bookingPence = PICKUP_BOOKING_FEE_PENCE;
   return {
-    vehicleId: vehicle.id,
-    available: true,
-    unavailableReason: null,
     basePence,
     distancePence,
-    timePence,
     airportPence,
-    multiplier: vehicle.multiplier || 1,
-    surchargeLabel: surcharge?.label ?? null,
-    surchargePence,
-    discountLabel: discount.label,
-    discountPence,
-    farePence: Math.max(0, beforeDiscount - discountPence),
+    bookingPence,
+    farePence: basePence + distancePence + airportPence + bookingPence,
   };
 }
 
-function scaleFare(small: FareLine, vehicle: VehicleConfig, input: FareInput): FareLine {
+function priceVehicle(vehicle: VehicleConfig, input: FareInput): FareLine {
   const reasons: string[] = [];
   if (input.passengers > vehicle.passengers) reasons.push(`Up to ${vehicle.passengers} passengers`);
   if (input.largeBags > vehicle.largeBags) reasons.push(`Up to ${vehicle.largeBags} suitcases`);
-  const multiplier = vehicle.multiplier || 1;
+  const fare = pickupFareBreakdown(input.miles);
   return {
     vehicleId: vehicle.id,
     available: reasons.length === 0,
     unavailableReason: reasons.length ? reasons.join(". ") : null,
-    basePence: Math.round(small.basePence * multiplier),
-    distancePence: Math.round(small.distancePence * multiplier),
-    timePence: Math.round(small.timePence * multiplier),
-    airportPence: Math.round(small.airportPence * multiplier),
-    multiplier,
-    surchargeLabel: small.surchargeLabel,
-    surchargePence: Math.round(small.surchargePence * multiplier),
-    discountLabel: small.discountLabel,
-    discountPence: Math.round(small.discountPence * multiplier),
-    farePence: Math.max(0, Math.round(small.farePence * multiplier)),
+    basePence: fare.basePence,
+    distancePence: fare.distancePence,
+    timePence: 0,
+    airportPence: fare.airportPence,
+    bookingPence: fare.bookingPence,
+    multiplier: 1,
+    surchargeLabel: null,
+    surchargePence: 0,
+    discountLabel: null,
+    discountPence: 0,
+    farePence: fare.farePence,
   };
 }
 
 export function priceAllVehicles(config: PricingConfig, input: FareInput) {
-  const surcharge = activeSurcharge(config, input.arrivalDate, input.arrivalTime);
   const discount = discountFor(config, input.promoCode);
-  const small = priceSmall(smallVehicle(config), config, input, surcharge, discount);
   return {
-    fares: config.vehicles.map((vehicle) => scaleFare(small, vehicle, input)),
+    fares: config.vehicles.map((vehicle) => priceVehicle(vehicle, input)),
     discountMessage: discount.unknownCode ? "That code is not active." : null,
   };
 }
@@ -118,4 +114,14 @@ export function addonTotal(config: PricingConfig, addonIds: string[]) {
 
 export function bookingTotal(farePence: number, config: PricingConfig, addonIds: string[]) {
   return farePence + addonTotal(config, addonIds);
+}
+
+export function customerFareLines(fare: FareLine | undefined, miles: number) {
+  const bookingPence = fare?.bookingPence ?? PICKUP_BOOKING_FEE_PENCE;
+  return [
+    { label: "Base Fare", value: fare?.basePence ?? PICKUP_BASE_FARE_PENCE },
+    { label: `Distance Charge (${miles.toFixed(1)} miles × £3.00)`, value: fare?.distancePence ?? 0 },
+    { label: "Airport Fee", value: fare?.airportPence ?? PICKUP_AIRPORT_FEE_PENCE },
+    { label: "Booking Fee", value: bookingPence },
+  ];
 }

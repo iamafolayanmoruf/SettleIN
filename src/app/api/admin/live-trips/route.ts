@@ -1,6 +1,7 @@
 import { adminAccess, hasPermission } from "@/lib/admin/permissions";
 import { writeAudit, clientDevice, clientIp } from "@/lib/admin/audit";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { settleCompletedPickup } from "@/lib/pickup/finance";
 import { listLiveTrips } from "@/lib/pickup/tracking";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
   if (!supabase) return Response.json({ message: "The trip could not be closed." }, { status: 500 });
   const closed = await supabase.rpc("admin_close_pickup_trip", { job_id: id });
   if (closed.error) return Response.json({ message: closed.error.message }, { status: 400 });
+  await settleCompletedPickup(id, gate.access.email || "Administrator");
   await writeAudit({ admin: gate.access.email, role: gate.access.roleLabel, action: "Manually close airport pickup trip", target: id, ip: clientIp(request), device: clientDevice(request), status: "ok" });
   return Response.json({ ok: true });
 }
