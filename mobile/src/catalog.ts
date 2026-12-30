@@ -20,7 +20,6 @@ export const services = [
   { id: "career-transition", title: "Career Transition Support", body: "Change role or return to work", tint: "#e8f8f1" },
   { id: "skills", title: "Skills Development & Learn a New Skill", body: "Plan a new skill or career", tint: "#f1ecff" },
   { id: "sponsorship", title: "Sponsorship Update", body: "Premium job sponsorship updates", tint: "#eaf2ff" },
-  { id: "citizenship", title: "UK Citizenship & Life in the UK Test Preparation", body: "Prepare for the test", tint: "#fff3e5" },
 ] as const;
 
 export const guides = [
@@ -54,18 +53,6 @@ export const localFields: Record<string, { key: string; label: string; options?:
     { key: "fromLanguage", label: "Translate from" },
     { key: "toLanguage", label: "Translate into" },
     { key: "notes", label: "Anything the translator should know" },
-  ],
-  citizenship: [
-    { key: "city", label: "City" },
-    { key: "help", label: "What do you need?", options: ["Life in the UK test preparation", "Citizenship application preparation", "Both"] },
-    { key: "date", label: "Preferred date" },
-    { key: "notes", label: "Anything support should know" },
-  ],
-  cleaning: [
-    { key: "city", label: "City" },
-    { key: "property", label: "Property", options: ["Room", "Flat", "House", "Other"] },
-    { key: "date", label: "Preferred date" },
-    { key: "notes", label: "What needs cleaning" },
   ],
   "career-transition": [
     { key: "city", label: "City" },
