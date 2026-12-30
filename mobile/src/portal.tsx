@@ -1,4 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
 import * as Linking from "expo-linking";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as Location from "expo-location";
@@ -45,6 +47,14 @@ const serviceIcons: Record<string, IconName> = {
 const accommodationTypes = ["Studio Apartment", "1 Bedroom Apartment", "2 Bedroom Apartment", "3 Bedroom Apartment", "Shared Apartment", "Student Accommodation", "Ensuite Room", "Single Room", "Double Room", "Family House", "Short Stay Apartment", "Airbnb / Temporary Accommodation", "Other"];
 const budgets = ["Under £500", "£500 – £700", "£700 – £900", "£900 – £1,200", "£1,200 – £1,500", "£1,500+"];
 const stayLengths = ["Less than 1 Month", "1–3 Months", "3–6 Months", "6–12 Months", "More than 12 Months"];
+const documentLanguages = ["English", "French", "Spanish", "Arabic", "Portuguese", "Chinese", "Hindi", "Urdu", "Yoruba", "Igbo", "Hausa", "Swahili", "Italian", "German", "Turkish", "Bengali", "Polish", "Romanian", "Russian", "Other"];
+const partnerOffers = [["airport_driver", "Drivers"], ["recruitment", "Recruitment agencies"], ["accommodation", "Estate agents"], ["personal_assistant", "Personal assistants"], ["driving_instructor", "Driving instructors"], ["other", "Moving companies"]] as const;
+
+async function fileBytes(uri: string) {
+  const response = await fetch(uri);
+  return response.arrayBuffer();
+}
+
 const checklist = [
   ["profile", "Account Created"], ["email", "Email Verified"], ["home", "Find Accommodation"], ["bank", "Open UK Bank Account"],
   ["ni", "National Insurance Number"], ["share", "Share Code"], ["gp", "GP Registration"], ["job", "Job Search"],
@@ -145,6 +155,7 @@ export function Portal({ me, onSignedOut, onRefreshMe }: { me: Me; onSignedOut: 
 function StackScreen({ route, me, open, back, onSignedOut, onRefreshMe }: { route: Route; me: Me; open: (name: string, id?: string) => void; back: () => void; onSignedOut: () => void; onRefreshMe: () => Promise<void> }) {
   if (route.name === "service") return <ServiceFlow id={route.id || ""} me={me} open={open} back={back} />;
   if (route.name === "request") return <RequestDetail id={route.id || ""} open={open} />;
+  if (route.name === "document") return <DocumentDetail id={route.id || ""} />;
   if (route.name === "trip") return <TripDetail id={route.id || ""} me={me} open={open} />;
   if (route.name === "guide") return <GuideReader slug={route.id || ""} />;
   if (route.name === "payments") return <Payments />;
@@ -256,8 +267,21 @@ function Bookings({ open }: { open: (name: string, id?: string) => void }) {
   const [loading, setLoading] = useState(true);
   async function load() {
     setLoading(true);
-    const body = await api<{ requests: RequestRow[] }>("/api/requests").catch(() => ({ requests: [] }));
-    setRequests(body.requests ?? []);
+    const [body, documents, cvs, cleaning, assistance] = await Promise.all([
+      api<{ requests: RequestRow[] }>("/api/requests").catch(() => ({ requests: [] })),
+      api<{ requests?: { id: string; documentTitle?: string; status?: string; createdAt?: string }[] }>("/api/documents/requests").catch(() => ({ requests: [] })),
+      api<{ requests?: { id: string; jobTitle?: string; status?: string; createdAt?: string }[] }>("/api/cv/requests").catch(() => ({ requests: [] })),
+      api<{ bookings?: { id: string; status?: string; city?: string; createdAt?: string }[] }>("/api/cleaning/bookings").catch(() => ({ bookings: [] })),
+      api<{ bookings?: { id: string; status?: string; city?: string; createdAt?: string }[] }>("/api/assistance/bookings").catch(() => ({ bookings: [] })),
+    ]);
+    const extra: RequestRow[] = [
+      ...(documents.requests ?? []).map((item) => ({ id: item.id, title: item.documentTitle || "Document translation", summary: "Document request", status: item.status || "submitted", kind: "document", createdAt: item.createdAt || "" })),
+      ...(cvs.requests ?? []).map((item) => ({ id: item.id, title: item.jobTitle || "UK CV Assistant", summary: "CV request", status: item.status || "submitted", kind: "cv", createdAt: item.createdAt || "" })),
+      ...(cleaning.bookings ?? []).map((item) => ({ id: item.id, title: "Cleaning", summary: item.city || "Cleaning booking", status: item.status || "submitted", kind: "cleaning", createdAt: item.createdAt || "" })),
+      ...(assistance.bookings ?? []).map((item) => ({ id: item.id, title: "Personal Assistant", summary: item.city || "Assistant booking", status: item.status || "submitted", kind: "assistance", createdAt: item.createdAt || "" })),
+    ];
+    const seen = new Set((body.requests ?? []).map((item) => item.id));
+    setRequests([...(body.requests ?? []), ...extra.filter((item) => !seen.has(item.id))]);
     setLoading(false);
   }
   useEffect(() => { void load(); }, []);
@@ -266,7 +290,7 @@ function Bookings({ open }: { open: (name: string, id?: string) => void }) {
       <Title>Bookings</Title>
       <Muted>Every request stays in step with the website.</Muted>
       {loading ? <Skeleton /> : null}
-      {requests.map((item) => <BookingCard key={item.id} item={item} onPress={() => open(item.kind === "pickup" ? "trip" : "request", item.id)} onRepeat={() => openService(open, item.kind === "pickup" ? "pickup" : item.kind)} />)}
+      {requests.map((item) => <BookingCard key={item.id} item={item} onPress={() => open(item.kind === "pickup" ? "trip" : item.kind === "document" ? "document" : "request", item.id)} onRepeat={() => openService(open, item.kind === "pickup" ? "pickup" : item.kind === "document" ? "translation" : item.kind)} />)}
       {!loading && requests.length === 0 ? <EmptyState icon="calendar-outline" title="No bookings yet" body="Book your first Airport Pickup to get started." action="Book Airport Pickup" onPress={() => open("service", "pickup")} /> : null}
     </Screen>
   );
@@ -312,6 +336,7 @@ function Alerts({ open }: { open: (name: string, id?: string) => void }) {
     <Screen refreshing={loading} onRefresh={() => void load()}>
       <Title>Notifications</Title>
       <Button label="Mark all as read" tone="ghost" onPress={() => void api("/api/notifications", { method: "POST", body: JSON.stringify({ action: "read-all" }) }).then(load)} />
+      <Button label="Delete read notifications" tone="ghost" onPress={() => void api("/api/notifications", { method: "POST", body: JSON.stringify({ action: "delete-read" }) }).then(load)} />
       {loading ? <Skeleton /> : null}
       {groups.map(([label, rows]) => (
         <View key={label} style={{ gap: 10 }}>
@@ -325,6 +350,7 @@ function Alerts({ open }: { open: (name: string, id?: string) => void }) {
               <Text style={styles.cardTitle}>{item.title}</Text>
               <Muted>{item.body}</Muted>
               <Muted>{when(item.createdAt)}</Muted>
+              <Pressable onPress={() => void api("/api/notifications", { method: "POST", body: JSON.stringify({ action: "delete", id: item.id }) }).then(load)}><Text style={styles.link}>Delete</Text></Pressable>
             </Pressable>
           ))}
         </View>
@@ -336,11 +362,38 @@ function Alerts({ open }: { open: (name: string, id?: string) => void }) {
 
 function Profile({ me, open, onSignedOut }: { me: Me; open: (name: string, id?: string) => void; onSignedOut: () => void }) {
   const [since, setSince] = useState("");
+  const [photoNote, setPhotoNote] = useState("");
+  const [partnerNote, setPartnerNote] = useState("");
   useEffect(() => {
     void supabase.from("profiles").select("created_at").eq("id", me.user.id).maybeSingle().then(({ data }) => {
       if (data?.created_at) setSince(when(String(data.created_at)));
     });
   }, [me.user.id]);
+
+  async function changePhoto() {
+    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
+    const asset = picked.assets?.[0];
+    if (!asset) return;
+    const path = `${me.user.id}/avatar`;
+    const uploaded = await supabase.storage.from("profile-photos").upload(path, await fileBytes(asset.uri), { upsert: true, contentType: asset.mimeType || "image/jpeg" });
+    if (uploaded.error) { setPhotoNote(uploaded.error.message); return; }
+    const { data } = supabase.storage.from("profile-photos").getPublicUrl(path);
+    const avatarUrl = `${data.publicUrl}?v=${Date.now()}`;
+    const saved = await supabase.from("profiles").update({ avatar_url: avatarUrl }).eq("id", me.user.id);
+    setPhotoNote(saved.error ? saved.error.message : "Profile photo saved.");
+  }
+
+  async function joinPartner(category: string) {
+    const profile = await supabase.from("profiles").update({ account_type: "partner", partner_role: category, verification_status: "in_progress" }).eq("id", me.user.id);
+    if (profile.error) { setPartnerNote(profile.error.message); return; }
+    const existing = await supabase.from("partner_applications").select("status").eq("user_id", me.user.id).maybeSingle();
+    const application = existing.data
+      ? await supabase.from("partner_applications").update({ category, status: existing.data.status === "pending" ? "pending" : "in_progress" }).eq("user_id", me.user.id)
+      : await supabase.from("partner_applications").insert({ user_id: me.user.id, category, status: "in_progress", payload: { category } });
+    if (application.error) { setPartnerNote(application.error.message); return; }
+    await supabase.auth.updateUser({ data: { account_type: "partner", partner_role: category } });
+    setPartnerNote("Partner application started. Continue verification on the website.");
+  }
   return (
     <Screen>
       <View style={styles.profileHero}>
@@ -349,6 +402,8 @@ function Profile({ me, open, onSignedOut }: { me: Me; open: (name: string, id?: 
         <Muted>{me.user.email}</Muted>
         <Pill label={me.user.emailVerified ? "Verified" : "Email not verified"} tone={me.user.emailVerified ? "green" : "amber"} />
         {since ? <Muted>Member since {since}</Muted> : null}
+        <Button label="Change photo" tone="ghost" onPress={() => void changePhoto().catch((error: Error) => setPhotoNote(error.message))} />
+        {photoNote ? <Muted>{photoNote}</Muted> : null}
       </View>
       <Card>
         <Text style={styles.cardTitle}>Personal details</Text>
@@ -361,6 +416,10 @@ function Profile({ me, open, onSignedOut }: { me: Me; open: (name: string, id?: 
       <ListRow icon="checkbox-outline" title="Settlement checklist" subtitle="Track the steps of settling in" onPress={() => open("checklist")} />
       <ListRow icon="settings-outline" title="Settings" subtitle="Account, security, and privacy" onPress={() => open("settings")} />
       <ListRow icon="help-circle-outline" title="Support" subtitle="Help Centre and tickets" onPress={() => open("help")} />
+      <Heading>Become a partner</Heading>
+      <Muted>Use the same partner application as the website.</Muted>
+      <View style={styles.wrap}>{partnerOffers.map(([id, label]) => <Chip key={id} label={label} onPress={() => void joinPartner(id)} />)}</View>
+      {partnerNote ? <Muted>{partnerNote}</Muted> : null}
       <Button label="Log out" tone="danger" onPress={() => { void supabase.auth.signOut().then(onSignedOut); }} />
     </Screen>
   );
@@ -662,17 +721,21 @@ function DocumentForm({ back }: { back: () => void }) {
   const [to, setTo] = useState("English");
   const [instructions, setInstructions] = useState("");
   const [message, setMessage] = useState("");
+  const [requestId, setRequestId] = useState("");
   return (
     <Screen>
       <Title>Document translation</Title>
       <View style={styles.wrap}>{[["translate", "Translate"], ["explain", "Explain"], ["translate_explain", "Translate and explain"], ["review", "Review"]].map(([value, label]) => <Chip key={value} label={label} selected={serviceType === value} onPress={() => setServiceType(value)} />)}</View>
       <View style={styles.wrap}>{["Passport", "Birth Certificate", "Academic Certificate", "Visa Document", "Home Office Letter", "Tenancy Agreement", "Other"].map((item) => <Chip key={item} label={item} selected={documentType === item} onPress={() => setDocumentType(item)} />)}</View>
       <Field label="Document title" value={title} onChange={setTitle} />
-      <Field label="Original language" value={from} onChange={setFrom} />
-      <Field label="Target language" value={to} onChange={setTo} />
+      <Muted>Original language</Muted>
+      <View style={styles.wrap}>{documentLanguages.map((item) => <Chip key={`from-${item}`} label={item} selected={from === item} onPress={() => setFrom(item)} />)}</View>
+      <Muted>Translate into</Muted>
+      <View style={styles.wrap}>{documentLanguages.map((item) => <Chip key={`to-${item}`} label={item} selected={to === item} onPress={() => setTo(item)} />)}</View>
       <Field label="Instructions" value={instructions} onChange={setInstructions} multiline />
       {message ? <Muted>{message}</Muted> : null}
-      <Button label="Send request" onPress={() => void api<{ id?: string; url?: string }>("/api/documents/requests", { method: "POST", body: JSON.stringify({ serviceType, documentType, documentTitle: title, originalLanguage: from, targetLanguage: to, instructions }) }).then(async (body) => { setMessage("Request received."); if (body.id) { const checkout = await api<{ url?: string }>("/api/documents/checkout", { method: "POST", body: JSON.stringify({ requestId: body.id }) }).catch(() => ({ url: undefined })); if (checkout.url) await WebBrowser.openBrowserAsync(checkout.url); } }).catch((error: Error) => setMessage(error.message))} />
+      <Button label="Send request" onPress={() => void api<{ id?: string }>("/api/documents/requests", { method: "POST", body: JSON.stringify({ serviceType, documentType, documentTitle: title, originalLanguage: from, targetLanguage: to, instructions }) }).then(async (body) => { setMessage("Request received."); if (body.id) { setRequestId(body.id); const checkout = await api<{ url?: string }>("/api/documents/checkout", { method: "POST", body: JSON.stringify({ requestId: body.id }) }).catch(() => ({ url: undefined })); if (checkout.url) await WebBrowser.openBrowserAsync(checkout.url); } }).catch((error: Error) => setMessage(error.message))} />
+      {requestId ? <Button label="Upload document" tone="ghost" onPress={() => void uploadDocument(requestId).then(() => setMessage("Document uploaded.")).catch((error: Error) => setMessage(error.message))} /> : null}
       <Button label="Back" tone="ghost" onPress={back} />
     </Screen>
   );
@@ -705,6 +768,9 @@ function CleaningForm({ me, back }: { me: Me; back: () => void }) {
 }
 
 function CvForm({ back }: { back: () => void }) {
+  const [option, setOption] = useState<"new_cv" | "existing_cv">("new_cv");
+  const [industry, setIndustry] = useState("Other");
+  const [cvFile, setCvFile] = useState<{ uri: string; name: string; mimeType?: string } | null>(null);
   const [jobTitle, setJobTitle] = useState("");
   const [role, setRole] = useState("");
   const [profile, setProfile] = useState("");
@@ -715,9 +781,11 @@ function CvForm({ back }: { back: () => void }) {
   const [message, setMessage] = useState("");
   async function submit() {
     const form = new FormData();
-    form.append("option", "new_cv");
+    form.append("option", option);
     form.append("jobTitle", jobTitle);
+    form.append("industry", industry);
     form.append("questionnaire", JSON.stringify({ roleDescription: role, personalProfile: profile, jobs: [{ jobTitle, companyName: company, country: "United Kingdom", startDate: "", endDate: "", responsibilities: role, achievements: "" }], education: [{ qualification, institution, country: "United Kingdom", graduationYear: "" }], skills }));
+    if (option === "existing_cv" && cvFile) form.append("cv", { uri: cvFile.uri, name: cvFile.name, type: cvFile.mimeType || "application/pdf" } as unknown as Blob);
     try {
       await api("/api/cv/requests", { method: "POST", body: form });
       setMessage("CV request received.");
@@ -728,6 +796,8 @@ function CvForm({ back }: { back: () => void }) {
   return (
     <Screen>
       <Title>UK CV Assistant</Title>
+      <View style={styles.wrap}><Chip label="Create a new CV" selected={option === "new_cv"} onPress={() => setOption("new_cv")} /><Chip label="Improve my CV" selected={option === "existing_cv"} onPress={() => setOption("existing_cv")} /></View>
+      {option === "existing_cv" ? <><View style={styles.wrap}>{["Care", "Healthcare", "Education", "IT and software", "Engineering", "Construction", "Finance", "Retail", "Hospitality", "Logistics", "Administration", "Public sector", "Other"].map((item) => <Chip key={item} label={item} selected={industry === item} onPress={() => setIndustry(item)} />)}</View><Button label={cvFile ? cvFile.name : "Upload CV"} tone="ghost" onPress={() => void DocumentPicker.getDocumentAsync({ type: ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"], copyToCacheDirectory: true }).then((result) => { if (!result.canceled && result.assets[0]) setCvFile(result.assets[0]); })} /></> : null}
       <Field label="Job title" value={jobTitle} onChange={setJobTitle} />
       <Field label="Role you want" value={role} onChange={setRole} multiline />
       <Field label="About you" value={profile} onChange={setProfile} multiline />
@@ -807,8 +877,72 @@ function RequestDetail({ id, open }: { id: string; open: (name: string, id?: str
       <Field label="Message" value={reply} onChange={setReply} multiline />
       <Button label="Send" onPress={() => void api("/api/requests", { method: "POST", body: JSON.stringify({ id, message: reply }) }).then(() => { setReply(""); return load(); }).catch((error: Error) => setMessage(error.message))} />
       {detail.kind === "pickup" ? <Button label="Open trip" tone="ghost" onPress={() => open("trip", id)} /> : null}
+      {detail.kind === "accommodation" ? <AccommodationStay id={id} /> : null}
+      {detail.kind === "removals" && detail.status === "awaiting_payment" ? <Button label="Pay for removals" onPress={() => void api<{ url?: string }>("/api/removals/checkout", { method: "POST", body: JSON.stringify({ id }) }).then(async (body) => { if (body.url) await WebBrowser.openBrowserAsync(body.url); }).catch((error: Error) => setMessage(error.message))} /> : null}
+      {detail.kind === "translation" || detail.kind === "documents" ? <Button label="Upload document" tone="ghost" onPress={() => void uploadDocument(id).then(() => setMessage("Document uploaded.")).catch((error: Error) => setMessage(error.message))} /> : null}
       {message ? <Muted>{message}</Muted> : null}
     </Screen>
+  );
+}
+
+function DocumentDetail({ id }: { id: string }) {
+  const [item, setItem] = useState<{ documentTitle?: string; status?: string; reference?: string; instructions?: string } | null>(null);
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    void api<{ requests?: { id: string; documentTitle?: string; status?: string; reference?: string; instructions?: string }[] }>("/api/documents/requests").then((body) => setItem((body.requests ?? []).find((row) => row.id === id) ?? null)).catch((error: Error) => setMessage(error.message));
+  }, [id]);
+  return (
+    <Screen>
+      <Title>{item?.documentTitle || "Document request"}</Title>
+      <Pill label={item?.status || "Loading"} />
+      <Muted>{item?.reference || id}</Muted>
+      {item?.instructions ? <Muted>{item.instructions}</Muted> : null}
+      <Button label="Upload document" onPress={() => void uploadDocument(id).then(() => setMessage("Document uploaded.")).catch((error: Error) => setMessage(error.message))} />
+      <Button label="Pay" tone="ghost" onPress={() => void api<{ url?: string }>("/api/documents/checkout", { method: "POST", body: JSON.stringify({ requestId: id }) }).then(async (body) => { if (body.url) await WebBrowser.openBrowserAsync(body.url); }).catch((error: Error) => setMessage(error.message))} />
+      {message ? <Muted>{message}</Muted> : null}
+    </Screen>
+  );
+}
+
+async function uploadDocument(requestId: string) {
+  const picked = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
+  const asset = picked.assets?.[0];
+  if (!asset) return;
+  const started = await api<{ signedUrl?: string; path?: string }>("/api/documents/upload", { method: "POST", body: JSON.stringify({ requestId, fileName: asset.name, fileSize: asset.size ?? 0, contentType: asset.mimeType || "application/octet-stream" }) });
+  if (!started.signedUrl || !started.path) throw new Error("The upload could not be started.");
+  const put = await fetch(started.signedUrl, { method: "PUT", headers: { "Content-Type": asset.mimeType || "application/octet-stream" }, body: await fileBytes(asset.uri) });
+  if (!put.ok) throw new Error("The document could not be uploaded.");
+  await api("/api/documents/upload", { method: "POST", body: JSON.stringify({ action: "record", requestId, path: started.path, fileName: asset.name, fileSize: asset.size ?? 0 }) });
+}
+
+function AccommodationStay({ id }: { id: string }) {
+  const [stay, setStay] = useState<{ stageLabel?: string; message?: string; stage?: string; options?: { id: string; name: string; address: string; pricePence: number; description?: string }[]; totalLabel?: string } | null>(null);
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState("");
+  async function load() {
+    const body = await api<{ stay?: typeof stay }>(`/api/accommodation/workflow?id=${encodeURIComponent(id)}`);
+    setStay(body.stay ?? null);
+  }
+  useEffect(() => { void load().catch((error: Error) => setNote(error.message)); }, [id]);
+  if (!stay) return note ? <Muted>{note}</Muted> : <Busy show />;
+  return (
+    <View style={{ gap: 10 }}>
+      <Heading>Accommodation progress</Heading>
+      <Pill label={stay.stageLabel || stay.stage || "Submitted"} />
+      {stay.message ? <Muted>{stay.message}</Muted> : null}
+      {(stay.options ?? []).map((option) => (
+        <Card key={option.id}>
+          <Text style={styles.cardTitle}>{option.name}</Text>
+          <Muted>{option.address}</Muted>
+          <Muted>{money(option.pricePence)}</Muted>
+          {option.description ? <Muted>{option.description}</Muted> : null}
+          <Button label="Choose this home" onPress={() => void api("/api/accommodation/workflow", { method: "POST", body: JSON.stringify({ id, action: "accept", optionId: option.id, agreed: true }) }).then(load).catch((error: Error) => setNote(error.message))} />
+        </Card>
+      ))}
+      {(stay.options ?? []).length ? <><Field label="Why these options do not work" value={reason} onChange={setReason} /><Button label="Ask for other options" tone="ghost" onPress={() => void api("/api/accommodation/workflow", { method: "POST", body: JSON.stringify({ id, action: "decline", reason }) }).then(load).catch((error: Error) => setNote(error.message))} /></> : null}
+      {stay.stage === "payment_required" ? <Button label={stay.totalLabel ? `Pay ${stay.totalLabel}` : "Pay for this stay"} onPress={() => void api<{ url?: string }>("/api/accommodation/workflow/checkout", { method: "POST", body: JSON.stringify({ id }) }).then(async (body) => { if (body.url) await WebBrowser.openBrowserAsync(body.url); }).catch((error: Error) => setNote(error.message))} /> : null}
+      {note ? <Muted>{note}</Muted> : null}
+    </View>
   );
 }
 
@@ -962,13 +1096,18 @@ function Help({ open }: { open: (name: string, id?: string) => void }) {
 
 function Settings({ me, open, onSignedOut, onRefreshMe }: { me: Me; open: (name: string) => void; onSignedOut: () => void; onRefreshMe: () => Promise<void> }) {
   const [message, setMessage] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [nextPassword, setNextPassword] = useState("");
   return (
     <Screen>
       <Title>Settings</Title>
       <Heading>Account</Heading>
       <ListRow icon="person-outline" title="Personal details" subtitle={me.user.email} onPress={() => open("edit")} />
       <Heading>Security</Heading>
-      <ListRow icon="finger-print-outline" title="Face ID or fingerprint" subtitle="Unlock SettlingIN on this phone" onPress={() => void LocalAuthentication.authenticateAsync({ promptMessage: "Turn on device unlock" }).then((result) => { if (result.success) return SecureStore.setItemAsync(BIOMETRIC, "on"); }).then(() => setMessage("Device unlock is on for this phone."))} />
+      <ListRow icon="finger-print-outline" title="Face ID or fingerprint" subtitle="Unlock SettlingIN on this phone" onPress={() => void LocalAuthentication.authenticateAsync({ promptMessage: "Turn on device unlock" }).then((result) => { if (result.success) return SecureStore.setItemAsync(BIOMETRIC, "on"); }).then(() => setMessage("Device unlock is on for this phone.")).catch(() => setMessage("Device unlock could not be turned on."))} />
+      <Field label="Current password" value={currentPassword} onChange={setCurrentPassword} secure />
+      <Field label="New password" value={nextPassword} onChange={setNextPassword} secure />
+      <Button label="Change password" tone="ghost" onPress={() => void (async () => { if (nextPassword.length < 8) throw new Error("Use at least 8 characters."); const signed = await supabase.auth.signInWithPassword({ email: me.user.email, password: currentPassword }); if (signed.error) throw new Error("The current password is not right."); const updated = await supabase.auth.updateUser({ password: nextPassword }); if (updated.error) throw new Error(updated.error.message); setMessage("Password changed."); })().catch((error: Error) => setMessage(error.message))} />
       <Heading>Notifications</Heading>
       <ListRow icon="notifications-outline" title="Booking updates" subtitle="Shown in Notifications" onPress={() => open("alerts-home")} />
       <Heading>Privacy</Heading>
