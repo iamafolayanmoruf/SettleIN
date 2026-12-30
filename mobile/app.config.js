@@ -9,6 +9,9 @@ module.exports = {
     icon: "./assets/icon.png",
     scheme: partner ? "settlingindriver" : "settlingin",
     userInterfaceStyle: "light",
+    splash: {
+      backgroundColor: "#0b63f3",
+    },
     ios: {
       supportsTablet: true,
       bundleIdentifier: partner ? "app.settlingin.driver" : "app.settlingin.user",

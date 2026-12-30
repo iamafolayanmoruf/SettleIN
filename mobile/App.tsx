@@ -1,13 +1,19 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { StatusBar } from "expo-status-bar";
 import * as Linking from "expo-linking";
-import { Component, useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { api } from "./src/api";
-import { AuthScreen, Portal, Welcome, unlockIfNeeded, type Me } from "./src/portal";
+import { AuthScreen, type AuthMode } from "./src/auth";
+import { Onboarding } from "./src/onboarding";
+import { Portal, unlockIfNeeded, type Me } from "./src/portal";
 import { supabase } from "./src/session";
+import { Splash } from "./src/splash";
 import { colors } from "./src/theme";
 import { Button, Title } from "./src/ui";
+
+const ONBOARDED = "settlingin.onboarded";
 
 class AppErrorBoundary extends Component<{ children: ReactNode }, { message: string }> {
   state = { message: "" };
@@ -37,19 +43,32 @@ export default function App() {
 }
 
 function Root() {
+  const [splash, setSplash] = useState(true);
   const [ready, setReady] = useState(false);
+  const [onboarded, setOnboarded] = useState(false);
   const [locked, setLocked] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
-  const [mode, setMode] = useState<"welcome" | "login" | "register" | "forgot" | "verify" | "reset">("welcome");
+  const [mode, setMode] = useState<AuthMode | "welcome">("welcome");
+  const finishSplash = useCallback(() => setSplash(false), []);
 
   async function refreshMe() {
     const profile = await api<Me>("/api/mobile/me");
     setMe(profile);
   }
 
+  async function finishOnboarding(next: AuthMode | "welcome") {
+    await AsyncStorage.setItem(ONBOARDED, "yes");
+    setOnboarded(true);
+    setMode(next);
+  }
+
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (data.session) {
+    Promise.all([
+      AsyncStorage.getItem(ONBOARDED),
+      supabase.auth.getSession(),
+    ]).then(async ([seen, session]) => {
+      setOnboarded(seen === "yes");
+      if (session.data.session) {
         const unlocked = await unlockIfNeeded();
         if (!unlocked) setLocked(true);
         await refreshMe().catch(() => setMe(null));
@@ -68,13 +87,12 @@ function Root() {
     };
   }, []);
 
-  if (!ready) {
+  if (splash || !ready) {
     return (
-      <SafeAreaView style={styles.boot}>
-        <StatusBar style="dark" />
-        <ActivityIndicator color={colors.primary} />
-        <Text style={styles.bootText}>Opening SettlingIN</Text>
-      </SafeAreaView>
+      <>
+        <StatusBar style="light" />
+        <Splash onDone={finishSplash} />
+      </>
     );
   }
 
@@ -87,11 +105,20 @@ function Root() {
     );
   }
 
+  if (!me && !onboarded) {
+    return (
+      <>
+        <StatusBar style="dark" />
+        <Onboarding onCreate={() => void finishOnboarding("register")} onSignIn={() => void finishOnboarding("login")} onSkip={() => void finishOnboarding("login")} />
+      </>
+    );
+  }
+
   if (!me) {
     return (
       <SafeAreaView style={styles.shell}>
         <StatusBar style="dark" />
-        {mode === "welcome" ? <Welcome onStart={setMode} /> : <AuthScreen mode={mode} onMode={setMode} onSignedIn={refreshMe} />}
+        <AuthScreen mode={mode === "welcome" ? "login" : mode} onMode={setMode} onSignedIn={refreshMe} />
       </SafeAreaView>
     );
   }
